@@ -1,0 +1,359 @@
+"""OpenAI-compatible LLM client and unified k-way selector prompt for FRAG-SED.
+
+Tracks exact prompt + completion token usage via `TokenLedger` with deterministic
+request hashing (`canonical_request_hash`) and optional budget enforcement.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import random
+import re
+import threading
+import time
+import urllib.error
+import urllib.request
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+from frag_sed.data import SocialDataset
+from frag_sed.ledger import TokenLedger, canonical_request_hash
+
+_PACE_LOCK = threading.Lock()
+_PACE_NEXT_TS: Dict[str, float] = {}
+_PACE_INTERVAL: Dict[str, float] = {}
+_PACE_OK_STREAK: Dict[str, int] = {}
+
+EST_CHARS_PER_TOKEN: float = 3.4
+
+
+def estimate_tokens(sys_msg: str, user_msg: str, est_completion_tokens: int = 90) -> int:
+    """Character-based token count fallback/estimator."""
+    return int((len(sys_msg) + len(user_msg)) / EST_CHARS_PER_TOKEN) + int(est_completion_tokens)
+
+
+def _pace_acquire(pace_key: str, default_interval: float = 1.5) -> None:
+    """Serialize request dispatches across worker threads to avoid RPM bursts."""
+    with _PACE_LOCK:
+        now = time.monotonic()
+        interval = _PACE_INTERVAL.get(pace_key, default_interval)
+        target = max(now, _PACE_NEXT_TS.get(pace_key, 0.0))
+        wait = target - now
+        _PACE_NEXT_TS[pace_key] = target + interval
+    if wait > 0.0:
+        time.sleep(wait)
+
+
+def _pace_on_rate_limit(pace_key: str, cooldown_sec: float) -> None:
+    """Slow down shared dispatch cadence cooperatively when HTTP 429 occurs."""
+    with _PACE_LOCK:
+        _PACE_OK_STREAK[pace_key] = 0
+        cur = _PACE_INTERVAL.get(pace_key, 1.5)
+        _PACE_INTERVAL[pace_key] = min(8.0, max(cur * 1.4, 2.5))
+        _PACE_NEXT_TS[pace_key] = max(_PACE_NEXT_TS.get(pace_key, 0.0), time.monotonic() + cooldown_sec)
+
+
+def _pace_on_success(pace_key: str, min_interval: float = 0.8) -> None:
+    """Gradually relax dispatch interval after consecutive healthy responses."""
+    with _PACE_LOCK:
+        streak = _PACE_OK_STREAK.get(pace_key, 0) + 1
+        if streak >= 8:
+            cur = _PACE_INTERVAL.get(pace_key, 1.5)
+            _PACE_INTERVAL[pace_key] = max(min_interval, cur * 0.90)
+            streak = 0
+        _PACE_OK_STREAK[pace_key] = streak
+
+
+def _clean_snippet(text: str, max_chars: int = 140) -> str:
+    return text.replace("\n", " ").strip()[:max_chars]
+
+
+def _extract_json(raw_text: str) -> Dict[str, Any]:
+    text = raw_text.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*", "", text)
+        text = re.sub(r"\s*```$", "", text)
+    try:
+        obj = json.loads(text)
+        if isinstance(obj, dict):
+            return obj
+    except json.JSONDecodeError:
+        pass
+    m = re.search(r"\{.*\}", text, flags=re.DOTALL)
+    if m:
+        obj = json.loads(m.group(0))
+        if isinstance(obj, dict):
+            return obj
+    raise ValueError(f"No JSON object found in response: {text[:120]!r}")
+
+
+class BudgetedLLMClient:
+    """OpenAI-compatible JSON chat client backed by an append-only TokenLedger."""
+
+    def __init__(
+        self,
+        model: str,
+        ledger: TokenLedger,
+        base_url: Optional[str] = None,
+        api_key: Optional[str] = None,
+        temperature: float = 0.0,
+        max_tokens: int = 384,
+        timeout_sec: float = 45.0,
+        use_json_mode: bool = True,
+        enable_thinking: Optional[bool] = None,
+        min_pace_sec: float = 0.25,
+    ) -> None:
+        self.model = model
+        self.ledger = ledger
+        self.base_url = (base_url or os.environ.get("LLM_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
+        self.api_key = api_key or os.environ.get("LLM_API_KEY") or os.environ.get("OPENAI_API_KEY") or ""
+        self.temperature = float(temperature)
+        self.max_tokens = int(max_tokens)
+        self.timeout_sec = float(timeout_sec)
+        self.use_json_mode = bool(use_json_mode)
+        self.enable_thinking = (False if "qwen3" in self.model.lower() else None) if enable_thinking is None else enable_thinking
+        self.min_pace_sec = max(0.0, float(min_pace_sec))
+
+    def _call_http(
+        self,
+        messages: List[Dict[str, str]],
+        max_retries: int = 10,
+        use_json_mode: Optional[bool] = None,
+        max_tokens_override: Optional[int] = None,
+        temperature_override: Optional[float] = None,
+        top_p_override: Optional[float] = None,
+    ) -> Tuple[str, int, int, float, str, bool]:
+        url = f"{self.base_url}/chat/completions"
+        eff_json = self.use_json_mode if use_json_mode is None else bool(use_json_mode)
+        eff_max_tokens = self.max_tokens if max_tokens_override is None else int(max_tokens_override)
+        eff_temp = self.temperature if temperature_override is None else float(temperature_override)
+        payload: Dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": eff_temp,
+            "max_tokens": eff_max_tokens,
+        }
+        if top_p_override is not None:
+            payload["top_p"] = float(top_p_override)
+        if eff_json:
+            payload["response_format"] = {"type": "json_object"}
+        if self.enable_thinking is not None:
+            payload["enable_thinking"] = self.enable_thinking
+
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+
+        pace_key = f"{self.base_url}|{self.model}"
+        last_exc: Optional[Exception] = None
+        for attempt in range(max_retries + 1):
+            _pace_acquire(pace_key, default_interval=self.min_pace_sec)
+            data = json.dumps(payload).encode("utf-8")
+            req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+            t0 = time.time()
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
+                    body = json.loads(resp.read().decode("utf-8"))
+                latency = time.time() - t0
+                _pace_on_success(pace_key, min_interval=max(0.05, self.min_pace_sec))
+                if "choices" in body:
+                    choice = body["choices"][0]
+                    content = choice["message"].get("content") or ""
+                    finish_reason = str(choice.get("finish_reason", ""))
+                    usage = body.get("usage", {})
+                elif "result" in body and isinstance(body["result"], dict):
+                    res = body["result"]
+                    content = str(res.get("response", ""))
+                    finish_reason = "stop"
+                    usage = res.get("usage", {})
+                else:
+                    raise ValueError(f"Unexpected response schema keys: {list(body.keys())}")
+                pt = int(usage.get("prompt_tokens", 0) or 0)
+                ct = int(usage.get("completion_tokens", 0) or 0)
+                usage_missing = (pt == 0) or (bool(content) and ct == 0)
+                return content, pt, ct, latency, finish_reason, usage_missing
+            except urllib.error.HTTPError as he:
+                last_exc = he
+                if he.code == 400 and "response_format" in payload:
+                    payload.pop("response_format", None)
+                    continue
+                if he.code in {429, 500, 502, 503, 504} and attempt < max_retries:
+                    retry_after = he.headers.get("Retry-After") if he.headers else None
+                    base_wait = (
+                        float(retry_after)
+                        if (retry_after and retry_after.replace(".", "", 1).isdigit())
+                        else min(45.0, 3.0 * (1.8**attempt))
+                    )
+                    wait_s = max(1.0, base_wait + random.uniform(0.5, 2.5))
+                    if he.code == 429:
+                        _pace_on_rate_limit(pace_key, min(12.0, wait_s * 0.5))
+                    time.sleep(wait_s)
+                    continue
+                raise
+            except Exception as exc:
+                last_exc = exc
+                if attempt < max_retries:
+                    time.sleep(min(20.0, 2.0 * (attempt + 1)) + random.uniform(0.5, 2.0))
+                    continue
+                raise
+        raise last_exc  # type: ignore[misc]
+
+    def call_json(
+        self,
+        request_id: str,
+        block_id: int,
+        strategy: str,
+        query_type: str,
+        sys_msg: str,
+        user_msg: str,
+        bucket: Optional[Any] = None,
+        est_completion_tokens: int = 90,
+        max_tokens_override: Optional[int] = None,
+        temperature_override: Optional[float] = None,
+        top_p_override: Optional[float] = None,
+        cache_salt: Optional[str] = None,
+        use_json_mode_override: Optional[bool] = None,
+    ) -> Optional[Tuple[Dict[str, Any], int, int, float, str]]:
+        """Execute one cached/live JSON LLM call with replayable usage accounting."""
+        if bucket is not None:
+            est_tokens = estimate_tokens(sys_msg, user_msg, est_completion_tokens)
+            if not bucket.can_spend(est_tokens):
+                return None
+
+        eff_max_tokens = self.max_tokens if max_tokens_override is None else int(max_tokens_override)
+        eff_temp = self.temperature if temperature_override is None else float(temperature_override)
+        eff_json = self.use_json_mode if use_json_mode_override is None else bool(use_json_mode_override)
+        req_payload: Dict[str, Any] = {
+            "model": self.model,
+            "temperature": eff_temp,
+            "max_tokens": eff_max_tokens,
+            "response_format": {"type": "json_object"} if eff_json else None,
+            "enable_thinking": self.enable_thinking,
+            "messages": [
+                {"role": "system", "content": sys_msg},
+                {"role": "user", "content": user_msg},
+            ],
+        }
+        if top_p_override is not None:
+            req_payload["top_p"] = float(top_p_override)
+        if cache_salt is not None:
+            req_payload["cache_salt"] = str(cache_salt)
+        req_hash = canonical_request_hash(req_payload)
+        cached = self.ledger.lookup_cache(req_hash)
+
+        if cached is not None:
+            parsed = cached["response"]
+            pt = int(cached["prompt_tokens"])
+            ct = int(cached["completion_tokens"])
+            usage_missing = bool(cached.get("usage_missing", False))
+            latency = 0.0
+            status = "CACHED_REPLAY|USAGE_MISSING" if usage_missing else "CACHED_REPLAY"
+            self.ledger.log_call(
+                request_id=request_id,
+                block_id=block_id,
+                strategy=strategy,
+                query_type=query_type,
+                model=self.model,
+                request_hash=req_hash,
+                prompt_tokens=pt,
+                completion_tokens=ct,
+                latency_sec=0.0,
+                status=status,
+                response_payload=parsed,
+                from_cache=True,
+                usage_missing=usage_missing,
+            )
+        else:
+            pt, ct, latency = 0, 0, 0.0
+            usage_missing = False
+            try:
+                http_kw: Dict[str, Any] = {
+                    "use_json_mode": eff_json,
+                    "max_tokens_override": eff_max_tokens,
+                }
+                if temperature_override is not None:
+                    http_kw["temperature_override"] = temperature_override
+                if top_p_override is not None:
+                    http_kw["top_p_override"] = top_p_override
+                raw_text, pt, ct, latency, finish_reason, usage_missing = self._call_http(
+                    req_payload["messages"],
+                    **http_kw,
+                )
+                if pt == 0:
+                    pt = max(1, int((len(sys_msg) + len(user_msg)) / EST_CHARS_PER_TOKEN))
+                if ct == 0 and raw_text:
+                    ct = max(1, int(len(raw_text) / EST_CHARS_PER_TOKEN))
+                try:
+                    parsed = _extract_json(raw_text)
+                    status = "OK"
+                except Exception as parse_exc:
+                    parsed = {
+                        "error": str(parse_exc),
+                        "finish_reason": finish_reason,
+                        "raw_snippet": raw_text[:140],
+                    }
+                    status = f"PARSE_ERROR:{type(parse_exc).__name__}"
+                if usage_missing:
+                    status = f"{status}|USAGE_MISSING"
+                    if isinstance(parsed, dict):
+                        parsed["usage_missing"] = True
+            except Exception as http_exc:
+                parsed = {"error": str(http_exc)}
+                status = f"HTTP_ERROR:{type(http_exc).__name__}"
+
+            self.ledger.log_call(
+                request_id=request_id,
+                block_id=block_id,
+                strategy=strategy,
+                query_type=query_type,
+                model=self.model,
+                request_hash=req_hash,
+                prompt_tokens=pt,
+                completion_tokens=ct,
+                latency_sec=latency,
+                status=status,
+                response_payload=parsed,
+                from_cache=False,
+                usage_missing=usage_missing,
+            )
+
+        if bucket is not None:
+            bucket.record_spend(pt, ct)
+
+        return parsed, pt, ct, latency, status
+
+
+def build_frag_select_prompt(
+    anchor_summ: Any,
+    candidate_summs: Sequence[Any],
+    ds: SocialDataset,
+    text_override: Optional[Dict[int, str]] = None,
+) -> Tuple[str, str]:
+    """Unified k-way selective verification operator Q(a, {c_1..c_m}) -> {"matches": [ids]}."""
+    def _txt(idx: int) -> str:
+        return text_override.get(idx, ds.texts[idx]) if text_override is not None else ds.texts[idx]
+
+    sys_msg = (
+        "You adjudicate whether social-media event fragments describe the EXACT SAME specific real-world event.\n"
+        "Rules:\n"
+        "- MATCH ONLY when a candidate fragment covers the exact same specific incident, match, announcement, disaster, or developing story as the Anchor Fragment.\n"
+        "- Do NOT match fragments that merely share a broad topic, generic hashtag, or the same public figure on separate occasions.\n"
+        'Output strictly valid JSON: {"matches": [<int id>, ...]} (empty list [] if none match).'
+    )
+    a_kw = ", ".join(anchor_summ.top_keywords[:5])
+    a_lines = "\n".join(f"  - {_clean_snippet(_txt(m), 140)}" for m in anchor_summ.medoids[:2])
+    cand_blocks: List[str] = []
+    valid_ids: List[int] = []
+    for idx, cs in enumerate(candidate_summs, start=1):
+        valid_ids.append(idx)
+        c_kw = ", ".join(cs.top_keywords[:5])
+        c_lines = "\n".join(f"  - {_clean_snippet(_txt(m), 140)}" for m in cs.medoids[:2])
+        cand_blocks.append(f"Candidate [{idx}] (size={cs.size}, keywords: {c_kw}):\n{c_lines}")
+
+    user_msg = (
+        f"Anchor Fragment (size={anchor_summ.size}, keywords: {a_kw}):\n{a_lines}\n\n"
+        f"Candidate Fragments (IDs {valid_ids}):\n" + "\n\n".join(cand_blocks) + "\n\n"
+        "Select ONLY candidate IDs describing the EXACT SAME specific real-world event as the Anchor Fragment.\n"
+        'Return strict JSON: {"matches": [<int>, ...]}'
+    )
+    return sys_msg, user_msg
