@@ -155,8 +155,29 @@ def test_spherical_2means_deterministic() -> None:
 def test_unbounded_full_fragment_traversal_and_error_isolation() -> None:
     ds, emb, labels_init = _make_synthetic_dataset()
 
-    # In unbounded mode (total_budget=None), ALL fragments with size >= 2 (including size=4 frags)
-    # are proposed for Split Verification and ALL valid candidate packs in Step 2 are judged (no cosine cutoff).
+    # 1. Default hyperparameters (m_split=8, delta=0.12) under unbounded mode skip small size=4
+    #    fragments and verify only the suspicious size=12 Beta+Gamma mixed fragment.
+    cli_def = _MockClient(fail_first_merge=False)
+    y_def, _, st_def = run_frag_sed(
+        block_id=2,
+        ds=ds,
+        embeddings=emb,
+        labels_init=labels_init,
+        client=cli_def,
+        total_budget=None,
+        k=4,
+    )
+    assert st_def["tau_lo"] == 0.50 and st_def["m_split"] == 8 and st_def["delta"] == 0.12
+    assert st_def["split_calls"] == 1
+    assert st_def["split_accepted"] == 1
+    assert st_def["merge_ops"] == 2
+    assert len(set(y_def)) == 3
+
+    # 2. Setting m_split=2, delta=0.0 traverses ALL 4 fragments with size >= 2; tau_lo=0.99 skips all merges
+    _, _, st_t99 = run_frag_sed(
+        block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=_MockClient(), total_budget=None, tau_lo=0.99
+    )
+    assert st_t99["merge_calls"] == 0
     cli_unb = _MockClient(fail_first_merge=False)
     y_unb, shown_unb, st_unb = run_frag_sed(
         block_id=2,
@@ -166,10 +187,12 @@ def test_unbounded_full_fragment_traversal_and_error_isolation() -> None:
         client=cli_unb,
         total_budget=None,
         k=4,
+        tau_lo=None,
+        m_split=2,
+        delta=0.0,
     )
     assert st_unb["total_budget"] is None
     assert st_unb["stopped_by_budget"] is False
-    # All 4 initial fragments (sizes 4, 4, 4, 12) are traversed in Step 1
     assert st_unb["split_calls"] == 4
     assert st_unb["split_accepted"] == 1
     assert st_unb["merge_ops"] == 2
@@ -179,7 +202,17 @@ def test_unbounded_full_fragment_traversal_and_error_isolation() -> None:
     assert len(set(y_unb)) == 3
     assert int(shown_unb.sum()) > 0
 
-    # Parse failure isolation preserves clean merge recovery without corrupting DSU state
+    # 3. High m_split=16 skips size=12 fragment; high delta=1.50 filters out split proposals
+    _, _, st_m16 = run_frag_sed(
+        block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=_MockClient(), total_budget=None, m_split=16
+    )
+    assert st_m16["split_calls"] == 0
+    _, _, st_d150 = run_frag_sed(
+        block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=_MockClient(), total_budget=None, m_split=8, delta=1.50
+    )
+    assert st_d150["split_calls"] == 0
+
+    # 4. Parse failure isolation preserves clean merge recovery without corrupting DSU state
     cli_err = _MockClient(fail_first_merge=True)
     y_err, _, st_err = run_frag_sed(
         block_id=2,
@@ -215,6 +248,7 @@ def test_total_budget_2_to_8_ratio_and_boundaries() -> None:
         total_budget=500,
         split_ratio=0.20,
         k=1,
+        tau_lo=None,
     )
     assert st_500["split_budget"] == 100 and st_500["merge_budget"] == 400
     assert st_500["split_calls"] == 1 and st_500["split_tokens"] == 100
@@ -236,6 +270,7 @@ def test_total_budget_2_to_8_ratio_and_boundaries() -> None:
         total_budget=250,
         split_ratio=0.20,  # split_budget = 50 > 0
         k=1,
+        tau_lo=None,
     )
     assert st_250["split_calls"] == 1
     assert st_250["merge_calls"] == 2
@@ -252,6 +287,9 @@ def test_total_budget_2_to_8_ratio_and_boundaries() -> None:
         total_budget=5000,
         split_ratio=0.20,  # split_budget = 1000, only spends 200
         k=4,
+        tau_lo=None,
+        m_split=2,
+        delta=0.0,
     )
     assert st_carry["split_calls"] == 4 and st_carry["split_tokens"] == 200
     assert st_carry["merge_tokens"] <= 4800 and st_carry["remaining_tokens"] >= 0
@@ -267,6 +305,7 @@ def test_total_budget_2_to_8_ratio_and_boundaries() -> None:
         total_budget=300,
         split_ratio=0.0,
         k=1,
+        tau_lo=None,
     )
     assert st_ns["split_calls"] == 0 and st_ns["split_tokens"] == 0
     assert st_ns["merge_calls"] == 3 and st_ns["merge_tokens"] == 300

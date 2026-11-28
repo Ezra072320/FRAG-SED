@@ -222,11 +222,15 @@ def _mark_displayed_medoids(
 def _rank_split_candidates(
     emb: np.ndarray,
     summs0: Dict[int, ClusterSummary],
+    m_split: int = 8,
+    delta: float = 0.12,
 ) -> List[Tuple[float, int, List[int], List[int]]]:
-    """Generate and rank split proposals across all splittable fragments (`size >= 2`)."""
+    """Generate and rank split proposals across eligible fragments (`size >= m_split` and `sep >= delta`)."""
+    eff_m = max(2, int(m_split))
+    eff_delta = float(delta)
     candidates: List[Tuple[float, int, List[int], List[int]]] = []
     for cid, summ in summs0.items():
-        if summ.size < 2:
+        if summ.size < eff_m:
             continue
         members = summ.members
         r_loc, p_loc = deterministic_spherical_2means(emb[np.asarray(members, dtype=np.int64)])
@@ -240,6 +244,8 @@ def _rank_split_candidates(
         mu_p = v_p / max(float(np.linalg.norm(v_p)), 1e-12)
         intra_p = float(np.mean(emb[np.asarray(p_idx, dtype=np.int64)] @ mu_p))
         sep = intra_p - float(np.dot(mu_r, mu_p))
+        if sep < eff_delta:
+            continue
         score = sep * math.log1p(len(p_idx))
         candidates.append((score, cid, r_idx, p_idx))
     candidates.sort(key=lambda x: (-x[0], x[1]))
@@ -255,6 +261,9 @@ def run_frag_sed(
     total_budget: Optional[int] = None,
     split_ratio: float = 0.20,
     k: int = 4,
+    tau_lo: Optional[float] = 0.50,
+    m_split: int = 8,
+    delta: float = 0.12,
     max_iters: Optional[int] = None,
     strategy_tag: str = "frag_sed",
     text_override: Optional[Dict[int, str]] = None,
@@ -262,17 +271,20 @@ def run_frag_sed(
 ) -> Tuple[np.ndarray, np.ndarray, Dict[str, Any]]:
     """Run total-budget-driven (or unbounded when `total_budget=None`) 3-step FRAG-SED.
 
-    Under bounded mode (`total_budget >= 0`), Step 1 receives `round(total_budget * split_ratio)`
-    tokens (default `split_ratio=0.20`, i.e. 2:8 split:merge ratio) and stops once its slice
-    is exhausted; any unused split tokens remain in `total_budget` for Step 2, which runs
-    until remaining tokens hit 0 (or no valid unqueried candidates remain). Under unbounded mode
-    (`total_budget=None`), both Step 1 and Step 2 execute full LLM verification over all
-    eligible fragments and candidate packs.
+    Under bounded mode (`total_budget >= 0`), Step 1 inspects candidate fragments with
+    `size >= m_split` and semantic separation `sep >= delta`, spending up to
+    `round(total_budget * split_ratio)` tokens (default `split_ratio=0.20`, i.e. 2:8
+    split:merge ratio); any unused split tokens remain in `total_budget` for Step 2,
+    which evaluates neighbor pairs with `s_ac >= tau_lo` (default `0.50`; `None` disables).
+    Under unbounded mode (`total_budget=None`), both Step 1 and Step 2 execute full LLM
+    verification over all eligible candidates without token truncation.
     """
     if not (0.0 <= float(split_ratio) <= 1.0):
         raise ValueError(f"split_ratio must be in [0.0, 1.0], got {split_ratio}")
     if int(k) < 1:
         raise ValueError(f"k must be >= 1, got {k}")
+    if int(m_split) < 2:
+        raise ValueError(f"m_split must be >= 2, got {m_split}")
     if total_budget is not None and int(total_budget) < 0:
         raise ValueError(f"total_budget must be >= 0 or None, got {total_budget}")
 
@@ -281,6 +293,9 @@ def run_frag_sed(
     emb = _ensure_l2_normalized(embeddings)
     n = len(ds)
     eff_k = int(k)
+    eff_tau_lo: Optional[float] = float(tau_lo) if tau_lo is not None else None
+    eff_m_split = int(m_split)
+    eff_delta = float(delta)
     eff_ratio = float(split_ratio)
     eff_total_budget = int(total_budget) if total_budget is not None else None
     split_budget = int(round(eff_total_budget * eff_ratio)) if eff_total_budget is not None else None
@@ -291,6 +306,9 @@ def run_frag_sed(
             "cannot_pairs": [],
             "total_budget": eff_total_budget,
             "split_ratio": eff_ratio,
+            "tau_lo": eff_tau_lo,
+            "m_split": eff_m_split,
+            "delta": eff_delta,
             "split_budget": split_budget,
             "merge_budget": merge_budget,
             "total_calls": 0,
@@ -338,8 +356,8 @@ def run_frag_sed(
     if eff_total_budget == 0:
         stopped_by_budget = True
     else:
-        # --- Step 1: Total-Budget-Ratio Split Verification across all fragments >= 2 ---
-        split_candidates = _rank_split_candidates(emb, summs0)
+        # --- Step 1: Budget-Ratio / Unbounded Split Verification across fragments >= m_split ---
+        split_candidates = _rank_split_candidates(emb, summs0, m_split=eff_m_split, delta=eff_delta)
         next_fid = max(frag_to_members.keys()) + 1
         term_idf0 = _compute_cluster_idf(ds, frag_to_members)
 
@@ -450,12 +468,14 @@ def run_frag_sed(
                 for c in active_list:
                     if c == a:
                         continue
+                    s_ac = float(row[cid_to_pos[c]])
+                    if eff_tau_lo is not None and s_ac < eff_tau_lo:
+                        continue
                     if c in dsu.N_CL[a] or c in dsu.N_Q[a]:
                         continue
                     ek = (a, c) if a < c else (c, a)
                     if ek in failed_pairs:
                         continue
-                    s_ac = float(row[cid_to_pos[c]])
                     cand_pairs.append((s_ac, c))
                 if not cand_pairs:
                     continue
@@ -599,6 +619,9 @@ def run_frag_sed(
         "cannot_pairs": final_cannot_pairs,
         "total_budget": eff_total_budget,
         "split_ratio": eff_ratio,
+        "tau_lo": eff_tau_lo,
+        "m_split": eff_m_split,
+        "delta": eff_delta,
         "split_budget": split_budget,
         "merge_budget": merge_budget,
         "total_calls": calls,

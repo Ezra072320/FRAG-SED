@@ -141,6 +141,24 @@ def main() -> None:
         help="Fraction of total budget allocated to Step 1 Split Verification (default 0.20 for 2:8 split:merge).",
     )
     parser.add_argument("--k", type=int, default=4, help="Max candidate fragments packed per Step 2 query.")
+    parser.add_argument(
+        "--tau-lo",
+        type=float,
+        default=0.50,
+        help="Minimum prototype cosine similarity threshold for Step 2 merge candidates (default 0.50; set < -1.0 to disable).",
+    )
+    parser.add_argument(
+        "--m-split",
+        type=int,
+        default=8,
+        help="Minimum fragment size for Step 1 split proposal (powers of 2 in {2,4,8,16,32}, default 8).",
+    )
+    parser.add_argument(
+        "--delta",
+        type=float,
+        default=0.12,
+        help="Minimum semantic separation threshold for Step 1 split proposal (default 0.12).",
+    )
     parser.add_argument("--provider", type=str, default="siliconflow")
     parser.add_argument("--model", type=str, default=None)
     parser.add_argument("--embed-model", type=str, default=None)
@@ -154,12 +172,18 @@ def main() -> None:
     embed_model = args.embed_model or _default_embed_model(args.dataset)
     unbounded = bool(args.unbounded or args.total_budget < 0)
     budget_val: Optional[int] = None if unbounded else int(args.total_budget)
+    tau_lo_val: Optional[float] = None if args.tau_lo < -1.0 else float(args.tau_lo)
     ratio_tag = f"sr{int(round(args.split_ratio * 100))}"
-    tag = "frag_sed_unbounded" if unbounded else f"frag_sed_B{budget_val}_{ratio_tag}"
+    tau_str = "none" if tau_lo_val is None else f"{tau_lo_val:g}".replace(".", "p")
+    d_str = f"{args.delta:g}".replace(".", "p")
+    hp_tag = f"t{tau_str}_ms{args.m_split}_d{d_str}"
+    tag = f"frag_sed_unbounded_{hp_tag}" if unbounded else f"frag_sed_B{budget_val}_{ratio_tag}_{hp_tag}"
     out_dir = Path(args.out_dir)
 
     ctx = _prepare_context(args.dataset, blocks_to_run, embed_model=embed_model)
-    print(f"=== {args.dataset} FRAG-SED ({tag}, k={args.k}, encoder={embed_model}) ===")
+    print(
+        f"=== {args.dataset} FRAG-SED ({tag}, k={args.k}, tau_lo={tau_lo_val}, m_split={args.m_split}, delta={args.delta:g}, encoder={embed_model}) ==="
+    )
     for bid in blocks_to_run:
         sd = ctx["ds"][bid]
         n_frags = int(len(np.unique(ctx["init_2dse"][bid])))
@@ -184,6 +208,9 @@ def main() -> None:
             total_budget=budget_val,
             split_ratio=args.split_ratio,
             k=args.k,
+            tau_lo=tau_lo_val,
+            m_split=args.m_split,
+            delta=args.delta,
             strategy_tag=tag,
         )
         audit = full_partition_audit(sd.labels, lbl, y_before=lbl0, queried_mask=shown_mask)
@@ -224,6 +251,9 @@ def main() -> None:
             "total_budget": budget_val,
             "split_ratio": args.split_ratio,
             "k": args.k,
+            "tau_lo": tau_lo_val,
+            "m_split": args.m_split,
+            "delta": args.delta,
         },
         "mean": {
             "ari": round(float(np.mean(aris)), 2),
