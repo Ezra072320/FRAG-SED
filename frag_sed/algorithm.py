@@ -17,7 +17,7 @@ from __future__ import annotations
 import math
 import time
 from collections import defaultdict
-from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 import numpy as np
 
@@ -268,6 +268,19 @@ def run_frag_sed(
     strategy_tag: str = "frag_sed",
     text_override: Optional[Dict[int, str]] = None,
     bucket: Optional[Any] = None,
+    *,
+    enable_split: bool = True,
+    enable_merge: bool = True,
+    use_cannot_link: bool = True,
+    merge_order: str = "utility",
+    split_order: str = "suspicion",
+    order_seed: int = 42,
+    max_medoids: int = 2,
+    max_keywords: int = 5,
+    use_idf_keywords: bool = True,
+    prompt_builder: Optional[
+        Callable[[str, str, ClusterSummary, Sequence[ClusterSummary], SocialDataset], Tuple[str, str]]
+    ] = None,
 ) -> Tuple[np.ndarray, np.ndarray, Dict[str, Any]]:
     """Run total-budget-driven (or unbounded when `total_budget=None`) 3-step FRAG-SED.
 
@@ -278,6 +291,18 @@ def run_frag_sed(
     which evaluates neighbor pairs with `s_ac >= tau_lo` (default `0.50`; `None` disables).
     Under unbounded mode (`total_budget=None`), both Step 1 and Step 2 execute full LLM
     verification over all eligible candidates without token truncation.
+
+    Keyword-only ablation switches (defaults match canonical FRAG-SED exactly):
+      - `enable_split`: Enable Step 1 split verification (False = merge-only ablation).
+      - `enable_merge`: Enable Step 2 merge verification (False = split-only ablation).
+      - `use_cannot_link`: Enforce hard cannot-link constraints & propagation in DSU.
+      - `merge_order`: Step 2 anchor scheduling (`"utility"`, `"cosine"`, `"cosine_sum"`, `"random"`).
+      - `split_order`: Step 1 candidate scheduling (`"suspicion"`, `"random"`).
+      - `order_seed`: Deterministic RNG seed used when `merge_order` or `split_order` is `"random"`.
+      - `max_medoids`: Representative medoid posts per fragment summary (`0` = keywords-only).
+      - `max_keywords`: Top keywords per fragment summary (`0` = medoids-only).
+      - `use_idf_keywords`: Use cluster-level IDF keyword weighting (False = raw TF).
+      - `prompt_builder`: Optional custom prompt callback `(request_id, query_type, anchor_summ, cand_summs, ds) -> (sys_msg, user_msg)`.
     """
     if not (0.0 <= float(split_ratio) <= 1.0):
         raise ValueError(f"split_ratio must be in [0.0, 1.0], got {split_ratio}")
@@ -287,6 +312,10 @@ def run_frag_sed(
         raise ValueError(f"m_split must be >= 2, got {m_split}")
     if total_budget is not None and int(total_budget) < 0:
         raise ValueError(f"total_budget must be >= 0 or None, got {total_budget}")
+    if merge_order not in {"utility", "cosine", "cosine_sum", "random"}:
+        raise ValueError(f"Unsupported merge_order: {merge_order!r}")
+    if split_order not in {"suspicion", "random"}:
+        raise ValueError(f"Unsupported split_order: {split_order!r}")
 
     t0 = time.perf_counter()
     t_thread0 = time.thread_time()
@@ -300,6 +329,26 @@ def run_frag_sed(
     eff_total_budget = int(total_budget) if total_budget is not None else None
     split_budget = int(round(eff_total_budget * eff_ratio)) if eff_total_budget is not None else None
     merge_budget = (eff_total_budget - split_budget) if (eff_total_budget is not None and split_budget is not None) else None
+    eff_max_medoids = max(0, int(max_medoids))
+    eff_max_keywords = max(0, int(max_keywords))
+    rng = np.random.default_rng(int(order_seed) + int(block_id) * 1009)
+
+    def _build_prompt(
+        req_id: str,
+        q_type: str,
+        a_summ: ClusterSummary,
+        c_summs: Sequence[ClusterSummary],
+    ) -> Tuple[str, str]:
+        if prompt_builder is not None:
+            return prompt_builder(req_id, q_type, a_summ, c_summs, ds)
+        return build_frag_select_prompt(
+            a_summ,
+            c_summs,
+            ds,
+            text_override=text_override,
+            max_medoids=eff_max_medoids,
+            max_keywords=eff_max_keywords,
+        )
 
     if n == 0:
         return np.array([], dtype=np.int64), np.array([], dtype=bool), {
@@ -311,6 +360,14 @@ def run_frag_sed(
             "delta": eff_delta,
             "split_budget": split_budget,
             "merge_budget": merge_budget,
+            "enable_split": bool(enable_split),
+            "enable_merge": bool(enable_merge),
+            "use_cannot_link": bool(use_cannot_link),
+            "merge_order": merge_order,
+            "split_order": split_order,
+            "max_medoids": eff_max_medoids,
+            "max_keywords": eff_max_keywords,
+            "use_idf_keywords": bool(use_idf_keywords),
             "total_calls": 0,
             "split_calls": 0,
             "split_accepted": 0,
@@ -341,7 +398,9 @@ def run_frag_sed(
     for idx, fid in enumerate(inv0.tolist()):
         frag_to_members[int(fid)].append(idx)
 
-    summs0 = build_cluster_summaries(ds, emb, inv0, max_medoids=2, max_keywords=5)
+    summs0 = build_cluster_summaries(
+        ds, emb, inv0, max_medoids=eff_max_medoids, max_keywords=eff_max_keywords
+    )
     all_shown = np.zeros(n, dtype=bool)
     calls = pt_sum = ct_sum = errs = 0
     split_tokens = merge_tokens = 0
@@ -352,14 +411,18 @@ def run_frag_sed(
     total_remaining: Optional[int] = eff_total_budget
     split_remaining: Optional[int] = split_budget
     initial_cl: List[Tuple[int, int]] = []
+    initial_queried: List[Tuple[int, int]] = []
 
     if eff_total_budget == 0:
         stopped_by_budget = True
-    else:
+    elif enable_split:
         # --- Step 1: Budget-Ratio / Unbounded Split Verification across fragments >= m_split ---
         split_candidates = _rank_split_candidates(emb, summs0, m_split=eff_m_split, delta=eff_delta)
+        if split_order == "random" and len(split_candidates) > 1:
+            perm = rng.permutation(len(split_candidates)).tolist()
+            split_candidates = [split_candidates[i] for i in perm]
         next_fid = max(frag_to_members.keys()) + 1
-        term_idf0 = _compute_cluster_idf(ds, frag_to_members)
+        term_idf0 = _compute_cluster_idf(ds, frag_to_members) if use_idf_keywords else None
 
         for _sc, cid, r_idx, p_idx in split_candidates:
             if split_remaining is not None and (split_remaining <= 0 or total_remaining <= 0):  # type: ignore[operator]
@@ -368,16 +431,31 @@ def run_frag_sed(
                 break
 
             r_summ = _summarize_members(
-                cid, r_idx, ds, emb, term_idf=term_idf0, max_medoids=2, max_keywords=5, text_override=text_override
+                cid,
+                r_idx,
+                ds,
+                emb,
+                term_idf=term_idf0,
+                max_medoids=eff_max_medoids,
+                max_keywords=eff_max_keywords,
+                text_override=text_override,
             )
             p_summ = _summarize_members(
-                next_fid, p_idx, ds, emb, term_idf=term_idf0, max_medoids=2, max_keywords=5, text_override=text_override
+                next_fid,
+                p_idx,
+                ds,
+                emb,
+                term_idf=term_idf0,
+                max_medoids=eff_max_medoids,
+                max_keywords=eff_max_keywords,
+                text_override=text_override,
             )
-            sys_msg, user_msg = build_frag_select_prompt(r_summ, [p_summ], ds, text_override=text_override)
+            req_id = f"fragsed_split_M{block_id:02d}_c{cid}"
+            sys_msg, user_msg = _build_prompt(req_id, "frag_split", r_summ, [p_summ])
 
             t_api0 = time.perf_counter()
             res = client.call_json(
-                request_id=f"fragsed_split_M{block_id:02d}_c{cid}",
+                request_id=req_id,
                 block_id=block_id,
                 strategy=strategy_tag,
                 query_type="frag_split",
@@ -405,7 +483,7 @@ def run_frag_sed(
             if total_remaining is not None:
                 total_remaining -= spent
 
-            _mark_displayed_medoids(all_shown, r_summ, [p_summ], max_medoids=2)
+            _mark_displayed_medoids(all_shown, r_summ, [p_summ], max_medoids=eff_max_medoids)
 
             matches = _validate_matches(parsed, n_cands=1)
             if matches is None:
@@ -414,16 +492,21 @@ def run_frag_sed(
             if 1 not in matches:
                 frag_to_members[cid] = r_idx
                 frag_to_members[next_fid] = p_idx
-                initial_cl.append((cid, next_fid))
+                if use_cannot_link:
+                    initial_cl.append((cid, next_fid))
+                else:
+                    initial_queried.append((cid, next_fid))
                 next_fid += 1
                 split_accepted += 1
 
     # --- Step 2: Utility-Guided k-Way Merge Verification (remaining budget or unbounded) ---
     dsu = CleanConstraintDSU(frag_to_members, emb, initial_cannot_links=initial_cl)
+    for u, v in initial_queried:
+        dsu.add_queried(u, v)
     merge_remaining: Optional[int] = None if total_remaining is None else max(0, total_remaining)
 
-    if eff_total_budget != 0 and (merge_remaining is None or merge_remaining > 0):
-        term_idf = _compute_cluster_idf(ds, frag_to_members)
+    if enable_merge and eff_total_budget != 0 and (merge_remaining is None or merge_remaining > 0):
+        term_idf = _compute_cluster_idf(ds, frag_to_members) if use_idf_keywords else None
         all_cids = sorted(dsu.active_roots)
         cid_to_pos = {c: i for i, c in enumerate(all_cids)}
         summs: Dict[int, ClusterSummary] = {
@@ -433,8 +516,8 @@ def run_frag_sed(
                 ds,
                 emb,
                 term_idf=term_idf,
-                max_medoids=2,
-                max_keywords=5,
+                max_medoids=eff_max_medoids,
+                max_keywords=eff_max_keywords,
                 text_override=text_override,
             )
             for c in all_cids
@@ -458,6 +541,7 @@ def run_frag_sed(
             best_key: Optional[Tuple[float, float]] = None
             best_a: Optional[int] = None
             best_pack: List[int] = []
+            random_eligible: List[Tuple[int, List[Tuple[float, int]]]] = []
 
             for a in active_list:
                 if dsu.comp_size(a) < 2:
@@ -479,28 +563,57 @@ def run_frag_sed(
                     cand_pairs.append((s_ac, c))
                 if not cand_pairs:
                     continue
+
+                if merge_order == "random":
+                    random_eligible.append((a, cand_pairs))
+                    continue
+
                 cand_pairs.sort(key=lambda x: (-x[0], x[1]))
                 pack = cand_pairs[:eff_k]
-                sz_a = dsu.comp_size(a)
-                primary_u = sum(
-                    max(0.0, s_ac) * math.log1p(min(sz_a, dsu.comp_size(c))) for s_ac, c in pack
-                )
-                sum_s = sum(s_ac for s_ac, _ in pack)
-                key = (primary_u, sum_s)
+                if merge_order == "utility":
+                    sz_a = dsu.comp_size(a)
+                    primary_u = sum(
+                        max(0.0, s_ac) * math.log1p(min(sz_a, dsu.comp_size(c))) for s_ac, c in pack
+                    )
+                    sum_s = sum(s_ac for s_ac, _ in pack)
+                    key = (primary_u, sum_s)
+                elif merge_order == "cosine":
+                    max_s = pack[0][0]
+                    mean_s = sum(s_ac for s_ac, _ in pack) / float(len(pack))
+                    key = (max_s, mean_s)
+                else:  # "cosine_sum" (utility without size-leverage factor)
+                    pos_sum = sum(max(0.0, s_ac) for s_ac, _ in pack)
+                    sum_s = sum(s_ac for s_ac, _ in pack)
+                    key = (pos_sum, sum_s)
+
                 if best_key is None or key > best_key:
                     best_key = key
                     best_a = a
                     best_pack = [c for _s, c in pack]
+
+            if merge_order == "random":
+                if not random_eligible:
+                    break
+                pick_idx = int(rng.integers(0, len(random_eligible)))
+                best_a, cand_pairs = random_eligible[pick_idx]
+                if len(cand_pairs) <= eff_k:
+                    chosen = list(cand_pairs)
+                else:
+                    sub_idx = rng.choice(len(cand_pairs), size=eff_k, replace=False).tolist()
+                    chosen = [cand_pairs[i] for i in sub_idx]
+                chosen.sort(key=lambda x: (-x[0], x[1]))
+                best_pack = [c for _s, c in chosen]
 
             if best_a is None or not best_pack:
                 break
 
             a_summ = summs[best_a]
             c_summs = [summs[c] for c in best_pack]
-            sys_msg, user_msg = build_frag_select_prompt(a_summ, c_summs, ds, text_override=text_override)
+            req_id = f"fragsed_merge_M{block_id:02d}_it{merge_calls}_a{best_a}"
+            sys_msg, user_msg = _build_prompt(req_id, "frag_merge", a_summ, c_summs)
             t_api0 = time.perf_counter()
             res = client.call_json(
-                request_id=f"fragsed_merge_M{block_id:02d}_it{merge_calls}_a{best_a}",
+                request_id=req_id,
                 block_id=block_id,
                 strategy=strategy_tag,
                 query_type="frag_merge",
@@ -528,7 +641,7 @@ def run_frag_sed(
             if total_remaining is not None:
                 total_remaining -= spent
 
-            _mark_displayed_medoids(all_shown, a_summ, c_summs, max_medoids=2)
+            _mark_displayed_medoids(all_shown, a_summ, c_summs, max_medoids=eff_max_medoids)
 
             matches = _validate_matches(parsed, n_cands=len(best_pack))
             if matches is None:
@@ -545,9 +658,10 @@ def run_frag_sed(
                 dsu.add_queried(best_a, c)
 
             match_set = set(matches)
-            for j_idx, c in enumerate(best_pack, start=1):
-                if j_idx not in match_set:
-                    dsu.add_cannot_link(best_a, c)
+            if use_cannot_link:
+                for j_idx, c in enumerate(best_pack, start=1):
+                    if j_idx not in match_set:
+                        dsu.add_cannot_link(best_a, c)
 
             # best_pack is already ordered by descending similarity
             for j_idx, c in enumerate(best_pack, start=1):
@@ -572,8 +686,8 @@ def run_frag_sed(
                     ds,
                     emb,
                     term_idf=term_idf,
-                    max_medoids=2,
-                    max_keywords=5,
+                    max_medoids=eff_max_medoids,
+                    max_keywords=eff_max_keywords,
                     text_override=text_override,
                 )
                 p_new = cid_to_pos[r_new]
@@ -594,7 +708,7 @@ def run_frag_sed(
             if merge_remaining is not None and merge_remaining <= 0:
                 stopped_by_budget = True
                 break
-    elif eff_total_budget is not None:
+    elif enable_merge and eff_total_budget is not None:
         stopped_by_budget = True
 
     # --- Step 3: Output contiguous partition labels ---
@@ -624,6 +738,14 @@ def run_frag_sed(
         "delta": eff_delta,
         "split_budget": split_budget,
         "merge_budget": merge_budget,
+        "enable_split": bool(enable_split),
+        "enable_merge": bool(enable_merge),
+        "use_cannot_link": bool(use_cannot_link),
+        "merge_order": merge_order,
+        "split_order": split_order,
+        "max_medoids": eff_max_medoids,
+        "max_keywords": eff_max_keywords,
+        "use_idf_keywords": bool(use_idf_keywords),
         "total_calls": calls,
         "split_calls": split_calls,
         "split_accepted": split_accepted,

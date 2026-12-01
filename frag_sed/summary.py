@@ -66,41 +66,47 @@ def _summarize_members(
     if norm > 1e-12:
         proto = proto / norm
 
+    eff_max_medoids = max(0, int(max_medoids))
+    eff_max_keywords = max(0, int(max_keywords))
+
     sims = sub_emb @ proto
     ranked_local = np.argsort(-sims)
     medoids: List[int] = []
-    seen_texts: Set[str] = set()
-    for k in ranked_local:
-        mi = int(idx[int(k)])
-        raw_txt = text_override.get(mi, ds.texts[mi]) if text_override is not None else ds.texts[mi]
-        norm_txt = " ".join(raw_txt.strip().lower().split())
-        if norm_txt in seen_texts:
-            continue
-        seen_texts.add(norm_txt)
-        medoids.append(mi)
-        if len(medoids) >= max_medoids:
-            break
-    if not medoids and len(ranked_local) > 0:
-        medoids = [int(idx[int(ranked_local[0])])]
+    if eff_max_medoids > 0:
+        seen_texts: Set[str] = set()
+        for k in ranked_local:
+            mi = int(idx[int(k)])
+            raw_txt = text_override.get(mi, ds.texts[mi]) if text_override is not None else ds.texts[mi]
+            norm_txt = " ".join(raw_txt.strip().lower().split())
+            if norm_txt in seen_texts:
+                continue
+            seen_texts.add(norm_txt)
+            medoids.append(mi)
+            if len(medoids) >= eff_max_medoids:
+                break
+        if not medoids and len(ranked_local) > 0:
+            medoids = [int(idx[int(ranked_local[0])])]
 
-    kw_counts: Dict[str, int] = defaultdict(int)
-    for m in members:
-        for e in ds.entities[m]:
-            kw_counts[e] += 2
-        for h in ds.hashtags[m]:
-            kw_counts[f"#{h}"] += 2
-        for tok in ds.tokens_lemma[m]:
-            if len(tok) >= 3:
-                kw_counts[tok] += 1
+    top_kw: List[str] = []
+    if eff_max_keywords > 0:
+        kw_counts: Dict[str, int] = defaultdict(int)
+        for m in members:
+            for e in ds.entities[m]:
+                kw_counts[e] += 2
+            for h in ds.hashtags[m]:
+                kw_counts[f"#{h}"] += 2
+            for tok in ds.tokens_lemma[m]:
+                if len(tok) >= 3:
+                    kw_counts[tok] += 1
 
-    if term_idf is not None:
-        scored_kw = sorted(
-            kw_counts.items(),
-            key=lambda kv: (-(1.0 + math.log(max(1, kv[1]))) * term_idf.get(kv[0], 1.0), -kv[1], kv[0]),
-        )
-    else:
-        scored_kw = sorted(kw_counts.items(), key=lambda kv: (-kv[1], kv[0]))
-    top_kw = [k for k, _ in scored_kw[:max_keywords]]
+        if term_idf is not None:
+            scored_kw = sorted(
+                kw_counts.items(),
+                key=lambda kv: (-(1.0 + math.log(max(1, kv[1]))) * term_idf.get(kv[0], 1.0), -kv[1], kv[0]),
+            )
+        else:
+            scored_kw = sorted(kw_counts.items(), key=lambda kv: (-kv[1], kv[0]))
+        top_kw = [k for k, _ in scored_kw[:eff_max_keywords]]
 
     ts_vals = ds.timestamps[idx]
     valid_ts = ts_vals[~np.isnan(ts_vals)]

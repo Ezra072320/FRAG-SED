@@ -18,6 +18,16 @@ from frag_sed.algorithm import (
     deterministic_spherical_2means,
     run_frag_sed,
 )
+from frag_sed.anonymizer import AnonymizationAuditStore
+from frag_sed.llm_client import build_frag_select_prompt
+from frag_sed.reranker import (
+    EVENT_INSTRUCT,
+    MINIMAL_INSTRUCT,
+    PairScoreCache,
+    Qwen3RerankerClient,
+    make_frag_anonymized_prompt_builder,
+    parse_frag_prompt,
+)
 from frag_sed.summary import _summarize_members
 
 
@@ -402,10 +412,232 @@ def test_medoid_dedup_tfidf_text_override_and_cannot_pairs() -> None:
     assert all(0 <= a < b <= int(y_hat.max()) for a, b in st["cannot_pairs"])
 
 
+class _MockRerankerScorer:
+    """Deterministic mock scorer returning high prob when Alpha appears in both sides."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, list[tuple[str, str]]]] = []
+
+    def score_pairs_detailed(
+        self,
+        pairs: list[tuple[str, str]],
+        instruction: str = EVENT_INSTRUCT,
+        max_length: int = 2048,
+        batch_size: int = 16,
+    ) -> list[tuple[float, int, bool]]:
+        _ = (max_length, batch_size)
+        self.calls.append((instruction, list(pairs)))
+        out: list[tuple[float, int, bool]] = []
+        for a, c in pairs:
+            tok = max(16, (len(instruction) + len(a) + len(c)) // 4)
+            if "Alpha" in a and "Alpha" in c:
+                out.append((0.92, tok, False))
+            elif "Beta" in a and "Gamma" in c:
+                out.append((0.03, tok, False))
+            elif "Gamma" in a and "Beta" in c:
+                out.append((0.03, tok, False))
+            elif "[ENT_" in a and "[ENT_" in c:
+                # Anonymized pseudonym path: match if they share [ENT_1]
+                p = 0.85 if ("[ENT_1]" in a and "[ENT_1]" in c) else 0.10
+                out.append((p, tok, False))
+            else:
+                out.append((0.40, tok, False))
+        return out
+
+
+def test_ablation_switches_and_summary_shapes() -> None:
+    ds, emb, labels_init = _make_synthetic_dataset()
+
+    # 1. w/o Step 1 Split (Merge-only)
+    y_ns, _, st_ns = run_frag_sed(
+        block_id=2,
+        ds=ds,
+        embeddings=emb,
+        labels_init=labels_init,
+        client=_MockClient(),
+        total_budget=None,
+        enable_split=False,
+    )
+    assert st_ns["split_calls"] == 0 and st_ns["split_accepted"] == 0
+    assert st_ns["merge_ops"] == 2
+    assert len(set(y_ns[:12])) == 1
+    assert len(set(y_ns[12:24])) == 1  # Beta+Gamma stayed merged because Step 1 was disabled
+
+    # 2. w/o Step 2 Merge (Split-only)
+    y_nm, _, st_nm = run_frag_sed(
+        block_id=2,
+        ds=ds,
+        embeddings=emb,
+        labels_init=labels_init,
+        client=_MockClient(),
+        total_budget=None,
+        enable_merge=False,
+    )
+    assert st_nm["split_calls"] == 1 and st_nm["split_accepted"] == 1
+    assert st_nm["merge_calls"] == 0 and st_nm["merge_ops"] == 0
+    assert len(set(y_nm)) == 5  # 3 Alpha frags + Beta + Gamma
+
+    # 3. w/o Cannot-Link allows transitive merge whereas use_cannot_link=True blocks it
+    #    Create 3 close fragments: f0 (BridgeA, size 4), f1 (BridgeB, size 4), f2 (BridgeC, size 3)
+    #    where f0 & f1 have highest utility/cosine so (f0, f1) is queried & rejected first (writing CL),
+    #    and then f2 (or f0+f2) attempts transitive merge across f0, f1, f2.
+    #    With k=2 and f2 sized largest (size 5) vs f0(3), f1(3), test initial Step-1 split CL (or k=2 pack):
+    #    Here f0+f1 start in ONE mixed fragment of size 8 (split in Step 1 -> CL(f0, f1)),
+    #    while f2 (BridgeC, size 4) matches BOTH f0 and f1 in Step 2 pack [f0, f1]!
+    rng = np.random.default_rng(11)
+    d = 16
+    u = rng.normal(size=d); u /= np.linalg.norm(u)
+    v = rng.normal(size=d); v = v - np.dot(v, u) * u; v /= np.linalg.norm(v)
+    emb3 = np.zeros((12, d), dtype=np.float32)
+    for i in range(4):  # f0: BridgeA (slightly +v)
+        x = 0.88 * u + 0.47 * v + 0.01 * rng.normal(size=d)
+        emb3[i] = x / np.linalg.norm(x)
+    for i in range(4, 8):  # f1: BridgeB (slightly -v)
+        x = 0.88 * u - 0.47 * v + 0.01 * rng.normal(size=d)
+        emb3[i] = x / np.linalg.norm(x)
+    for i in range(8, 12):  # f2: BridgeC (aligned with u -> high cosine to both f0 and f1!)
+        x = u + 0.01 * rng.normal(size=d)
+        emb3[i] = x / np.linalg.norm(x)
+    texts3 = ["BridgeA post"] * 4 + ["BridgeB post"] * 4 + ["BridgeC post"] * 4
+    ds3 = SocialDataset(
+        name="cl_test",
+        tweet_ids=np.array([str(i) for i in range(12)], dtype=object),
+        texts=texts3,
+        labels=np.array([0] * 12, dtype=np.int64),
+        tokens_lemma=[t.lower().split() for t in texts3],
+        entities=[["BridgeA"] if i < 4 else (["BridgeB"] if i < 8 else ["BridgeC"]) for i in range(12)],
+        hashtags=[[] for _ in range(12)],
+        user_ids=[f"u{i}" for i in range(12)],
+        mentioned_users=[[] for _ in range(12)],
+        timestamps=np.arange(12, dtype=np.float64),
+        dates=["2012-10-18"] * 12,
+    )
+    lbl3 = np.array([0] * 8 + [1] * 4, dtype=np.int64)
+
+    class _TransitiveCLClient:
+        def call_json(self, *, user_msg: str, **kwargs: Any) -> Tuple[Dict[str, Any], int, int, float, str]:
+            _ = kwargs
+            anchor, cands = parse_frag_prompt(user_msg)
+            matches = []
+            for cid, ctxt in cands:
+                # Reject (A, B), accept (A, C) and (B, C)
+                pair_ab = ("BridgeA" in anchor and "BridgeB" in ctxt) or ("BridgeB" in anchor and "BridgeA" in ctxt)
+                if not pair_ab:
+                    matches.append(cid)
+            return {"matches": matches}, 50, 0, 0.0, "OK"
+
+    y_cl_on, _, st_cl_on = run_frag_sed(
+        block_id=1, ds=ds3, embeddings=emb3, labels_init=lbl3, client=_TransitiveCLClient(),
+        total_budget=None, k=2, m_split=8, delta=0.12, use_cannot_link=True,
+    )
+    y_cl_off, _, st_cl_off = run_frag_sed(
+        block_id=1, ds=ds3, embeddings=emb3, labels_init=lbl3, client=_TransitiveCLClient(),
+        total_budget=None, k=2, m_split=8, delta=0.12, use_cannot_link=False,
+    )
+    assert st_cl_on["split_accepted"] == 1 and st_cl_off["split_accepted"] == 1
+    assert len(set(y_cl_on)) == 2 and st_cl_on["blocked_by_cl"] >= 1 and st_cl_on["cannot_pairs"]
+    assert len(set(y_cl_off)) == 1 and st_cl_off["blocked_by_cl"] == 0 and not st_cl_off["cannot_pairs"]
+
+    # 4. Ordering modes (cosine, cosine_sum, random) & Summary shapes (0 medoids, 0 keywords, 3 medoids, raw TF)
+    for ord_mode in ("cosine", "cosine_sum", "random"):
+        y_o, _, st_o = run_frag_sed(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=_MockClient(),
+            total_budget=None, merge_order=ord_mode, split_order="random" if ord_mode == "random" else "suspicion",
+        )
+        assert st_o["merge_order"] == ord_mode
+        assert len(set(y_o)) == 3
+
+    # Keywords-only (max_medoids=0): zero shown posts, prompt still parseable
+    cli_kw = _MockClient()
+    _, shown_kw, st_kw = run_frag_sed(
+        block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli_kw,
+        total_budget=None, max_medoids=0, max_keywords=5,
+    )
+    assert int(shown_kw.sum()) == 0 and st_kw["shown_posts"] == 0
+    for _, umsg in cli_kw.requests:
+        a_txt, c_list = parse_frag_prompt(umsg)
+        assert "Anchor Fragment" in a_txt and len(c_list) >= 1
+
+    # Medoids-only (max_keywords=0) and 3 medoids (max_medoids=3) and raw TF (use_idf_keywords=False)
+    for mm, mk, use_idf in ((2, 0, True), (1, 5, True), (3, 5, True), (2, 5, False)):
+        cli_s = _MockClient()
+        _, _, st_s = run_frag_sed(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli_s,
+            total_budget=None, max_medoids=mm, max_keywords=mk, use_idf_keywords=use_idf,
+        )
+        assert st_s["max_medoids"] == mm and st_s["max_keywords"] == mk and st_s["use_idf_keywords"] == use_idf
+        for _, umsg in cli_s.requests:
+            a_txt, c_list = parse_frag_prompt(umsg)
+            assert a_txt and c_list
+
+
+def test_reranker_client_pair_cache_and_anonymization() -> None:
+    import tempfile
+
+    ds, emb, labels_init = _make_synthetic_dataset()
+    with tempfile.TemporaryDirectory() as tmpdir:
+        cache_file = Path(tmpdir) / "pairs.jsonl"
+        cache1 = PairScoreCache(cache_file)
+        scorer1 = _MockRerankerScorer()
+
+        # Pass 1: threshold=0.50 populates pair cache
+        cli1 = Qwen3RerankerClient(scorer=scorer1, pair_cache=cache1, match_threshold=0.50)
+        y1, _, st1 = run_frag_sed(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli1, total_budget=None
+        )
+        assert len(set(y1)) == 3
+        assert st1["completion_tokens"] == 0 and st1["prompt_tokens"] > 0
+        assert cli1.pair_cache_misses > 0 and len(cache1) > 0
+
+        # Pass 2: reload cache from disk with a DIFFERENT threshold (0.80) -> hits cache on overlapping pairs
+        cache2 = PairScoreCache(cache_file)
+        assert len(cache2) == len(cache1)
+        scorer2 = _MockRerankerScorer()
+        cli2 = Qwen3RerankerClient(scorer=scorer2, pair_cache=cache2, match_threshold=0.80)
+        y2, _, st2 = run_frag_sed(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli2, total_budget=None
+        )
+        assert len(set(y2)) == 3
+        assert cli2.pair_cache_hits > 0 and cli2.pair_cache_misses == 0
+        assert len(scorer2.calls) == 0  # 100% cache hit despite threshold change!
+        assert st2["prompt_tokens"] == st1["prompt_tokens"]  # exact additive token accounting
+
+        # Pass 3: MINIMAL_INSTRUCT uses distinct cache key and invokes scorer
+        scorer3 = _MockRerankerScorer()
+        cli3 = Qwen3RerankerClient(scorer=scorer3, pair_cache=cache2, instruction=MINIMAL_INSTRUCT)
+        run_frag_sed(block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli3, total_budget=None)
+        assert len(scorer3.calls) > 0 and scorer3.calls[0][0] == MINIMAL_INSTRUCT
+
+        # Pass 4: Query-scoped anonymization bridge (pseudonym + blind) forwards Note to instruction
+        for anon_mode in ("pseudonym", "blind"):
+            audit_store = AnonymizationAuditStore()
+            p_builder = make_frag_anonymized_prompt_builder(anon_mode=anon_mode, audit_store=audit_store)
+            scorer_a = _MockRerankerScorer()
+            cli_a = Qwen3RerankerClient(scorer=scorer_a, pair_cache=None)
+            run_frag_sed(
+                block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli_a,
+                total_budget=None, prompt_builder=p_builder,
+            )
+            assert len(scorer_a.calls) > 0
+            assert "Note:" in scorer_a.calls[0][0]
+            aa = audit_store.summarize_for_dataset("synth")
+            assert aa["n_queries"] > 0 and aa["entity_mask_rate"] > 0.0
+
+    # 5. Verify ablation spec suite deduplication
+    from scripts.run_ablation_reranker import ALL_GROUPS, build_ablation_specs
+
+    specs = build_ablation_specs(ALL_GROUPS)
+    ids = [s.exp_id for s in specs]
+    assert len(ids) == len(set(ids)), "Duplicate exp_id in ablation specs!"
+    assert "A0_step0_2dse" in ids and "A1_full_default" in ids and "D1_anon_pseudonym" in ids
+
+
 if __name__ == "__main__":
     test_clean_dsu_remapping_and_cl_priority()
     test_spherical_2means_deterministic()
     test_unbounded_full_fragment_traversal_and_error_isolation()
     test_total_budget_2_to_8_ratio_and_boundaries()
     test_medoid_dedup_tfidf_text_override_and_cannot_pairs()
+    test_ablation_switches_and_summary_shapes()
+    test_reranker_client_pair_cache_and_anonymization()
     print("ALL test_frag_sed.py CHECKS PASSED!")

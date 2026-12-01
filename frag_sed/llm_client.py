@@ -328,10 +328,15 @@ def build_frag_select_prompt(
     candidate_summs: Sequence[Any],
     ds: SocialDataset,
     text_override: Optional[Dict[int, str]] = None,
+    max_medoids: int = 2,
+    max_keywords: int = 5,
 ) -> Tuple[str, str]:
     """Unified k-way selective verification operator Q(a, {c_1..c_m}) -> {"matches": [ids]}."""
     def _txt(idx: int) -> str:
         return text_override.get(idx, ds.texts[idx]) if text_override is not None else ds.texts[idx]
+
+    eff_medoids = max(0, int(max_medoids))
+    eff_keywords = max(0, int(max_keywords))
 
     sys_msg = (
         "You adjudicate whether social-media event fragments describe the EXACT SAME specific real-world event.\n"
@@ -340,14 +345,14 @@ def build_frag_select_prompt(
         "- Do NOT match fragments that merely share a broad topic, generic hashtag, or the same public figure on separate occasions.\n"
         'Output strictly valid JSON: {"matches": [<int id>, ...]} (empty list [] if none match).'
     )
-    a_kw = ", ".join(anchor_summ.top_keywords[:5])
-    a_lines = "\n".join(f"  - {_clean_snippet(_txt(m), 140)}" for m in anchor_summ.medoids[:2])
+    a_kw = ", ".join(anchor_summ.top_keywords[:eff_keywords]) if eff_keywords > 0 else ""
+    a_lines = "\n".join(f"  - {_clean_snippet(_txt(m), 140)}" for m in anchor_summ.medoids[:eff_medoids]) if eff_medoids > 0 else ""
     cand_blocks: List[str] = []
     valid_ids: List[int] = []
     for idx, cs in enumerate(candidate_summs, start=1):
         valid_ids.append(idx)
-        c_kw = ", ".join(cs.top_keywords[:5])
-        c_lines = "\n".join(f"  - {_clean_snippet(_txt(m), 140)}" for m in cs.medoids[:2])
+        c_kw = ", ".join(cs.top_keywords[:eff_keywords]) if eff_keywords > 0 else ""
+        c_lines = "\n".join(f"  - {_clean_snippet(_txt(m), 140)}" for m in cs.medoids[:eff_medoids]) if eff_medoids > 0 else ""
         cand_blocks.append(f"Candidate [{idx}] (size={cs.size}, keywords: {c_kw}):\n{c_lines}")
 
     user_msg = (
