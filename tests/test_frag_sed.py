@@ -1123,6 +1123,601 @@ def test_llm_prompt_styles_and_qwen8b_calibration_helpers() -> None:
         assert "Full-37 Validation" in md_p.read_text(encoding="utf-8")
 
 
+class _MockKevBackend:
+    """Deterministic offline Kev backend scoring lowered `(rec, meta)` records."""
+
+    def __init__(self, precision_tag: str = "bf16", temperature: float = 2.19) -> None:
+        self.precision_tag = precision_tag
+        self.temperature = temperature
+        self.calls: list[list[tuple[dict[str, Any], list[dict[str, Any]]]]] = []
+
+    def score_records(
+        self,
+        recs_and_meta: list[tuple[dict[str, Any], list[dict[str, Any]]]],
+    ) -> list[dict[str, Any]]:
+        self.calls.append(list(recs_and_meta))
+        outs: list[dict[str, Any]] = []
+        for rec, meta in recs_and_meta:
+            state_txt = rec["state"]
+            if "candidate_fragment:" in state_txt:
+                blob_a, blob_c = state_txt.split("candidate_fragment:", 1)
+            elif "Fragment B:" in state_txt:
+                blob_a, blob_c = state_txt.split("Fragment B:", 1)
+            else:
+                blob_a, blob_c = state_txt, ""
+
+            if ("Alpha" in blob_a and "Alpha" in blob_c) or ("[ENT_1]" in blob_a and "[ENT_1]" in blob_c):
+                p = 0.90
+            elif ("Beta" in blob_a and "Gamma" in blob_c) or ("Gamma" in blob_a and "Beta" in blob_c):
+                p = 0.35
+            else:
+                p = 0.15
+
+            q_probs: list[list[float]] = []
+            for m in meta:
+                qt = m["type"]
+                if qt == "score":
+                    # Calibrated distribution whose expected level / 2 equals `p`
+                    q_probs.append([max(0.0, 1.0 - p), 0.0, p])
+                elif qt == "noul":
+                    q_probs.append([1.0 - p, p])
+                else:  # choice / choice3 keyed dynamically by meta["keys"]
+                    vec: list[float] = []
+                    rem = max(1, len(m["keys"]) - 1)
+                    for kname in m["keys"]:
+                        vec.append(p if kname == "same_event" else (1.0 - p) / float(rem))
+                    q_probs.append(vec)
+            toks = max(24, len(state_txt) // 4 + 16)
+            outs.append({"probs": q_probs, "input_tokens": toks, "truncated": False})
+        return outs
+
+
+def test_kev_client_and_laya_config_runner() -> None:
+    import importlib.util
+    import tempfile
+    from frag_sed.kev_client import (
+        DEFAULT_KEV_MODEL,
+        KevDecisionClient,
+        KevScorer,
+        build_kev_state,
+        extract_kev_prob,
+        kev_questions_to_record,
+        make_kev_questions,
+    )
+    from frag_sed.laya_client import build_laya_state, make_laya_questions
+
+    # 1. Question specs for all 5 modes: no Laya-only keys, proper dict rotations, Laya parity
+    for mode in ("score", "noul", "noul_plain", "choice", "choice3"):
+        for pstyle in ("event", "concise"):
+            qmap = make_kev_questions(
+                mode=mode,
+                prompt_style=pstyle,
+                state_style="clean",
+                use_rotation=True,
+                instruction_note="Note: anon",
+            )
+            for qspec in qmap.values():
+                assert "option_order" not in qspec and "labels" not in qspec
+                assert "Note: anon" in qspec["instructions"]
+            if mode in ("score", "noul", "noul_plain"):
+                assert list(qmap.keys()) == ["same_event"]
+            elif mode == "choice":
+                assert list(qmap.keys()) == ["q_fwd", "q_rev"]
+                assert list(qmap["q_fwd"]["criteria"].keys()) == ["same_event", "different_event"]
+                assert list(qmap["q_rev"]["criteria"].keys()) == ["different_event", "same_event"]
+            else:
+                assert list(qmap.keys()) == ["q_r0", "q_r1", "q_r2"]
+                assert list(qmap["q_r1"]["criteria"].keys())[0] == "same_topic_different_event"
+
+    # Parity between Laya & Kev optimal score/event/clean formulation
+    k_opt_q = make_kev_questions("score", prompt_style="event", state_style="clean", use_rotation=False)
+    l_opt_q = make_laya_questions("score", prompt_style="event", state_style="clean", use_rotation=False)
+    assert k_opt_q["same_event"]["instructions"] == l_opt_q["same_event"]["instructions"]
+    assert k_opt_q["same_event"]["criteria"] == l_opt_q["same_event"]["criteria"]
+    sample_a = "Anchor Fragment (size=2, keywords: ): - Alpha one"
+    sample_c = "Candidate [1] (size=2, keywords: ): - Alpha two"
+    assert build_kev_state(sample_a, sample_c, "clean") == build_laya_state(sample_a, sample_c, "clean")
+
+    # 2. Record lowering & probability extraction across modes
+    rec_s, meta_s = kev_questions_to_record(build_kev_state(sample_a, sample_c, "clean"), k_opt_q)
+    assert len(meta_s) == 1 and meta_s[0]["type"] == "score" and rec_s["questions"][0]["options"] == l_opt_q["same_event"]["criteria"]
+    assert abs(extract_kev_prob([[0.0, 0.5, 0.5]], meta_s, "score") - 0.75) < 1e-6
+
+    q_n = make_kev_questions("noul", prompt_style="event", state_style="clean")
+    _, meta_n = kev_questions_to_record({"anchor_fragment": "a", "candidate_fragment": "b"}, q_n)
+    assert abs(extract_kev_prob([[0.25, 0.75]], meta_n, "noul") - 0.75) < 1e-6
+
+    q_c = make_kev_questions("choice", prompt_style="event", state_style="clean", use_rotation=True)
+    _, meta_c = kev_questions_to_record({"anchor_fragment": "a", "candidate_fragment": "b"}, q_c)
+    assert abs(extract_kev_prob([[0.8, 0.2], [0.4, 0.6]], meta_c, "choice") - 0.70) < 1e-6
+
+    q_c3 = make_kev_questions("choice3", prompt_style="event", state_style="clean", use_rotation=True)
+    _, meta_c3 = kev_questions_to_record({"anchor_fragment": "a", "candidate_fragment": "b"}, q_c3)
+    expected_c3 = (0.4 + 0.5 + 0.5) / 3.0
+    assert abs(extract_kev_prob([[0.4, 0.4, 0.2], [0.3, 0.2, 0.5], [0.1, 0.5, 0.4]], meta_c3, "choice3") - expected_c3) < 1e-6
+
+    # 3. PairScoreCache threshold independence + precision/temperature key isolation + hysteresis + anonymizer Note
+    assert KevDecisionClient.make_pair_key(
+        DEFAULT_KEV_MODEL, "bf16", 2.19, "score", "event", "clean", False, "", "a", "c"
+    ) != KevDecisionClient.make_pair_key(
+        DEFAULT_KEV_MODEL, "nf4_fp16", 2.19, "score", "event", "clean", False, "", "a", "c"
+    )
+    assert KevDecisionClient.make_pair_key(
+        DEFAULT_KEV_MODEL, "bf16", 2.19, "score", "event", "clean", False, "", "a", "c"
+    ) != KevDecisionClient.make_pair_key(
+        DEFAULT_KEV_MODEL, "bf16", 1.0, "score", "event", "clean", False, "", "a", "c"
+    )
+
+    ds, emb, labels_init = _make_synthetic_dataset()
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp = Path(tmpdir)
+        cache_path = tmp / "kev_pairs.jsonl"
+        cache1 = PairScoreCache(cache_path)
+        backend_bf16 = _MockKevBackend(precision_tag="bf16", temperature=2.19)
+        scorer_bf16 = KevScorer(backend=backend_bf16)
+
+        cli1 = KevDecisionClient(
+            scorer=scorer_bf16,
+            pair_cache=cache1,
+            question_mode="score",
+            prompt_style="event",
+            state_style="clean",
+            match_threshold=0.50,
+        )
+        y1, _, st1 = run_frag_sed(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli1, total_budget=None, max_medoids=1, max_keywords=0
+        )
+        assert len(set(y1)) == 3
+        assert st1["split_accepted"] == 1 and st1["merge_ops"] == 2
+        assert st1["completion_tokens"] == 0 and st1["prompt_tokens"] > 0
+        assert cli1.pair_cache_misses > 0
+
+        # Higher threshold with same precision -> 100% cache hit & identical prompt_tokens
+        cache2 = PairScoreCache(cache_path)
+        backend_bf16_idle = _MockKevBackend(precision_tag="bf16", temperature=2.19)
+        cli2 = KevDecisionClient(
+            scorer=KevScorer(backend=backend_bf16_idle),
+            pair_cache=cache2,
+            question_mode="score",
+            prompt_style="event",
+            state_style="clean",
+            match_threshold=0.80,
+        )
+        y2, _, st2 = run_frag_sed(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli2, total_budget=None, max_medoids=1, max_keywords=0
+        )
+        assert len(set(y2)) == 3
+        assert len(backend_bf16_idle.calls) == 0 and cli2.pair_cache_misses == 0 and cli2.pair_cache_hits > 0
+        assert st2["prompt_tokens"] == st1["prompt_tokens"]
+
+        # Different precision_tag -> cache miss (no cross-precision leakage!)
+        backend_4bit = _MockKevBackend(precision_tag="nf4_fp16", temperature=2.19)
+        cli_4bit = KevDecisionClient(
+            scorer=KevScorer(backend=backend_4bit),
+            pair_cache=cache2,
+            question_mode="score",
+            prompt_style="event",
+            state_style="clean",
+            match_threshold=0.80,
+        )
+        run_frag_sed(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli_4bit, total_budget=None, max_medoids=1, max_keywords=0
+        )
+        assert len(backend_4bit.calls) > 0 and cli_4bit.pair_cache_misses > 0
+
+        # Hysteresis split_threshold=0.20 suppresses split while keeping merge=0.80
+        cli_hyst = KevDecisionClient(
+            scorer=KevScorer(backend=backend_bf16_idle),
+            pair_cache=cache2,
+            question_mode="score",
+            prompt_style="event",
+            state_style="clean",
+            match_threshold=0.80,
+            split_threshold=0.20,
+        )
+        y3, _, st3 = run_frag_sed(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli_hyst, total_budget=None, max_medoids=1, max_keywords=0
+        )
+        assert len(backend_bf16_idle.calls) == 0 and st3["split_accepted"] == 0 and st3["merge_ops"] == 2
+        assert len(set(y3)) == 2
+
+        # Anonymizer Note forwarding
+        audit_store = AnonymizationAuditStore()
+        p_builder = make_frag_anonymized_prompt_builder(anon_mode="pseudonym", audit_store=audit_store, max_medoids=1)
+        backend_anon = _MockKevBackend(precision_tag="bf16", temperature=2.19)
+        cli_anon = KevDecisionClient(
+            scorer=KevScorer(backend=backend_anon),
+            pair_cache=None,
+            question_mode="score",
+            prompt_style="event",
+            state_style="clean",
+            match_threshold=0.70,
+        )
+        run_frag_sed(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli_anon,
+            total_budget=None, max_medoids=1, max_keywords=0, prompt_builder=p_builder,
+        )
+        assert len(backend_anon.calls) > 0
+        rec_seen, _ = backend_anon.calls[0][0]
+        assert "Note:" in rec_seen["questions"][0]["instr"]
+
+    # 4. scripts/run_kev_laya_config.py end-to-end synthetic check
+    script_path = ROOT / "scripts" / "run_kev_laya_config.py"
+    spec = importlib.util.spec_from_file_location("run_kev_laya_config_test", str(script_path))
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+
+    specs = mod.build_kev_laya_specs()
+    assert [s.exp_id for s in specs] == [
+        "K0_step0_2dse",
+        "K1_laya_opt_wo_split",
+        "K2_laya_opt_unified",
+        "K3_laya_opt_hysteresis",
+    ]
+    for s in specs[1:]:
+        assert (s.question_mode, s.prompt_style, s.state_style, s.use_rotation) == ("score", "event", "clean", False)
+        assert (s.max_medoids, s.max_keywords, s.match_threshold, s.tau_lo, s.k) == (1, 0, 0.70, 0.70, 2)
+
+    ctx = {
+        "embed_model": "mock-emb",
+        "ds": {1: ds, 6: ds},
+        "emb": {1: emb, 6: emb},
+        "init_2dse": {1: labels_init, 6: labels_init},
+    }
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp = Path(tmpdir)
+        runs_dir = tmp / "runs"
+        out_dir = tmp / "out"
+        scorer = KevScorer(backend=_MockKevBackend(precision_tag="bf16", temperature=2.19))
+        caches = {"Event2012": PairScoreCache(tmp / "kev_2012.jsonl")}
+        md_p, csv_p, meta = mod.run_kev_laya_pipeline(
+            {"Event2012": ctx},
+            ["Event2012"],
+            scorer,
+            caches,
+            runs_dir,
+            out_dir,
+            blocks_by_ds={"Event2012": [1, 6]},
+        )
+        assert md_p.exists() and csv_p.exists()
+        assert (out_dir / "kev_9b_laya_config_meta.json").exists()
+        assert (out_dir / "K_optimal_cross_day_results.json").exists()
+        assert meta["best_kev_id"] in {"K1_laya_opt_wo_split", "K2_laya_opt_unified", "K3_laya_opt_hysteresis"}
+        # Resume check on identical blocks
+        r_resumed = mod.run_single_kev_experiment(
+            specs[1], "Event2012", ctx, [1, 6], scorer, caches["Event2012"], runs_dir, quiet=True
+        )
+        assert r_resumed["precision_tag"] == "bf16" and abs(r_resumed["effective_temperature"] - 2.19) < 1e-6
+
+
+class _MockClefBackend:
+    """Deterministic offline Clef-Flash backend scoring lowered SystemOne records."""
+
+    def __init__(self, precision_tag: str = "bf16") -> None:
+        self.precision_tag = precision_tag
+        self.calls: list[list[dict[str, Any]]] = []
+
+    def score_records(self, records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        from frag_sed.clef_client import clef_question_options
+
+        self.calls.append(list(records))
+        outs: list[dict[str, Any]] = []
+        for rec in records:
+            st = rec["state"]
+            if isinstance(st, dict) and "anchor_fragment" in st:
+                blob_a = str(st["anchor_fragment"])
+                blob_c = str(st["candidate_fragment"])
+            elif isinstance(st, dict) and "text" in st:
+                blob_a, blob_c = str(st["text"]).split("Fragment B:", 1)
+            else:
+                blob_a, blob_c = str(st), ""
+
+            if ("Alpha" in blob_a and "Alpha" in blob_c) or ("[ENT_1]" in blob_a and "[ENT_1]" in blob_c):
+                p = 0.90
+            elif ("Beta" in blob_a and "Gamma" in blob_c) or ("Gamma" in blob_a and "Beta" in blob_c):
+                p = 0.35
+            else:
+                p = 0.15
+
+            q = rec["questions"]["same_event"]
+            opt_ids = [oid for oid, _ in clef_question_options(q)]
+            qt = q["type"]
+            if qt == "score":
+                probs = [max(0.0, 1.0 - p), 0.0, p]
+            elif qt == "noul":
+                # Clef option order is ("true", "false") -> index 0 is "true"
+                probs = [p if oid == "true" else (1.0 - p) for oid in opt_ids]
+            else:  # choice / choice3 keyed alphabetically by option_ids
+                rem = max(1, len(opt_ids) - 1)
+                probs = [p if oid == "same_event" else (1.0 - p) / float(rem) for oid in opt_ids]
+
+            toks = max(24, (len(blob_a) + len(blob_c)) // 4 + 16)
+            outs.append({"probs": probs, "input_tokens": toks, "truncated": False})
+        return outs
+
+
+def test_clef_client_and_laya_config_runner() -> None:
+    import importlib.util
+    import tempfile
+    from frag_sed.clef_client import (
+        DEFAULT_CLEF_MAX_LENGTH,
+        DEFAULT_CLEF_MODEL,
+        ClefDecisionClient,
+        ClefScorer,
+        _load_joint_schema_module,
+        build_clef_state,
+        clef_question_options,
+        extract_clef_prob,
+        make_clef_questions,
+    )
+    from frag_sed.laya_client import build_laya_state, make_laya_questions
+
+    # 1. Question specs for all 5 modes: no Laya-only keys, Laya score/event/clean parity, Note: forwarding
+    for mode in ("score", "noul", "noul_plain", "choice", "choice3"):
+        for pstyle in ("event", "concise"):
+            qmap = make_clef_questions(
+                mode=mode,
+                prompt_style=pstyle,
+                state_style="clean",
+                instruction_note="Note: anon",
+            )
+            assert list(qmap.keys()) == ["same_event"]
+            qspec = qmap["same_event"]
+            assert "option_order" not in qspec and "labels" not in qspec
+            assert "Note: anon" in qspec["instructions"]
+
+    c_opt_q = make_clef_questions("score", prompt_style="event", state_style="clean")
+    l_opt_q = make_laya_questions("score", prompt_style="event", state_style="clean", use_rotation=False)
+    assert c_opt_q["same_event"]["instructions"] == l_opt_q["same_event"]["instructions"]
+    assert c_opt_q["same_event"]["criteria"] == l_opt_q["same_event"]["criteria"]
+    sample_a = "Anchor Fragment (size=2, keywords: ): - Alpha one"
+    sample_c = "Candidate [1] (size=2, keywords: ): - Alpha two"
+    assert build_clef_state(sample_a, sample_c, "clean") == build_laya_state(sample_a, sample_c, "clean")
+
+    # 2. Verify Clef option order (`noul` true-first, `choice` sorted, `score` indexed)
+    q_n = make_clef_questions("noul")["same_event"]
+    opts_n = [oid for oid, _ in clef_question_options(q_n)]
+    assert opts_n == ["true", "false"]
+    assert abs(extract_clef_prob(opts_n, [0.85, 0.15], "noul") - 0.85) < 1e-6
+
+    q_c = make_clef_questions("choice")["same_event"]
+    opts_c = [oid for oid, _ in clef_question_options(q_c)]
+    assert opts_c == ["different_event", "same_event"]
+    assert abs(extract_clef_prob(opts_c, [0.22, 0.78], "choice") - 0.78) < 1e-6
+
+    q_c3 = make_clef_questions("choice3")["same_event"]
+    opts_c3 = [oid for oid, _ in clef_question_options(q_c3)]
+    assert opts_c3 == ["same_event", "same_topic_different_event", "unrelated"]
+    assert abs(extract_clef_prob(opts_c3, [0.64, 0.26, 0.10], "choice3") - 0.64) < 1e-6
+
+    q_s = make_clef_questions("score")["same_event"]
+    opts_s = [oid for oid, _ in clef_question_options(q_s)]
+    assert opts_s == ["0", "1", "2"]
+    assert abs(extract_clef_prob(opts_s, [0.0, 0.5, 0.5], "score") - 0.75) < 1e-6
+
+    # 2b. Python 3.13 `dataclasses` + HF Hub symlink/extensionless-blob safety for `_load_joint_schema_module`
+    import importlib.machinery
+    import os
+
+    with tempfile.TemporaryDirectory() as jsm_tmp:
+        tmp_root = Path(jsm_tmp)
+        snap_dir = tmp_root / "valid_snap"
+        snap_dir.mkdir(parents=True, exist_ok=True)
+        src_text = "\n".join(
+            [
+                "from __future__ import annotations",
+                "from dataclasses import dataclass",
+                "",
+                "@dataclass(frozen=True)",
+                "class EncodedQuestion:",
+                "    question_id: str",
+                "    option_ids: tuple[str, ...]",
+                "",
+            ]
+        )
+        (snap_dir / "joint_schema_model.py").write_text(src_text, encoding="utf-8")
+        mod = _load_joint_schema_module(snap_dir)
+        assert sys.modules.get(mod.__name__) is mod
+        eq = mod.EncodedQuestion("same_event", ("0", "1"))
+        assert eq.question_id == "same_event" and eq.option_ids == ("0", "1")
+        mod2 = _load_joint_schema_module(snap_dir)
+        assert mod2 is mod
+        sys.modules.pop(mod.__name__, None)
+
+        # Extensionless blob file (simulating resolved HF Hub blob) via explicit SourceFileLoader
+        blob_path = tmp_root / "blobs" / "abc123noext"
+        blob_path.parent.mkdir(parents=True, exist_ok=True)
+        blob_path.write_text(src_text, encoding="utf-8")
+        extless_name = "test_extless_clef_jsm"
+        extless_loader = importlib.machinery.SourceFileLoader(extless_name, str(blob_path))
+        extless_spec = importlib.util.spec_from_file_location(extless_name, str(blob_path), loader=extless_loader)
+        assert extless_spec is not None and extless_spec.loader is not None
+        extless_mod = importlib.util.module_from_spec(extless_spec)
+        sys.modules[extless_name] = extless_mod
+        extless_spec.loader.exec_module(extless_mod)
+        assert extless_mod.EncodedQuestion("same_event", ("0", "1")).question_id == "same_event"
+        sys.modules.pop(extless_name, None)
+
+        # Symlink `joint_schema_model.py -> ../blobs/abc123noext` (Linux/Colab HF Hub layout; skip if OS forbids symlinks)
+        sym_snap = tmp_root / "sym_snap"
+        sym_snap.mkdir(parents=True, exist_ok=True)
+        link_path = sym_snap / "joint_schema_model.py"
+        try:
+            os.symlink(blob_path, link_path)
+        except OSError:
+            pass
+        else:
+            sym_mod = _load_joint_schema_module(sym_snap)
+            assert sys.modules.get(sym_mod.__name__) is sym_mod
+            assert sym_mod.EncodedQuestion("same_event", ("0", "1")).option_ids == ("0", "1")
+            sys.modules.pop(sym_mod.__name__, None)
+
+        bad_dir = tmp_root / "broken_snap"
+        bad_dir.mkdir(parents=True, exist_ok=True)
+        (bad_dir / "joint_schema_model.py").write_text(
+            'raise RuntimeError("boom")\n',
+            encoding="utf-8",
+        )
+        bad_mod_name = f"clef_joint_schema_{abs(hash(os.path.abspath(str(bad_dir / 'joint_schema_model.py'))))}"
+        raised = False
+        try:
+            _load_joint_schema_module(bad_dir)
+        except RuntimeError as exc:
+            raised = "boom" in str(exc)
+        assert raised and bad_mod_name not in sys.modules
+
+    # 3. PairScoreCache threshold independence + precision/max_length key isolation + hysteresis + anonymizer Note
+    assert ClefDecisionClient.make_pair_key(
+        DEFAULT_CLEF_MODEL, "bf16", DEFAULT_CLEF_MAX_LENGTH, "score", "event", "clean", "", "a", "c"
+    ) != ClefDecisionClient.make_pair_key(
+        DEFAULT_CLEF_MODEL, "nf4_fp16", DEFAULT_CLEF_MAX_LENGTH, "score", "event", "clean", "", "a", "c"
+    )
+
+    ds, emb, labels_init = _make_synthetic_dataset()
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp = Path(tmpdir)
+        cache_path = tmp / "clef_pairs.jsonl"
+        cache1 = PairScoreCache(cache_path)
+        backend_bf16 = _MockClefBackend(precision_tag="bf16")
+        scorer_bf16 = ClefScorer(backend=backend_bf16)
+
+        cli1 = ClefDecisionClient(
+            scorer=scorer_bf16,
+            pair_cache=cache1,
+            question_mode="score",
+            prompt_style="event",
+            state_style="clean",
+            match_threshold=0.50,
+        )
+        y1, _, st1 = run_frag_sed(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli1, total_budget=None, max_medoids=1, max_keywords=0
+        )
+        assert len(set(y1)) == 3
+        assert st1["split_accepted"] == 1 and st1["merge_ops"] == 2
+        assert st1["completion_tokens"] == 0 and st1["prompt_tokens"] > 0
+        assert cli1.pair_cache_misses > 0
+
+        # Higher threshold with same precision -> 100% cache hit & identical prompt_tokens
+        cache2 = PairScoreCache(cache_path)
+        backend_bf16_idle = _MockClefBackend(precision_tag="bf16")
+        cli2 = ClefDecisionClient(
+            scorer=ClefScorer(backend=backend_bf16_idle),
+            pair_cache=cache2,
+            question_mode="score",
+            prompt_style="event",
+            state_style="clean",
+            match_threshold=0.80,
+        )
+        y2, _, st2 = run_frag_sed(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli2, total_budget=None, max_medoids=1, max_keywords=0
+        )
+        assert len(set(y2)) == 3
+        assert len(backend_bf16_idle.calls) == 0 and cli2.pair_cache_misses == 0 and cli2.pair_cache_hits > 0
+        assert st2["prompt_tokens"] == st1["prompt_tokens"]
+
+        # Different precision_tag -> cache miss
+        backend_4bit = _MockClefBackend(precision_tag="nf4_fp16")
+        cli_4bit = ClefDecisionClient(
+            scorer=ClefScorer(backend=backend_4bit),
+            pair_cache=cache2,
+            question_mode="score",
+            prompt_style="event",
+            state_style="clean",
+            match_threshold=0.80,
+        )
+        run_frag_sed(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli_4bit, total_budget=None, max_medoids=1, max_keywords=0
+        )
+        assert len(backend_4bit.calls) > 0 and cli_4bit.pair_cache_misses > 0
+
+        # Hysteresis split_threshold=0.20 suppresses split while keeping merge=0.80
+        cli_hyst = ClefDecisionClient(
+            scorer=ClefScorer(backend=backend_bf16_idle),
+            pair_cache=cache2,
+            question_mode="score",
+            prompt_style="event",
+            state_style="clean",
+            match_threshold=0.80,
+            split_threshold=0.20,
+        )
+        y3, _, st3 = run_frag_sed(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli_hyst, total_budget=None, max_medoids=1, max_keywords=0
+        )
+        assert len(backend_bf16_idle.calls) == 0 and st3["split_accepted"] == 0 and st3["merge_ops"] == 2
+        assert len(set(y3)) == 2
+
+        # Anonymizer Note forwarding
+        audit_store = AnonymizationAuditStore()
+        p_builder = make_frag_anonymized_prompt_builder(anon_mode="pseudonym", audit_store=audit_store, max_medoids=1)
+        backend_anon = _MockClefBackend(precision_tag="bf16")
+        cli_anon = ClefDecisionClient(
+            scorer=ClefScorer(backend=backend_anon),
+            pair_cache=None,
+            question_mode="score",
+            prompt_style="event",
+            state_style="clean",
+            match_threshold=0.70,
+        )
+        run_frag_sed(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli_anon,
+            total_budget=None, max_medoids=1, max_keywords=0, prompt_builder=p_builder,
+        )
+        assert len(backend_anon.calls) > 0
+        rec_seen = backend_anon.calls[0][0]
+        assert "Note:" in rec_seen["questions"]["same_event"]["instructions"]
+
+    # 4. scripts/run_clef_laya_config.py end-to-end synthetic check
+    script_path = ROOT / "scripts" / "run_clef_laya_config.py"
+    spec = importlib.util.spec_from_file_location("run_clef_laya_config_test", str(script_path))
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+
+    specs = mod.build_clef_laya_specs()
+    assert [s.exp_id for s in specs] == [
+        "C0_step0_2dse",
+        "C1_laya_opt_wo_split",
+        "C2_laya_opt_unified",
+        "C3_laya_opt_hysteresis",
+    ]
+    for s in specs[1:]:
+        assert (s.question_mode, s.prompt_style, s.state_style, s.use_rotation) == ("score", "event", "clean", False)
+        assert (s.max_medoids, s.max_keywords, s.match_threshold, s.tau_lo, s.k) == (1, 0, 0.70, 0.70, 2)
+
+    ctx = {
+        "embed_model": "mock-emb",
+        "ds": {1: ds, 6: ds},
+        "emb": {1: emb, 6: emb},
+        "init_2dse": {1: labels_init, 6: labels_init},
+    }
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp = Path(tmpdir)
+        runs_dir = tmp / "runs"
+        out_dir = tmp / "out"
+        scorer = ClefScorer(backend=_MockClefBackend(precision_tag="bf16"))
+        caches = {"Event2012": PairScoreCache(tmp / "clef_2012.jsonl")}
+        md_p, csv_p, meta = mod.run_clef_laya_pipeline(
+            {"Event2012": ctx},
+            ["Event2012"],
+            scorer,
+            caches,
+            runs_dir,
+            out_dir,
+            blocks_by_ds={"Event2012": [1, 6]},
+        )
+        assert md_p.exists() and csv_p.exists()
+        assert (out_dir / "clef_flash_9b_laya_config_meta.json").exists()
+        assert (out_dir / "C_optimal_cross_day_results.json").exists()
+        assert meta["best_clef_id"] in {"C1_laya_opt_wo_split", "C2_laya_opt_unified", "C3_laya_opt_hysteresis"}
+        r_resumed = mod.run_single_clef_experiment(
+            specs[1], "Event2012", ctx, [1, 6], scorer, caches["Event2012"], runs_dir, quiet=True
+        )
+        assert r_resumed["precision_tag"] == "bf16" and r_resumed["max_length"] == DEFAULT_CLEF_MAX_LENGTH
+
+
 if __name__ == "__main__":
     test_clean_dsu_remapping_and_cl_priority()
     test_spherical_2means_deterministic()
@@ -1134,4 +1729,6 @@ if __name__ == "__main__":
     test_laya_client_modes_clean_cache_and_hysteresis()
     test_laya_calibration_specs_and_pipeline_helpers()
     test_llm_prompt_styles_and_qwen8b_calibration_helpers()
+    test_kev_client_and_laya_config_runner()
+    test_clef_client_and_laya_config_runner()
     print("ALL test_frag_sed.py CHECKS PASSED!")

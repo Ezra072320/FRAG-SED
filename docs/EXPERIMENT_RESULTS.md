@@ -1,12 +1,12 @@
 # FRAG-SED 主实验与分区块结果报告（AMI / NMI / ARI）
 
-> **说明**：本文档汇总当前已完成的多裁决模型无预算主实验结果，并提供校准前全量最优对照（`Qwen/Qwen3-Reranker-0.6B` `E3_nokw_t0p05_med3`）与对话大模型默认基准（`Qwen/Qwen3-8B`）的逐区块明细；所有聚类质量指标统一仅保留 **AMI / NMI / ARI**（百分制 %，按块宏平均）。三模型各自完整消融/筛选/逐块明细报告见：[CALIBRATION_RESULTS_QWEN3_8B.md](CALIBRATION_RESULTS_QWEN3_8B.md)（`Qwen/Qwen3-8B`，含 21 组 Dev-10 + 7 组 Full-37 校准及 `Q5_optimal_full37` 37 块明细）、[ABLATION_RESULTS_QWEN3_RERANKER.md](ABLATION_RESULTS_QWEN3_RERANKER.md)（`Qwen3-Reranker-0.6B`，96 组消融）与 [CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md](CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md)（`laya-multilingual`，114 组 Dev-10 + 56 组全量筛选）。
+> **说明**：本文档汇总当前已完成的五类裁决后端全量主实验与横向选型结果，并提供校准前全量最优对照（`Qwen/Qwen3-Reranker-0.6B` `E3_nokw_t0p05_med3`）与对话大模型默认基准（`Qwen/Qwen3-8B`）的逐区块明细；所有聚类质量指标统一仅保留 **AMI / NMI / ARI**（百分制 %，按块宏平均）。五模型各自完整报告见：[CALIBRATION_RESULTS_QWEN3_8B.md](CALIBRATION_RESULTS_QWEN3_8B.md)（`Qwen/Qwen3-8B`，21 Dev-10 + 7 Full-37）、[ABLATION_RESULTS_QWEN3_RERANKER.md](ABLATION_RESULTS_QWEN3_RERANKER.md)（`Qwen3-Reranker-0.6B`，96 组消融）、[RESULTS_KEV_9B.md](RESULTS_KEV_9B.md)（`jaredpalmer/kev-9b`，沿用 Laya 配方 Full-37 + 跨天链接）、[RESULTS_CLEF_FLASH_9B.md](RESULTS_CLEF_FLASH_9B.md)（`Cloudflare/clef-flash` 9B，沿用 Laya 配方 Full-37 + 跨天链接）与 [CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md](CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md)（`laya-multilingual`，114 Dev-10 + 56 Full-37）。
 
 ---
 
 ## 1. 主实验配置与总体对比
 
-- **公共结构超参数**：默认配置为 `total_budget = None`（`--unbounded`）、`m_split = 8`、`delta = 0.12`、`tau_lo = 0.50`、`k = 4`、`split_ratio = 0.20`；各后端校准最优分别采用：`Qwen3-8B` (`Q5_optimal_full37`: `inclusive_story, med=2, kw=0, k=1`)、`Qwen3-Reranker-0.6B` (`E3_nokw_t0p05_med3`: `med=3, kw=0, thr=0.05, k=4` 或低耗 `k=2`)、`laya-multilingual` (`L4_opt_wo_split`: `score/clean, med=1, kw=0, thr=0.70, tau_lo=0.70, k=2, w/o Split`)
+- **公共结构超参数**：默认配置为 `total_budget = None`（`--unbounded`）、`m_split = 8`、`delta = 0.12`、`tau_lo = 0.50`、`k = 4`、`split_ratio = 0.20`；各后端校准/推荐配方分别采用：`Qwen3-8B` (`Q5_optimal_full37`: `inclusive_story, med=2, kw=0, k=1`)、`Qwen3-Reranker-0.6B` (`E3_nokw_t0p05_med3`: `med=3, kw=0, thr=0.05, k=4` 或低耗 `k=2`)、`laya-multilingual` (`L4_opt_wo_split`: `score/clean, med=1, kw=0, thr=0.70, tau_lo=0.70, k=2, w/o Split`)、`kev-9b`（`K1_laya_opt_wo_split`，直接沿用 Laya 最优配方，T4 `nf4_bf16`, `T=2.1936`）与 `clef-flash`（`C3_laya_opt_hysteresis` / `C1_laya_opt_wo_split`，沿用 Laya 最优配方，T4 `nf4_bf16`, `max_length=16384`）。
 - **冻结句向量编码器**：
   - `Event2018` (`M_01..M_16`, 16 blocks)：`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`
   - `Event2012` (`M_01..M_21`, 21 blocks)：`sentence-transformers/all-MiniLM-L6-v2`
@@ -15,6 +15,8 @@
   - `Qwen/Qwen3-8B` 默认：[event2018_frag_sed_unbounded_t0p5_ms8_d0p12_results.json](results/event2018_frag_sed_unbounded_t0p5_ms8_d0p12_results.json)、[event2012_frag_sed_unbounded_t0p5_ms8_d0p12_results.json](results/event2012_frag_sed_unbounded_t0p5_ms8_d0p12_results.json)
   - `Qwen/Qwen3-Reranker-0.6B` 最优（`E3_nokw_t0p05_med3`）：[E3_nokw_t0p05_med3_event2018.json](results/ablation_qwen3_reranker_0p6b/E3_nokw_t0p05_med3_event2018.json)、[E3_nokw_t0p05_med3_event2012.json](results/ablation_qwen3_reranker_0p6b/E3_nokw_t0p05_med3_event2012.json)
   - `Qwen/Qwen3-Reranker-0.6B` 默认（`A1`）：[event2018_frag_sed_qwen3_reranker_0p6b_unbounded_t0p5_ms8_d0p12_results.json](results/event2018_frag_sed_qwen3_reranker_0p6b_unbounded_t0p5_ms8_d0p12_results.json)、[event2012_frag_sed_qwen3_reranker_0p6b_unbounded_t0p5_ms8_d0p12_results.json](results/event2012_frag_sed_qwen3_reranker_0p6b_unbounded_t0p5_ms8_d0p12_results.json)
+  - `jaredpalmer/kev-9b`（沿用 Laya 配方，T4 `nf4_bf16`）：[K1_laya_opt_wo_split (`Event2018`)](results/kev_9b_laya_config/K1_laya_opt_wo_split_event2018.json)、[K1_laya_opt_wo_split (`Event2012`)](results/kev_9b_laya_config/K1_laya_opt_wo_split_event2012.json)、[K2_laya_opt_unified (`Event2018`)](results/kev_9b_laya_config/K2_laya_opt_unified_event2018.json)、[K2_laya_opt_unified (`Event2012`)](results/kev_9b_laya_config/K2_laya_opt_unified_event2012.json)、[K3_laya_opt_hysteresis (`Event2018`)](results/kev_9b_laya_config/K3_laya_opt_hysteresis_event2018.json)、[K3_laya_opt_hysteresis (`Event2012`)](results/kev_9b_laya_config/K3_laya_opt_hysteresis_event2012.json)
+  - `Cloudflare/clef-flash`（沿用 Laya 配方，T4 `nf4_bf16`）：[C3_laya_opt_hysteresis (`Event2018`)](results/clef_flash_9b_laya_config/C3_laya_opt_hysteresis_event2018.json)、[C3_laya_opt_hysteresis (`Event2012`)](results/clef_flash_9b_laya_config/C3_laya_opt_hysteresis_event2012.json)、[C1_laya_opt_wo_split (`Event2018`)](results/clef_flash_9b_laya_config/C1_laya_opt_wo_split_event2018.json)、[C1_laya_opt_wo_split (`Event2012`)](results/clef_flash_9b_laya_config/C1_laya_opt_wo_split_event2012.json)、[C2_laya_opt_unified (`Event2018`)](results/clef_flash_9b_laya_config/C2_laya_opt_unified_event2018.json)、[C2_laya_opt_unified (`Event2012`)](results/clef_flash_9b_laya_config/C2_laya_opt_unified_event2012.json)
   - `laya-multilingual` 最优与校准归档：[L4_opt_wo_split (`Event2018`)](results/calibration_laya_multilingual/L4_opt_wo_split_event2018.json)、[L4_opt_wo_split (`Event2012`)](results/calibration_laya_multilingual/L4_opt_wo_split_event2012.json)、[L5_optimal_unified (`Event2018`)](results/calibration_laya_multilingual/L5_optimal_unified_event2018.json)、[L5_optimal_unified (`Event2012`)](results/calibration_laya_multilingual/L5_optimal_unified_event2012.json)、[L1_base_noul_t0p50 (`Event2018`)](results/calibration_laya_multilingual/L1_base_noul_t0p50_event2018.json)、[L1_base_noul_t0p50 (`Event2012`)](results/calibration_laya_multilingual/L1_base_noul_t0p50_event2012.json)
   - `laya-multilingual` 默认（`choice`）：[event2018_frag_sed_laya_multilingual_choice_unbounded_t0p5_ms8_d0p12_results.json](results/event2018_frag_sed_laya_multilingual_choice_unbounded_t0p5_ms8_d0p12_results.json)、[event2012_frag_sed_laya_multilingual_choice_unbounded_t0p5_ms8_d0p12_results.json](results/event2012_frag_sed_laya_multilingual_choice_unbounded_t0p5_ms8_d0p12_results.json)
 
@@ -41,16 +43,42 @@
 | `Qwen/Qwen3-8B` 默认 (JSON API, `med=2, kw=5`) | `Event2018` 全量 / 留出 | 16 / 11 | 78.38 / 80.23 | 79.29 / 81.18 | 66.67 / 68.15 | 796 (322/474) | 420,966 | 1,291.1 |
 | `Qwen/Qwen3-8B` 默认 (JSON API, `med=2, kw=5`) | `Event2012` 全量 / 留出 | 21 / 16 | 86.36 / 87.73 | 87.63 / 89.05 | 72.49 / 74.02 | 918 (559/359) | 310,929 | 1,253.4 |
 | `Qwen/Qwen3-8B` 默认 (JSON API) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 84.68 / 82.91 | 85.84 / 84.02 | 71.63 / 69.97 | 1,714 (881/833) | 731,895 | 2,544.5 |
-| `laya-multilingual` 全量最优 (`L4_opt_wo_split: score, med=1, kw=0, thr=0.70, tau=0.70, k=2, w/o Split`) | `Event2018` 全量 / 留出 | 16 / 11 | 75.27 / 77.66 | 76.20 / 78.62 | 54.35 / 57.14 | 211 (0/211) | **57,032** | — |
-| `laya-multilingual` 全量最优 (`L4_opt_wo_split: score, med=1, kw=0, thr=0.70, tau=0.70, k=2, w/o Split`) | `Event2012` 全量 / 留出 | 21 / 16 | 86.01 / 87.31 | 87.20 / 88.54 | 69.48 / 70.06 | 124 (0/124) | **22,799** | — |
-| `laya-multilingual` 全量最优 (`L4_opt_wo_split`) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 83.38 / 81.36 | 84.50 / 82.44 | 64.80 / 62.94 | **335 (0/335)** | **79,831** | — |
+| `kev-9b` (`K1_laya_opt_wo_split`, T4 4-bit, `score, med=1, kw=0, thr=0.70, w/o Split`) | `Event2018` 全量 / 留出 | 16 / 11 | 77.92 / 80.28 | 78.73 / 81.10 | 65.10 / 69.11 | 175 (0/175) | **39,841** | 335.8 |
+| `kev-9b` (`K1_laya_opt_wo_split`, T4 4-bit, `score, med=1, kw=0, thr=0.70, w/o Split`) | `Event2012` 全量 / 留出 | 21 / 16 | 87.00 / 88.22 | 88.08 / 89.34 | 71.74 / 72.70 | 117 (0/117) | **17,078** | 163.2 |
+| **`kev-9b` (`K1_laya_opt_wo_split`, 最低消耗)** | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 84.98 / 83.07 | 85.99 / 84.04 | 71.24 / 68.87 | **292 (0/292)** | **56,919** | 499.0 |
+| `kev-9b` 滞回完整 (`K3_laya_opt_hysteresis: st=0.35, ms=32, d=0.18`) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 84.95 / 83.06 | 85.99 / 84.06 | 71.18 / 68.83 | 740 (447/293) | 106,422 | — |
+| `kev-9b` 统一拆分 (`K2_laya_opt_unified: ms=32, d=0.18`) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 84.71 / 82.94 | 85.79 / 83.98 | 70.82 / 68.99 | 737 (447/290) | 105,563 | — |
+| `clef-flash` (`C3_laya_opt_hysteresis`, T4 4-bit, `st=0.35, ms=32, d=0.18`) | `Event2018` 全量 / 留出 | 16 / 11 | 75.89 / 78.89 | 76.85 / 79.85 | 57.57 / 63.62 | 385 (170/215) | 144,273 | 83.8 |
+| `clef-flash` (`C3_laya_opt_hysteresis`, T4 4-bit, `st=0.35, ms=32, d=0.18`) | `Event2012` 全量 / 留出 | 21 / 16 | 86.86 / 88.08 | 87.99 / 89.24 | 71.65 / 72.61 | 394 (277/117) | 102,651 | 62.8 |
+| `clef-flash` 滞回完整 (`C3_laya_opt_hysteresis`, 组内 #1) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 84.33 / 82.12 | 85.42 / 83.17 | 68.95 / 65.56 | 779 (447/332) | 246,924 | 146.5 |
+| `clef-flash` 纯合并 (`C1_laya_opt_wo_split`, `w/o Split`) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 84.32 / 82.08 | 85.37 / 83.09 | 68.92 / 65.47 | 337 (0/337) | 142,666 | 1,090.1 |
+| `clef-flash` 统一拆分 (`C2_laya_opt_unified`, `ms=32, d=0.18`) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 84.03 / 81.84 | 85.18 / 82.95 | 68.77 / 65.44 | 779 (447/332) | 245,912 | 1,590.5 |
+| `laya-multilingual` 全量最优 (`L4_opt_wo_split: score, med=1, kw=0, thr=0.70, tau=0.70, k=2, w/o Split`) | `Event2018` 全量 / 留出 | 16 / 11 | 75.27 / 77.66 | 76.20 / 78.62 | 54.35 / 57.14 | 211 (0/211) | 57,032 | — |
+| `laya-multilingual` 全量最优 (`L4_opt_wo_split: score, med=1, kw=0, thr=0.70, tau=0.70, k=2, w/o Split`) | `Event2012` 全量 / 留出 | 21 / 16 | 86.01 / 87.31 | 87.20 / 88.54 | 69.48 / 70.06 | 124 (0/124) | 22,799 | — |
+| `laya-multilingual` 全量最优 (`L4_opt_wo_split`) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 83.38 / 81.36 | 84.50 / 82.44 | 64.80 / 62.94 | 335 (0/335) | 79,831 | — |
 | `laya-multilingual` 滞回完整架构 (`L5_optimal_hysteresis: st=0.35, ms=32, d=0.18`) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 83.29 / 81.23 | 84.45 / 82.35 | 64.64 / 62.58 | 785 (447/338) | 139,598 | — |
 | `laya-multilingual` 防泄漏优解 (`L5_optimal_unified`) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 83.04 / 81.04 | 84.27 / 82.22 | 64.41 / 62.51 | 788 (447/341) | 139,514 | — |
 | `laya-multilingual` 默认 `noul` (`L1_base_noul_t0p50`, `thr=0.50`) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 71.89 / 69.97 | 73.06 / 71.08 | 55.23 / 52.61 | 1,266 (880/386) | 965,748 | — |
 | `laya-multilingual` (`choice`, `thr=0.50`) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 70.09 / 68.60 | 71.48 / 69.90 | 49.13 / 48.04 | 1,333 (880/453) | 999,166 | 67.5 |
 | Step 0 Only (`2D-SE`, $B=0$) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 80.76 / 78.62 | 82.16 / 79.96 | 55.35 / 53.08 | 0 (0/0) | 0 | — |
 
-> 注：`Wall(s)` 标 `—` 表示依托持久化缓存的校准运行（`Q5_optimal_full37` 混合缓存与 1,474 次实时 API 调用实测耗时 `257.3s + 272.4s = 529.7s`；Laya Stage 0–3 在 Colab T4 共耗时 `2,303.1s`）。各模型完整筛选/消融表与最优逐块明细请见 [CALIBRATION_RESULTS_QWEN3_8B.md](CALIBRATION_RESULTS_QWEN3_8B.md)、[ABLATION_RESULTS_QWEN3_RERANKER.md](ABLATION_RESULTS_QWEN3_RERANKER.md) 与 [CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md](CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md)。
+> 注：`Wall(s)` 标 `—` 表示依托持久化缓存的校准/复现运行（`Q5_optimal_full37` 混合缓存与 1,474 次实时 API 调用实测耗时 `257.3s + 272.4s = 529.7s`；`Kev-9B` 在 T4 `nf4_bf16` 上 `K1` 冷缓存耗时 `499.0s`、`K1..K3` 合计 `1,488.5s`；`Clef-Flash 9B` 在 T4 `nf4_bf16` 上 `C1` 冷缓存耗时 `1,090.1s`、`C1..C3` 合计 `2,827.2s`；Laya Stage 0–3 在 Colab T4 共耗时 `2,303.1s`）。各模型完整筛选/消融表与最优逐块明细请见 [CALIBRATION_RESULTS_QWEN3_8B.md](CALIBRATION_RESULTS_QWEN3_8B.md)、[ABLATION_RESULTS_QWEN3_RERANKER.md](ABLATION_RESULTS_QWEN3_RERANKER.md)、[RESULTS_KEV_9B.md](RESULTS_KEV_9B.md)、[RESULTS_CLEF_FLASH_9B.md](RESULTS_CLEF_FLASH_9B.md) 与 [CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md](CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md)。
+
+### 1.2 五类裁决后端综合排名、跨天链接（`M_06+`）与选型总览
+
+| 排名 / 定位 | 模型与最佳配置 | `Event2012` Full | `Event2018` Full | Pooled-27 HO | Pooled-37 Full (`3-Mean`) | Calls / Tokens | 跨天 `M_06+` (FR `proto_attr@0.85` ; EN `proto@0.90`) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **#1 全局 SOTA（API LLM）** | **`Qwen/Qwen3-8B` (`Q5_optimal_full37`)** | **91.96 / 92.69 / 88.60** | **83.42 / 83.96 / 78.84** | **89.08 / 89.76 / 85.86** | **88.27 / 88.91 / 84.38** (**87.19**) | 2,041 / 628,306 | **84.78 / 68.83** ; **92.34 / 84.36** |
+| **#2 本地单卡性价比 SOTA** | **`Qwen/Qwen3-Reranker-0.6B` (`E3_nokw_t0p05_med3`)** | 90.89 / 91.71 / 86.78 | 81.74 / 82.43 / 75.42 | 88.08 / 88.87 / 83.13 | 86.94 / 87.69 / 81.87 (85.50) | 1,459 / 832,907 | `A1`: 83.92 / 69.91 ; `E5`: 91.21 / 73.92 |
+| **#3 最低 Token System-1** | **`jaredpalmer/kev-9b` (`K1_laya_opt_wo_split`, T4 4-bit)** | 87.00 / 88.08 / 71.74 | 77.92 / 78.73 / 65.10 | 84.98 / 85.99 / 71.24 | 83.07 / 84.04 / 68.87 (78.66) | **292 / 56,919** | 83.31 / 67.03 ; 89.05 / 50.84 |
+| **#4 滞回受益型 System-1** | **`Cloudflare/clef-flash` (`C3_laya_opt_hysteresis`, T4 4-bit)** | 86.86 / 87.99 / 71.65 | 75.89 / 76.85 / 57.57 | 84.33 / 85.42 / 68.95 | 82.12 / 83.17 / 65.56 (76.95) | 779 / 246,924 | 82.05 / 59.93 ; 88.79 / 51.21 (`C1`: 88.85 / 51.19) |
+| **#5 超轻量端侧 System-1** | **`convaiinnovations/laya-multilingual` (`L4_opt_wo_split`, 322M)** | 86.01 / 87.20 / 69.48 | 75.27 / 76.20 / 54.35 | 83.38 / 84.50 / 64.80 | 81.36 / 82.44 / 62.94 (75.58) | 335 / 79,831 | `L5`: 80.50 / 49.58 ; 88.12 / 49.36 |
+| *零验证基线* | *Step 0 Only (`2D-SE`, `B=0`)* | 82.77 / 84.32 / 57.78 | 73.17 / 74.23 / 46.90 | 80.76 / 82.16 / 55.35 | 78.62 / 79.96 / 53.08 (70.55) | 0 / 0 | 79.24 / 46.90 ; 86.29 / 39.43 |
+
+- **跨五类模型普适结论**：
+  1. **纯代表帖（`max_keywords = 0`）普遍显著提点并省 Token**：在 Reranker、Qwen3-8B API 与 Laya / Kev / Clef System-1 全部五类架构上，去除碎片 IDF 关键词噪声均一致带来正向精度收益与输入缩减。
+  2. **校准后模型均超越无验证基线与未经校准的重模型**：专精调优的 `Qwen3-8B`（`88.27` AMI / `84.38` ARI）与 `Qwen3-Reranker-0.6B`（`86.94 / 81.87`）主导精度上限；而在相同 Laya 保守配置（`thr=0.70, tau_lo=0.70, k=2`）及 T4 4-bit 条件下，9B 原生多语言底座的 **`Kev-9B`**（`83.07`，仅 `56,919` tok）与 **`Clef-Flash 9B`**（`82.12`）均显著优于 322M 的 `laya-multilingual`（`81.36`），其中 `Kev-9B` 更以不足默认 `Qwen3-8B`（`731,895` tok）**`8%`** 的 Token 反超其默认 AMI/NMI。
+  3. **拆合滞回与受限预算调度稳健有效**：`2:8` 软配比与效用优先调度在极端紧预算（`B=5k`）下仍保留绝大部分合并收益；`split_threshold = 0.35` 滞回则在 Laya、Kev 与 Clef 上普遍把过拆分率从 `72%–85%` 压低至 `42.7%`，并在 `Clef-Flash` 上首次反超纯合并形态成为组内最优。
 
 ---
 

@@ -18,7 +18,7 @@
 
 本文提出简洁、免微调、底座无关的三步式框架 **`FRAG-SED`**，在 Step 0 无监督 2D-SE 初始碎片之上，通过统一多候选选择算子 $\mathcal{Q}$ 顺序执行 **Step 1 嫌疑大碎片拆分验证** 与 **Step 2 效用优先 $k$-way 合并验证**，支持**单块总预算受限模式（$B_{\text{total}} \in \mathbb{Z}_{\ge 0}$）**与**无预算全量模式（$B_{\text{total}} = \text{None}$）**：
 1. **事件粒度先验的非对称调度与门控**：基于现实事件“过度拆碎占主导、误拆放大误差”的结构特性，有限总预算按默认 **`2:8`**（`split_ratio = 0.20`）软分配给拆分与合并阶段（未用完拆份额度自然留给合并），并辅以拆分门控（规模 $m_{\text{split}} = 8$、语义分离度 $\delta = 0.12$）与合并原型余弦下界（$\tau_{\text{lo}} = 0.50$）。
-2. **三类可插拔裁决后端与协同校准**：统一算子 $\mathcal{Q}$ 同时支持 OpenAI 兼容 JSON 对话大模型（`BudgetedLLMClient`）、轻量级交叉编码重排模型（`Qwen3RerankerClient` / `Qwen/Qwen3-Reranker-0.6B`，单次前向 `yes/no` logit 概率，`completion_tokens = 0`）与非自回归多语言 System-1 模型（`LayaDecisionClient` / `convaiinnovations/laya-multilingual`）。全量 `Event2012`（21 块）+ `Event2018`（16 块）系统校验证明：**`Qwen/Qwen3-8B`** 采用 **`inclusive_story` + 纯代表帖（`med=2, kw=0`）+ 逐对验证（`k=1`）** 取得三模型最高精度（Pooled-37 **AMI 88.27 / NMI 88.91 / ARI 84.38**，Pooled-27 HO **89.08 / 89.76 / 85.86**，`628,306` Token）；**`Qwen/Qwen3-Reranker-0.6B`** 采用 **`med=3, kw=0, thr=0.05`** 取得本地 GPU 最优（**86.94 / 87.69 / 81.87**，Colab T4 冷缓存约 `141` 秒）；**`laya-multilingual`** 采用 **`score / clean, med=1, kw=0, thr=0.70, tau_lo=0.70, k=2, w/o Split`** 仅耗 `79,831` 编码器 Token 即达 **81.36 / 82.44 / 62.94**（`-92.0%` Token）。
+2. **多类可插拔裁决后端与协同校准**：统一算子 $\mathcal{Q}$ 同时支持 OpenAI 兼容 JSON 对话大模型（`BudgetedLLMClient`）、轻量级交叉编码重排模型（`Qwen3RerankerClient` / `Qwen/Qwen3-Reranker-0.6B`，单次前向 `yes/no` logit 概率，`completion_tokens = 0`）与非自回归 System-1 决策模型家族（`LayaDecisionClient` / `laya-multilingual`、`KevDecisionClient` / `jaredpalmer/kev-9b`、`ClefDecisionClient` / `Cloudflare/clef-flash`）。全量 `Event2012`（21 块）+ `Event2018`（16 块）五模型系统校验证明：**`Qwen/Qwen3-8B`** 采用 **`inclusive_story` + 纯代表帖（`med=2, kw=0`）+ 逐对验证（`k=1`）** 取得全场最高精度（Pooled-37 **AMI 88.27 / NMI 88.91 / ARI 84.38**，Pooled-27 HO **89.08 / 89.76 / 85.86**，`628,306` Token）；**`Qwen/Qwen3-Reranker-0.6B`** 采用 **`med=3, kw=0, thr=0.05`** 取得本地单卡性价比最优（**86.94 / 87.69 / 81.87**，Colab T4 冷缓存约 `141` 秒）；**`jaredpalmer/kev-9b`**（T4 4-bit 沿用 Laya 配方 `score / clean, med=1, kw=0, thr=0.70, tau_lo=0.70, k=2, w/o Split`）仅耗 **`56,919` Token / `292` 次调用**即达 **83.07 / 84.04 / 68.87**（刷新全项目最低 Token）；**`Cloudflare/clef-flash`**（T4 4-bit 沿用 Laya 滞回配方 `C3_laya_opt_hysteresis` / 纯合并 `C1_laya_opt_wo_split`）分别达 **82.12 / 83.17 / 65.56**（`246,924` Token）与 **82.08 / 83.09 / 65.47**（`142,666` Token）；**`laya-multilingual`** 同配方达 **81.36 / 82.44 / 62.94**（`79,831` 编码器 Token）。
 
 ---
 
@@ -89,7 +89,7 @@ flowchart TD
 统一算子 $\mathcal{Q}(a, \{c_1, \dots, c_m\}) \to S \subseteq \{1, \dots, m\}$ 支持三种可插拔裁决后端：
 1. **JSON 对话大模型后端（`frag_sed/llm_client.py`）**：单次打包 $m \le k$ 个候选并要求模型返回严格 JSON `{"matches": [<int>, ...]}`；异常或越界仅记入 `parse_errors` 与 `failed_pairs`，不写入错误约束。`make_llm_prompt_builder` 支持 4 种事件判别准则（`strict` / `balanced_subevent` / `inclusive_story` / `asymmetric`）以及纯代表帖干净头部模式（`clean_empty_keywords=True`）。
 2. **轻量级概率重排裁决后端（`frag_sed/reranker.py`）**：基于 `Qwen/Qwen3-Reranker-0.6B` 对包内每对 $(a, c_j)$ 以官方 `<Instruct>/<Query>/<Document>` 格式执行单次前向推理，计算 `yes/no` logit 归一化概率 $p_{\text{yes}}(a, c_j)$ 并以 $p_{\text{yes}} \ge \theta_{\text{match}}$ 判定匹配（`completion_tokens = 0`、`0` 解析错误）。配合阈值无关的持久化对级缓存 `PairScoreCache`，精确累加所有计分对的真实输入 Token，并支持全量阈值与预算快速复现。
-3. **非自回归 System-1 原语后端（`frag_sed/laya_client.py`）**：基于 `convaiinnovations/laya-multilingual`（322M `jhu-clsp/mmBERT-base`），以单次前向执行 `score` / `choice3` / `choice` / `noul` / `noul_plain` 原语判别（`completion_tokens = 0`），支持 `clean` 状态头剥离与拆合滞回双阈值（`split_threshold < match_threshold`），并复用阈值无关对级缓存 `PairScoreCache`（键值引擎 `laya_pair_v1`）。
+3. **非自回归 System-1 决策后端家族（`frag_sed/laya_client.py`, `frag_sed/kev_client.py`, `frag_sed/clef_client.py`）**：支持 `convaiinnovations/laya-multilingual`（322M mmBERT）、`jaredpalmer/kev-9b`（`Qwen3.5-9B-Base` + LoRA r=16 + `PointerHead`, `T=2.19`, 自适应 BF16/4-bit NF4）与 `Cloudflare/clef-flash`（`Qwen3.5-9B` + `JointSchemaHead`, `output_tokens=0`, 自适应 BF16/4-bit NF4 并卸载未使用视觉编码器），统一执行单次前向 `score` / `choice3` / `choice` / `noul` 原语判别（`completion_tokens = 0`），支持 `clean` 状态头剥离与拆合滞回双阈值（`split_threshold < match_threshold`），并接入精度/温度隔离的持久化对级缓存 `PairScoreCache`。
 
 每次查询均将展示的代表帖记入掩码 `all_shown`，所有调用记入账本 `TokenLedger`。
 
@@ -178,13 +178,13 @@ Output: Contiguous partition labels y_hat_t, prompt exposure mask all_shown
 | 模块 / 文件 | 职责 |
 | :--- | :--- |
 | `frag_sed/algorithm.py`, `frag_sed/summary.py` | 核心三步算法、`CleanConstraintDSU`、全部消融开关与可配置碎片摘要（含纯代表帖模式） |
-| `frag_sed/reranker.py`, `frag_sed/llm_client.py`, `frag_sed/laya_client.py` | `Qwen/Qwen3-Reranker-0.6B`、OpenAI 兼容 JSON 客户端（含 `make_llm_prompt_builder` 4 套校准准则）、`laya-multilingual` 适配器与 `PairScoreCache` |
+| `frag_sed/reranker.py`, `frag_sed/llm_client.py`, `frag_sed/laya_client.py`, `frag_sed/kev_client.py`, `frag_sed/clef_client.py` | `Qwen/Qwen3-Reranker-0.6B`、OpenAI 兼容 JSON 客户端（含 `make_llm_prompt_builder`）、`laya-multilingual` / `kev-9b` / `clef-flash` System-1 适配器与 `PairScoreCache` |
 | `frag_sed/graph.py`, `frag_sed/structural_entropy.py`, `frag_sed/partition_cache.py` | Step 0 稀疏语义+属性构图、2D-SE 求解器与分区磁盘缓存 |
 | `frag_sed/anonymizer.py`, `frag_sed/cross_day.py`, `frag_sed/metrics.py`, `frag_sed/ledger.py` | 抗记忆脱敏审计、零 Token 跨天流式链接、精确指标评测与真实 Token 账本 |
 | `scripts/run_frag_sed.py` | 通用 API 推理命令行入口（支持 `--total-budget` 与 `--unbounded`） |
-| `scripts/run_ablation_reranker.py`, `scripts/run_calibration_opt_reranker.py`, `scripts/run_calibration_opt_laya.py`, `scripts/run_calibration_opt_qwen3_8b.py` | `Qwen3-Reranker-0.6B`（96 组）、`laya-multilingual`（114 Dev-10 + 56 Full-37）与 `Qwen3-8B`（21 Dev-10 + 7 Full-37）消融及超参校准脚本 |
-| `notebooks/FRAG_SED_Qwen3_Reranker_0p6B_{Ablation,Calibration_Opt}_Colab.ipynb`, `notebooks/FRAG_SED_Laya_Multilingual_Calibration_Opt_Colab.ipynb` | Colab T4 自包含一键复现 Notebook（覆盖 Reranker 96 组与 Laya 114 Dev-10 + 56 全量配置） |
-| `tests/test_frag_sed.py` | 离线单元测试（覆盖核心算法、全部消融开关、Laya 原语、LLM Prompt 校准与 `PairScoreCache` 复用） |
+| `scripts/run_ablation_reranker.py`, `scripts/run_calibration_opt_reranker.py`, `scripts/run_calibration_opt_laya.py`, `scripts/run_calibration_opt_qwen3_8b.py`, `scripts/run_kev_laya_config.py`, `scripts/run_clef_laya_config.py` | `Qwen3-Reranker-0.6B`（96 组）、`laya-multilingual`（170 组）、`Qwen3-8B`（28 组）校准脚本及 `kev-9b` / `clef-flash`（沿用 Laya 配方）运行器 |
+| `notebooks/FRAG_SED_Qwen3_Reranker_0p6B_{Ablation,Calibration_Opt}_Colab.ipynb`, `notebooks/FRAG_SED_Laya_Multilingual_Calibration_Opt_Colab.ipynb`, `notebooks/FRAG_SED_Kev_9B_Colab.ipynb`, `notebooks/FRAG_SED_Clef_Flash_9B_Colab.ipynb` | Colab GPU 自包含一键复现 Notebook（覆盖 Reranker、Laya、Kev-9B 与 Clef-Flash 9B） |
+| `tests/test_frag_sed.py` | 离线单元测试（覆盖核心算法、全部消融开关、Laya/Kev/Clef 原语、LLM Prompt 校准与 `PairScoreCache` 复用） |
 
 ### 6.2 多裁决模型与全量最优配置主结果
 
@@ -197,8 +197,14 @@ Output: Contiguous partition labels y_hat_t, prompt exposure mask all_shown
 | `laya-multilingual` 默认 `noul` (`L1_base_noul_t0p50`, `thr=0.50`) | 85.31 / 86.45 / 72.41 | 49.84 / 50.92 / 26.61 | 71.89 / 73.06 / 55.23 | 69.97 / 71.08 / 52.61 | 1,266 (880/386) | 965,748 |
 | `laya-multilingual` 防泄漏优解 (`L5_optimal_unified`) | 85.55 / 86.86 / 69.02 | 75.12 / 76.14 / 53.96 | 83.04 / 84.27 / 64.41 | 81.04 / 82.22 / 62.51 | 788 (447/341) | 139,514 |
 | `laya-multilingual` 滞回完整 (`L5_optimal_hysteresis`, `st=0.35`) | 85.89 / 87.12 / 69.28 | 75.12 / 76.10 / 53.79 | 83.29 / 84.45 / 64.64 | 81.23 / 82.35 / 62.58 | 785 (447/338) | 139,598 |
-| `laya-multilingual` 全量最优 (`L4_opt_wo_split`: `score, med=1, kw=0, thr=0.70, tau=0.70, k=2`) | 86.01 / 87.20 / 69.48 | 75.27 / 76.20 / 54.35 | 83.38 / 84.50 / 64.80 | 81.36 / 82.44 / 62.94 | **335 (0/335)** | **79,831** |
+| `laya-multilingual` 全量最优 (`L4_opt_wo_split`: `score, med=1, kw=0, thr=0.70, tau=0.70, k=2`) | 86.01 / 87.20 / 69.48 | 75.27 / 76.20 / 54.35 | 83.38 / 84.50 / 64.80 | 81.36 / 82.44 / 62.94 | 335 (0/335) | 79,831 |
+| `Cloudflare/clef-flash` (`C2_laya_opt_unified`: `ms=32, d=0.18`, T4 4-bit) | 86.49 / 87.69 / 71.44 | 75.74 / 76.74 / 57.57 | 84.03 / 85.18 / 68.77 | 81.84 / 82.95 / 65.44 | 779 (447/332) | 245,912 |
+| `Cloudflare/clef-flash` (`C1_laya_opt_wo_split`: `w/o Split`, T4 4-bit) | 86.85 / 87.95 / 71.61 | 75.81 / 76.72 / 57.41 | 84.32 / 85.37 / 68.92 | 82.08 / 83.09 / 65.47 | 337 (0/337) | 142,666 |
+| `Cloudflare/clef-flash` (`C3_laya_opt_hysteresis`: `st=0.35, ms=32, d=0.18`, T4 4-bit) | 86.86 / 87.99 / 71.65 | 75.89 / 76.85 / 57.57 | 84.33 / 85.42 / 68.95 | 82.12 / 83.17 / 65.56 | 779 (447/332) | 246,924 |
 | `Qwen/Qwen3-8B` (JSON API, 默认 `med=2, kw=5`) | 86.36 / 87.63 / 72.49 | 78.38 / 79.29 / 66.67 | 84.68 / 85.84 / 71.63 | 82.91 / 84.02 / 69.97 | 1,714 (881/833) | 731,895 |
+| `jaredpalmer/kev-9b` (`K2_laya_opt_unified`: `ms=32, d=0.18`, T4 4-bit) | 86.67 / 87.84 / 71.27 | 78.04 / 78.92 / 65.99 | 84.71 / 85.79 / 70.82 | 82.94 / 83.98 / 68.99 | 737 (447/290) | 105,563 |
+| `jaredpalmer/kev-9b` (`K3_laya_opt_hysteresis`: `st=0.35`, T4 4-bit) | 86.96 / 88.08 / 71.73 | 77.93 / 78.78 / 65.03 | 84.95 / 85.99 / 71.18 | 83.06 / 84.06 / 68.83 | 740 (447/293) | 106,422 |
+| `jaredpalmer/kev-9b` (`K1_laya_opt_wo_split`: `score, med=1, kw=0, thr=0.70, k=2`, T4 4-bit) | 87.00 / 88.08 / 71.74 | 77.92 / 78.73 / 65.10 | 84.98 / 85.99 / 71.24 | 83.07 / 84.04 / 68.87 | **292 (0/292)** | **56,919** |
 | `Qwen/Qwen3-Reranker-0.6B` 默认 `A1` (`med=2, kw=5, thr=0.50`) | 87.49 / 88.64 / 76.35 | 79.33 / 80.18 / 69.86 | 86.18 / 87.22 / 77.36 | 83.96 / 84.98 / 73.54 | 1,673 (880/793) | 1,018,829 |
 | `Qwen/Qwen3-Reranker-0.6B` 低耗优解 `E3_nokw_t0p05_k2` (`med=2, kw=0, thr=0.05, k=2`) | 90.14 / 90.97 / 83.46 | 82.38 / 83.02 / 77.54 | 88.19 / 88.97 / 82.70 | 86.79 / 87.53 / 80.90 | 1,710 (880/830) | 665,724 |
 | `Qwen/Qwen3-Reranker-0.6B` 本地 GPU 最优 `E3_nokw_t0p05_med3` (`med=3, kw=0, thr=0.05, k=4`) | 90.89 / 91.71 / 86.78 | 81.74 / 82.43 / 75.42 | 88.08 / 88.87 / 83.13 | 86.94 / 87.69 / 81.87 | 1,459 (880/579) | 832,907 |
@@ -206,7 +212,7 @@ Output: Contiguous partition labels y_hat_t, prompt exposure mask all_shown
 | `Qwen/Qwen3-8B` 预算优解 `Q5_opt_B20000_sr10` (`B=20k, sr=0.10`) | 91.90 / 92.60 / 88.39 | 83.13 / 83.66 / 78.41 | 89.05 / 89.71 / 85.83 | 88.11 / 88.74 / 84.07 | 1,320 (277/1,043) | 414,593 |
 | **`Qwen/Qwen3-8B` 全局最优 `Q5_optimal_full37` (`inclusive_story, med=2, kw=0, k=1`)** | **91.96 / 92.69 / 88.60** | **83.42 / 83.96 / 78.84** | **89.08 / 89.76 / 85.86** | **88.27 / 88.91 / 84.38** | 2,041 (881/1,160) | 628,306 |
 
-- 分区块完整明细见 [EXPERIMENT_RESULTS.md](EXPERIMENT_RESULTS.md)；`Qwen/Qwen3-8B` 21 Dev-10 + 7 Full-37 校准与逐块明细见 [CALIBRATION_RESULTS_QWEN3_8B.md](CALIBRATION_RESULTS_QWEN3_8B.md)；Reranker 96 组消融与校准报表见 [ABLATION_RESULTS_QWEN3_RERANKER.md](ABLATION_RESULTS_QWEN3_RERANKER.md)；`laya-multilingual` 170 组校准与超参筛选报表见 [CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md](CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md)。
+- 分区块完整明细见 [EXPERIMENT_RESULTS.md](EXPERIMENT_RESULTS.md)；`Qwen/Qwen3-8B` 校准明细见 [CALIBRATION_RESULTS_QWEN3_8B.md](CALIBRATION_RESULTS_QWEN3_8B.md)；Reranker 96 组消融见 [ABLATION_RESULTS_QWEN3_RERANKER.md](ABLATION_RESULTS_QWEN3_RERANKER.md)；`kev-9b`（沿用 Laya 配方）见 [RESULTS_KEV_9B.md](RESULTS_KEV_9B.md)；`clef-flash` 9B（沿用 Laya 配方）见 [RESULTS_CLEF_FLASH_9B.md](RESULTS_CLEF_FLASH_9B.md)；`laya-multilingual` 170 组校准见 [CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md](CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md)。
 
 ### 6.3 关键机制验证与核心结论
 
@@ -220,4 +226,4 @@ Output: Contiguous partition labels y_hat_t, prompt exposure mask all_shown
 | 阈值+纯代表帖 | `E5_optimal_combined`（`med=2, kw=0, thr=0.05`） | 87.51 / 88.33 / 79.97 | 86.52 / 87.29 / 79.76 | 671,756 | 校准后去除 Step 1 拆分使 Full ARI 降 `0.93`；`B=20k`（`501k` tok）即逼近无预算上限（`86.38/87.15/79.51`） |
 | 抗记忆脱敏 | `D1_anon_pseudonym`（100% 实体/标签/年份掩码） | 83.04 / 84.35 / 66.48 | 80.75 / 82.02 / 63.20 | 1,559,825 | 完全遮蔽命名实体与年份后仍较 Step 0 提升 `+10.12` Full ARI |
 
-- **零 Token 跨天流式链接（Held-Out `M_06+`）**：在 `Event2018` (`proto_attr_only`) 上，`Qwen3-Reranker-0.6B` (`A1`) 将全局 `G-AMI / G-ARI` 从 Step-0 的 `79.24 / 46.90` 推至 `83.92 / 69.91`，校准后的 **`Qwen/Qwen3-8B` (`Q5_optimal_full37`)** 进一步刷新至 **`G-AMI 84.78`**（`G-ARI 68.83`）；在 `Event2012` 上，Reranker `E5` (`proto_attr_only`) 将 `G-AMI / G-ARI` 从 `86.15 / 39.17` 推至 `91.33 / 74.32`，而 **`Qwen/Qwen3-8B` (`Q5_optimal_full37`, `proto_only, 0.90`)** 进一步推高至 **`G-AMI 92.34 / G-ARI 84.36`**（`+44.93 G-ARI` vs 同模式 Step-0 `39.43`）。
+- **零 Token 跨天流式链接（Held-Out `M_06+`）**：在 `Event2018` (`proto_attr_only`) 上，`Clef-Flash 9B`（`C3_laya_opt_hysteresis`）达 `G-AMI 82.05 / G-ARI 59.93`，`Kev-9B`（`K1_laya_opt_wo_split`）达 `83.31 / 67.03`（较同配方 Laya `80.50 / 49.58` 提升 `+17.45 G-ARI`），`Qwen3-Reranker-0.6B` (`A1`) 推至 `83.92 / 69.91`，校准后的 **`Qwen/Qwen3-8B` (`Q5_optimal_full37`)** 进一步刷新至 **`G-AMI 84.78`**（`G-ARI 68.83`）；在 `Event2012` 上，`Clef-Flash 9B`（`C1` `proto_only, 0.90`）达 `88.85 / 51.19`（`C3`: `88.79 / 51.21`），`Kev-9B` (`proto_only, 0.90`) 达 `89.05 / 50.84`，Reranker `E5` (`proto_attr_only`) 推至 `91.33 / 74.32`，而 **`Qwen/Qwen3-8B` (`Q5_optimal_full37`, `proto_only, 0.90`)** 进一步推高至 **`G-AMI 92.34 / G-ARI 84.36`**（`+44.93 G-ARI` vs 同模式 Step-0 `39.43`）。
