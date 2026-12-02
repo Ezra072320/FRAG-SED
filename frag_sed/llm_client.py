@@ -14,10 +14,12 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from frag_sed.data import SocialDataset
 from frag_sed.ledger import TokenLedger, canonical_request_hash
+
+LLM_PROMPT_STYLES = ("strict", "balanced_subevent", "inclusive_story", "asymmetric")
 
 _PACE_LOCK = threading.Lock()
 _PACE_NEXT_TS: Dict[str, float] = {}
@@ -362,3 +364,115 @@ def build_frag_select_prompt(
         'Return strict JSON: {"matches": [<int>, ...]}'
     )
     return sys_msg, user_msg
+
+
+def make_llm_prompt_builder(
+    prompt_style: str = "strict",
+    max_medoids: int = 2,
+    max_keywords: int = 5,
+    text_override: Optional[Dict[int, str]] = None,
+    clean_empty_keywords: bool = True,
+) -> Callable[[str, str, Any, Sequence[Any], SocialDataset], Tuple[str, str]]:
+    """Create a `run_frag_sed(..., prompt_builder=...)` callback for calibrated JSON LLM rubrics."""
+    if prompt_style not in LLM_PROMPT_STYLES:
+        raise ValueError(f"Unsupported prompt_style: {prompt_style!r}; expected one of {LLM_PROMPT_STYLES}")
+
+    eff_medoids = max(0, int(max_medoids))
+    eff_keywords = max(0, int(max_keywords))
+
+    def _builder(
+        request_id: str,
+        query_type: str,
+        anchor_summ: Any,
+        cand_summs: Sequence[Any],
+        ds: SocialDataset,
+    ) -> Tuple[str, str]:
+        _ = request_id
+        if prompt_style == "strict" and (eff_keywords > 0 or not clean_empty_keywords):
+            return build_frag_select_prompt(
+                anchor_summ,
+                cand_summs,
+                ds,
+                text_override=text_override,
+                max_medoids=eff_medoids,
+                max_keywords=eff_keywords,
+            )
+
+        def _txt(idx: int) -> str:
+            return text_override.get(idx, ds.texts[idx]) if text_override is not None else ds.texts[idx]
+
+        def _hdr(prefix: str, summ: Any) -> str:
+            if eff_keywords > 0:
+                kw = ", ".join(summ.top_keywords[:eff_keywords])
+                return f"{prefix} (size={summ.size}, keywords: {kw}):"
+            if clean_empty_keywords:
+                return f"{prefix} (size={summ.size}):"
+            return f"{prefix} (size={summ.size}, keywords: ):"
+
+        a_lines = "\n".join(f"  - {_clean_snippet(_txt(m), 140)}" for m in anchor_summ.medoids[:eff_medoids]) if eff_medoids > 0 else ""
+        cand_blocks: List[str] = []
+        valid_ids: List[int] = []
+        for idx, cs in enumerate(cand_summs, start=1):
+            valid_ids.append(idx)
+            c_lines = "\n".join(f"  - {_clean_snippet(_txt(m), 140)}" for m in cs.medoids[:eff_medoids]) if eff_medoids > 0 else ""
+            cand_blocks.append(f"{_hdr(f'Candidate [{idx}]', cs)}\n{c_lines}")
+
+        eff_style = ("balanced_subevent" if query_type != "frag_split" else "asymmetric_split") if prompt_style == "asymmetric" else prompt_style
+        if eff_style == "strict":
+            sys_msg = (
+                "You adjudicate whether social-media event fragments describe the EXACT SAME specific real-world event.\n"
+                "Rules:\n"
+                "- MATCH ONLY when a candidate fragment covers the exact same specific incident, match, announcement, disaster, or developing story as the Anchor Fragment.\n"
+                "- Do NOT match fragments that merely share a broad topic, generic hashtag, or the same public figure on separate occasions.\n"
+                'Output strictly valid JSON: {"matches": [<int id>, ...]} (empty list [] if none match).'
+            )
+            tail = (
+                "Select ONLY candidate IDs describing the EXACT SAME specific real-world event as the Anchor Fragment.\n"
+                'Return strict JSON: {"matches": [<int>, ...]}'
+            )
+        elif eff_style == "balanced_subevent":
+            sys_msg = (
+                "You adjudicate whether social-media event fragments belong to the SAME specific real-world event.\n"
+                "Rules:\n"
+                "- MATCH when a candidate fragment covers the same specific real-world incident, match, announcement, disaster, or developing story as the Anchor Fragment, "
+                "INCLUDING different sub-angles, live updates, public reactions, quotes, or distinct hashtags about that exact event.\n"
+                "- Do NOT match genuinely different events that merely share a broad theme, generic hashtag, or the same public figure on separate occasions.\n"
+                'Output strictly valid JSON: {"matches": [<int id>, ...]} (empty list [] if none match).'
+            )
+            tail = (
+                "Select candidate IDs belonging to the SAME specific real-world event (including sub-developments, reactions, or different angles of that event).\n"
+                'Return strict JSON: {"matches": [<int>, ...]}'
+            )
+        elif eff_style == "inclusive_story":
+            sys_msg = (
+                "You adjudicate whether social-media event fragments belong to the same developing real-world event or storyline.\n"
+                "Note: Initial fragments are often over-split across sub-topics, reactions, retweets, or follow-up updates of one event.\n"
+                "Rules:\n"
+                "- MATCH every candidate fragment that plausibly belongs to the same developing real-world event or storyline as the Anchor Fragment.\n"
+                "- Reject ONLY clearly separate, unrelated incidents.\n"
+                'Output strictly valid JSON: {"matches": [<int id>, ...]} (empty list [] if none match).'
+            )
+            tail = (
+                "Select all candidate IDs belonging to the same developing real-world event/storyline as the Anchor Fragment.\n"
+                'Return strict JSON: {"matches": [<int>, ...]}'
+            )
+        else:  # asymmetric_split
+            sys_msg = (
+                "You verify whether two subgroups split from the SAME initial social-media cluster still belong to the same real-world event.\n"
+                "Rules:\n"
+                '- Keep them together by returning {"matches": [1]} if Candidate [1] covers different aspects, reactions, updates, or sub-topics of the same event as the Anchor Fragment.\n'
+                '- Return {"matches": []} (SPLIT) ONLY when Candidate [1] clearly describes a completely different, unrelated real-world event.\n'
+                'Output strictly valid JSON: {"matches": [1]} or {"matches": []}.'
+            )
+            tail = (
+                'Return {"matches": [1]} if Candidate [1] belongs to the same real-world event (including sub-aspects or reactions), '
+                'or {"matches": []} ONLY if it is a clearly distinct, unrelated event.'
+            )
+
+        user_msg = (
+            f"{_hdr('Anchor Fragment', anchor_summ)}\n{a_lines}\n\n"
+            f"Candidate Fragments (IDs {valid_ids}):\n" + "\n\n".join(cand_blocks) + f"\n\n{tail}"
+        )
+        return sys_msg, user_msg
+
+    return _builder

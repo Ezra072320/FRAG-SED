@@ -18,7 +18,7 @@
 
 本文提出简洁、免微调、底座无关的三步式框架 **`FRAG-SED`**，在 Step 0 无监督 2D-SE 初始碎片之上，通过统一多候选选择算子 $\mathcal{Q}$ 顺序执行 **Step 1 嫌疑大碎片拆分验证** 与 **Step 2 效用优先 $k$-way 合并验证**，支持**单块总预算受限模式（$B_{\text{total}} \in \mathbb{Z}_{\ge 0}$）**与**无预算全量模式（$B_{\text{total}} = \text{None}$）**：
 1. **事件粒度先验的非对称调度与门控**：基于现实事件“过度拆碎占主导、误拆放大误差”的结构特性，有限总预算按默认 **`2:8`**（`split_ratio = 0.20`）软分配给拆分与合并阶段（未用完拆份额度自然留给合并），并辅以拆分门控（规模 $m_{\text{split}} = 8$、语义分离度 $\delta = 0.12$）与合并原型余弦下界（$\tau_{\text{lo}} = 0.50$）。
-2. **双裁决后端与纯代表帖摘要校准**：统一算子 $\mathcal{Q}$ 同时支持 OpenAI 兼容 JSON 对话大模型（`BudgetedLLMClient`）与轻量级开源交叉编码裁决模型（`Qwen3RerankerClient` / `Qwen/Qwen3-Reranker-0.6B`，单次前向 `yes/no` logit 概率，`completion_tokens = 0`）。在 `Event2012`（21 块）与 `Event2018`（16 块）全量 96 组实验验证中，**纯代表帖摘要（`max_medoids = 3, max_keywords = 0`）+ 校准概率阈值（`match_threshold = 0.05`）** 配合原全部先验结构超参取得双数据集全量最优（Pooled-37 Full **AMI 86.94 / NMI 87.69 / ARI 81.87**，Pooled-27 Held-Out **88.08 / 88.87 / 83.13**），相比 `Qwen/Qwen3-8B` 与默认 `Qwen3-Reranker-0.6B` 全面领先且全量 37 块仅耗时约 141 秒（Colab T4）。
+2. **三类可插拔裁决后端与协同校准**：统一算子 $\mathcal{Q}$ 同时支持 OpenAI 兼容 JSON 对话大模型（`BudgetedLLMClient`）、轻量级交叉编码重排模型（`Qwen3RerankerClient` / `Qwen/Qwen3-Reranker-0.6B`，单次前向 `yes/no` logit 概率，`completion_tokens = 0`）与非自回归多语言 System-1 模型（`LayaDecisionClient` / `convaiinnovations/laya-multilingual`）。全量 `Event2012`（21 块）+ `Event2018`（16 块）系统校验证明：**`Qwen/Qwen3-8B`** 采用 **`inclusive_story` + 纯代表帖（`med=2, kw=0`）+ 逐对验证（`k=1`）** 取得三模型最高精度（Pooled-37 **AMI 88.27 / NMI 88.91 / ARI 84.38**，Pooled-27 HO **89.08 / 89.76 / 85.86**，`628,306` Token）；**`Qwen/Qwen3-Reranker-0.6B`** 采用 **`med=3, kw=0, thr=0.05`** 取得本地 GPU 最优（**86.94 / 87.69 / 81.87**，Colab T4 冷缓存约 `141` 秒）；**`laya-multilingual`** 采用 **`score / clean, med=1, kw=0, thr=0.70, tau_lo=0.70, k=2, w/o Split`** 仅耗 `79,831` 编码器 Token 即达 **81.36 / 82.44 / 62.94**（`-92.0%` Token）。
 
 ---
 
@@ -86,9 +86,10 @@ flowchart TD
 - **代表帖 $\mathrm{medoids}_{[:M]}$**：按与 $\boldsymbol{\mu}_C$ 余弦相似度降序选取至多 $M = \text{max\_medoids}$ 条文本去重帖子（每条截断至 140 字符）；
 - **关键词 $\mathrm{kw}_{[:W]}$**：可选提取至多 $W = \text{max\_keywords}$ 个块级碎片 IDF（或 Raw-TF）实体/话题标签/词元。当 `max_keywords = 0` 时为**纯代表帖模式（Medoids-Only）**，消除了碎片间独有 IDF 词造成的假负向干扰。
 
-统一算子 $\mathcal{Q}(a, \{c_1, \dots, c_m\}) \to S \subseteq \{1, \dots, m\}$ 支持两种可插拔裁决后端：
-1. **JSON 对话大模型后端（`frag_sed/llm_client.py`）**：单次打包 $m \le k$ 个候选并要求模型返回严格 JSON `{"matches": [<int>, ...]}`；异常或越界仅记入 `parse_errors` 与 `failed_pairs`，不写入错误约束。
+统一算子 $\mathcal{Q}(a, \{c_1, \dots, c_m\}) \to S \subseteq \{1, \dots, m\}$ 支持三种可插拔裁决后端：
+1. **JSON 对话大模型后端（`frag_sed/llm_client.py`）**：单次打包 $m \le k$ 个候选并要求模型返回严格 JSON `{"matches": [<int>, ...]}`；异常或越界仅记入 `parse_errors` 与 `failed_pairs`，不写入错误约束。`make_llm_prompt_builder` 支持 4 种事件判别准则（`strict` / `balanced_subevent` / `inclusive_story` / `asymmetric`）以及纯代表帖干净头部模式（`clean_empty_keywords=True`）。
 2. **轻量级概率重排裁决后端（`frag_sed/reranker.py`）**：基于 `Qwen/Qwen3-Reranker-0.6B` 对包内每对 $(a, c_j)$ 以官方 `<Instruct>/<Query>/<Document>` 格式执行单次前向推理，计算 `yes/no` logit 归一化概率 $p_{\text{yes}}(a, c_j)$ 并以 $p_{\text{yes}} \ge \theta_{\text{match}}$ 判定匹配（`completion_tokens = 0`、`0` 解析错误）。配合阈值无关的持久化对级缓存 `PairScoreCache`，精确累加所有计分对的真实输入 Token，并支持全量阈值与预算快速复现。
+3. **非自回归 System-1 原语后端（`frag_sed/laya_client.py`）**：基于 `convaiinnovations/laya-multilingual`（322M `jhu-clsp/mmBERT-base`），以单次前向执行 `score` / `choice3` / `choice` / `noul` / `noul_plain` 原语判别（`completion_tokens = 0`），支持 `clean` 状态头剥离与拆合滞回双阈值（`split_threshold < match_threshold`），并复用阈值无关对级缓存 `PairScoreCache`（键值引擎 `laya_pair_v1`）。
 
 每次查询均将展示的代表帖记入掩码 `all_shown`，所有调用记入账本 `TokenLedger`。
 
@@ -156,17 +157,17 @@ Output: Contiguous partition labels y_hat_t, prompt exposure mask all_shown
 
 ### 5.7 超参数体系与实测最优配置
 
-| 类别 | 参数名（代码） | 物理含义 | 代码默认值 | 已完成实测扫描范围 | `Qwen3-Reranker-0.6B` 双数据集全量最优推荐 |
-| :--- | :--- | :--- | :---: | :---: | :---: |
-| 预算调度 | `total_budget` | 单块总 Token 预算（`None` 为无预算全量） | `None` / `20,000` | `{0, 2k, 5k, 10k, 20k, 50k, None}` | `None`（受限预算推荐 `20,000`） |
-| 预算调度 | `split_ratio` | 受限模式下 Step 1 拆份额度占比 | `0.20`（`2:8`） | `{0.00, 0.10, 0.20, 0.30, 0.50, 0.80}` | **`0.20`**（保持默认） |
-| 合并控制 | `k` | Step 2 每次查询最多打包的候选碎片数 | `4` | `{1, 2, 4, 6}` | **`4`**（低 Token / 法语最优可选 `2`） |
-| 合并控制 | `tau_lo` | Step 2 合并候选原型余弦下界 | `0.50` | `{0.35, 0.40, 0.45, 0.50, 0.55, 0.60}` | **`0.50`**（保持默认） |
-| 拆分门控 | `m_split` | Step 1 嫌疑碎片最小帖子数下限 | `8` | `{2, 4, 8, 16, 32}` | **`8`**（保持默认） |
-| 拆分门控 | `delta` | Step 1 球面 2-means 语义分离度下界 | `0.12` | `{0.00, 0.06, 0.12, 0.18, 0.24}` | **`0.12`**（保持默认） |
-| 摘要构成 | `max_medoids` | 每个碎片展示的代表帖上限 | `2` | `{0, 1, 2, 3, 4}` | **`3`**（纯代表帖全局最优；低 Token 用 `2`） |
-| 摘要构成 | `max_keywords` | 每个碎片展示的关键词上限（`0` 为纯代表帖） | `5`（IDF） | `{0, 5 (IDF / Raw-TF)}` | **`0`**（纯代表帖显著提点且省 Token） |
-| 裁决阈值 | `match_threshold` | Reranker `yes/no` 概率判定阈值 | `0.50` | `{0.01, 0.03, 0.05, 0.10..0.80}` | **`0.05`**（双数据集全量最优拐点） |
+| 类别 | 参数名（代码） | 物理含义 | 代码默认值 | 已完成实测扫描范围 | `Qwen/Qwen3-8B` 双数据集全量最优推荐 | `Qwen3-Reranker-0.6B` 双数据集全量最优推荐 | `laya-multilingual` 双数据集全量最优推荐 |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| 预算调度 | `total_budget` | 单块总 Token 预算（`None` 为无预算全量） | `None` / `20,000` | `{0, 2k, 5k, 10k, 20k, 50k, None}` | `None`（受限可选 `20k sr=0.10` 或 `10k sr=0.20`） | `None`（受限预算推荐 `20,000`） | `None`（低耗可选 `5,000`） |
+| 预算调度 | `split_ratio` | 受限模式下 Step 1 拆份额度占比 | `0.20`（`2:8`） | `{0.00, 0.10, 0.20, 0.30, 0.50, 0.80}` | **`0.10`**（`B=20k`）/ **`0.20`**（`B=10k`） | **`0.20`**（保持默认） | **`0.20`**（配合低预算限拆更佳） |
+| 合并控制 | `k` | Step 2 每次查询最多打包的候选碎片数 | `4` | `{1, 2, 4, 6}` | **`1`**（逐对聚焦，消除多候选保守漏选） | **`4`**（低 Token / 法语最优可选 `2`） | **`2`** |
+| 合并控制 | `tau_lo` | Step 2 合并候选原型余弦下界 | `0.50` | `{0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70}` | **`0.50`**（保持默认） | **`0.50`**（保持默认） | **`0.70`**（高余弦保护合并） |
+| 拆分门控 | `m_split` | Step 1 嫌疑碎片最小帖子数下限 | `8` | `{2, 4, 8, 16, 32}` | **`8`**（保持默认） | **`8`**（保持默认） | **`w/o Split`**（完整架构用 **`32`**） |
+| 拆分门控 | `delta` | Step 1 球面 2-means 语义分离度下界 | `0.12` | `{0.00, 0.06, 0.12, 0.18, 0.24}` | **`0.12`**（保持默认） | **`0.12`**（保持默认） | **`w/o Split`**（完整架构用 **`0.18`**） |
+| 摘要构成 | `max_medoids` | 每个碎片展示的代表帖上限 | `2` | `{0, 1, 2, 3, 4}` | **`2`**（保持默认） | **`3`**（纯代表帖全局最优；低 Token 用 `2`） | **`1`**（`clean` 状态适配 256 head） |
+| 摘要构成 | `max_keywords` | 每个碎片展示的关键词上限（`0` 为纯代表帖） | `5`（IDF） | `{0, 3, 5 (IDF / Raw-TF)}` | **`0`**（干净无关键词头） | **`0`**（纯代表帖显著提点且省 Token） | **`0`**（纯代表帖跨模型普适有效） |
+| 判别配置 | `prompt_style` / `match_threshold` | JSON 判别准则或概率阈值 | `strict` / `0.50` | 4 套 JSON 准则 / `{0.01..0.95}` | **`inclusive_story`** | **`0.05`**（双数据集全量最优拐点） | **`0.70`**（`score`, 滞回 `st=0.35`） |
 
 ---
 
@@ -177,13 +178,13 @@ Output: Contiguous partition labels y_hat_t, prompt exposure mask all_shown
 | 模块 / 文件 | 职责 |
 | :--- | :--- |
 | `frag_sed/algorithm.py`, `frag_sed/summary.py` | 核心三步算法、`CleanConstraintDSU`、全部消融开关与可配置碎片摘要（含纯代表帖模式） |
-| `frag_sed/reranker.py`, `frag_sed/llm_client.py` | `Qwen/Qwen3-Reranker-0.6B` 概率裁决适配器、`PairScoreCache` 与 OpenAI 兼容 JSON 客户端 |
+| `frag_sed/reranker.py`, `frag_sed/llm_client.py`, `frag_sed/laya_client.py` | `Qwen/Qwen3-Reranker-0.6B`、OpenAI 兼容 JSON 客户端（含 `make_llm_prompt_builder` 4 套校准准则）、`laya-multilingual` 适配器与 `PairScoreCache` |
 | `frag_sed/graph.py`, `frag_sed/structural_entropy.py`, `frag_sed/partition_cache.py` | Step 0 稀疏语义+属性构图、2D-SE 求解器与分区磁盘缓存 |
 | `frag_sed/anonymizer.py`, `frag_sed/cross_day.py`, `frag_sed/metrics.py`, `frag_sed/ledger.py` | 抗记忆脱敏审计、零 Token 跨天流式链接、精确指标评测与真实 Token 账本 |
 | `scripts/run_frag_sed.py` | 通用 API 推理命令行入口（支持 `--total-budget` 与 `--unbounded`） |
-| `scripts/run_ablation_reranker.py`, `scripts/run_calibration_opt_reranker.py` | `Qwen3-Reranker-0.6B` 全量消融（Group A–D，59 组）与阈值校准/最优寻优（Group E，37 组）脚本 |
-| `notebooks/FRAG_SED_Qwen3_Reranker_0p6B_{Ablation,Calibration_Opt}_Colab.ipynb` | Colab T4 自包含一键复现 Notebook（已跑通全部 96 组配置 × 37 块 + 跨天链接） |
-| `tests/test_frag_sed.py` | 离线单元测试（覆盖核心算法、全部消融开关、纯代表帖摘要与 `PairScoreCache` 复用） |
+| `scripts/run_ablation_reranker.py`, `scripts/run_calibration_opt_reranker.py`, `scripts/run_calibration_opt_laya.py`, `scripts/run_calibration_opt_qwen3_8b.py` | `Qwen3-Reranker-0.6B`（96 组）、`laya-multilingual`（114 Dev-10 + 56 Full-37）与 `Qwen3-8B`（21 Dev-10 + 7 Full-37）消融及超参校准脚本 |
+| `notebooks/FRAG_SED_Qwen3_Reranker_0p6B_{Ablation,Calibration_Opt}_Colab.ipynb`, `notebooks/FRAG_SED_Laya_Multilingual_Calibration_Opt_Colab.ipynb` | Colab T4 自包含一键复现 Notebook（覆盖 Reranker 96 组与 Laya 114 Dev-10 + 56 全量配置） |
+| `tests/test_frag_sed.py` | 离线单元测试（覆盖核心算法、全部消融开关、Laya 原语、LLM Prompt 校准与 `PairScoreCache` 复用） |
 
 ### 6.2 多裁决模型与全量最优配置主结果
 
@@ -193,12 +194,19 @@ Output: Contiguous partition labels y_hat_t, prompt exposure mask all_shown
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | Step 0 Only (`2D-SE`, $B=0$) | 82.77 / 84.32 / 57.78 | 73.17 / 74.23 / 46.90 | 80.76 / 82.16 / 55.35 | 78.62 / 79.96 / 53.08 | 0 (0/0) | 0 |
 | `laya-multilingual` (`choice`, `thr=0.50`) | 82.99 / 84.38 / 66.69 | 49.72 / 50.90 / 23.57 | 70.09 / 71.48 / 49.13 | 68.60 / 69.90 / 48.04 | 1,333 (880/453) | 999,166 |
+| `laya-multilingual` 默认 `noul` (`L1_base_noul_t0p50`, `thr=0.50`) | 85.31 / 86.45 / 72.41 | 49.84 / 50.92 / 26.61 | 71.89 / 73.06 / 55.23 | 69.97 / 71.08 / 52.61 | 1,266 (880/386) | 965,748 |
+| `laya-multilingual` 防泄漏优解 (`L5_optimal_unified`) | 85.55 / 86.86 / 69.02 | 75.12 / 76.14 / 53.96 | 83.04 / 84.27 / 64.41 | 81.04 / 82.22 / 62.51 | 788 (447/341) | 139,514 |
+| `laya-multilingual` 滞回完整 (`L5_optimal_hysteresis`, `st=0.35`) | 85.89 / 87.12 / 69.28 | 75.12 / 76.10 / 53.79 | 83.29 / 84.45 / 64.64 | 81.23 / 82.35 / 62.58 | 785 (447/338) | 139,598 |
+| `laya-multilingual` 全量最优 (`L4_opt_wo_split`: `score, med=1, kw=0, thr=0.70, tau=0.70, k=2`) | 86.01 / 87.20 / 69.48 | 75.27 / 76.20 / 54.35 | 83.38 / 84.50 / 64.80 | 81.36 / 82.44 / 62.94 | **335 (0/335)** | **79,831** |
 | `Qwen/Qwen3-8B` (JSON API, 默认 `med=2, kw=5`) | 86.36 / 87.63 / 72.49 | 78.38 / 79.29 / 66.67 | 84.68 / 85.84 / 71.63 | 82.91 / 84.02 / 69.97 | 1,714 (881/833) | 731,895 |
 | `Qwen/Qwen3-Reranker-0.6B` 默认 `A1` (`med=2, kw=5, thr=0.50`) | 87.49 / 88.64 / 76.35 | 79.33 / 80.18 / 69.86 | 86.18 / 87.22 / 77.36 | 83.96 / 84.98 / 73.54 | 1,673 (880/793) | 1,018,829 |
-| **`Qwen/Qwen3-Reranker-0.6B` 低耗优解 `E3_nokw_t0p05_k2` (`med=2, kw=0, thr=0.05, k=2`)** | 90.14 / 90.97 / 83.46 | **82.38 / 83.02 / 77.54** | **88.19 / 88.97** / 82.70 | 86.79 / 87.53 / 80.90 | 1,710 (880/830) | **665,724** |
-| **`Qwen/Qwen3-Reranker-0.6B` 全局最优 `E3_nokw_t0p05_med3` (`med=3, kw=0, thr=0.05, k=4`)** | **90.89 / 91.71 / 86.78** | 81.74 / 82.43 / 75.42 | 88.08 / 88.87 / **83.13** | **86.94 / 87.69 / 81.87** | 1,459 (880/579) | 832,907 |
+| `Qwen/Qwen3-Reranker-0.6B` 低耗优解 `E3_nokw_t0p05_k2` (`med=2, kw=0, thr=0.05, k=2`) | 90.14 / 90.97 / 83.46 | 82.38 / 83.02 / 77.54 | 88.19 / 88.97 / 82.70 | 86.79 / 87.53 / 80.90 | 1,710 (880/830) | 665,724 |
+| `Qwen/Qwen3-Reranker-0.6B` 本地 GPU 最优 `E3_nokw_t0p05_med3` (`med=3, kw=0, thr=0.05, k=4`) | 90.89 / 91.71 / 86.78 | 81.74 / 82.43 / 75.42 | 88.08 / 88.87 / 83.13 | 86.94 / 87.69 / 81.87 | 1,459 (880/579) | 832,907 |
+| `Qwen/Qwen3-8B` 低耗优解 `Q5_opt_B10000` (`B=10k, sr=0.20`) | 91.38 / 92.11 / 87.60 | 82.72 / 83.30 / 77.95 | 88.96 / 89.65 / 85.71 | 87.63 / 88.30 / 83.43 | 1,026 (277/749) | 313,303 |
+| `Qwen/Qwen3-8B` 预算优解 `Q5_opt_B20000_sr10` (`B=20k, sr=0.10`) | 91.90 / 92.60 / 88.39 | 83.13 / 83.66 / 78.41 | 89.05 / 89.71 / 85.83 | 88.11 / 88.74 / 84.07 | 1,320 (277/1,043) | 414,593 |
+| **`Qwen/Qwen3-8B` 全局最优 `Q5_optimal_full37` (`inclusive_story, med=2, kw=0, k=1`)** | **91.96 / 92.69 / 88.60** | **83.42 / 83.96 / 78.84** | **89.08 / 89.76 / 85.86** | **88.27 / 88.91 / 84.38** | 2,041 (881/1,160) | 628,306 |
 
-- 分区块完整明细见 [EXPERIMENT_RESULTS.md](EXPERIMENT_RESULTS.md)；96 组全量消融与阈值校准完整报表见 [ABLATION_RESULTS_QWEN3_RERANKER.md](ABLATION_RESULTS_QWEN3_RERANKER.md)。
+- 分区块完整明细见 [EXPERIMENT_RESULTS.md](EXPERIMENT_RESULTS.md)；`Qwen/Qwen3-8B` 21 Dev-10 + 7 Full-37 校准与逐块明细见 [CALIBRATION_RESULTS_QWEN3_8B.md](CALIBRATION_RESULTS_QWEN3_8B.md)；Reranker 96 组消融与校准报表见 [ABLATION_RESULTS_QWEN3_RERANKER.md](ABLATION_RESULTS_QWEN3_RERANKER.md)；`laya-multilingual` 170 组校准与超参筛选报表见 [CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md](CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md)。
 
 ### 6.3 关键机制验证与核心结论
 
@@ -212,4 +220,4 @@ Output: Contiguous partition labels y_hat_t, prompt exposure mask all_shown
 | 阈值+纯代表帖 | `E5_optimal_combined`（`med=2, kw=0, thr=0.05`） | 87.51 / 88.33 / 79.97 | 86.52 / 87.29 / 79.76 | 671,756 | 校准后去除 Step 1 拆分使 Full ARI 降 `0.93`；`B=20k`（`501k` tok）即逼近无预算上限（`86.38/87.15/79.51`） |
 | 抗记忆脱敏 | `D1_anon_pseudonym`（100% 实体/标签/年份掩码） | 83.04 / 84.35 / 66.48 | 80.75 / 82.02 / 63.20 | 1,559,825 | 完全遮蔽命名实体与年份后仍较 Step 0 提升 `+10.12` Full ARI |
 
-- **零 Token 跨天流式链接（Held-Out `M_06+`）**：在 `Event2018` (`proto_attr_only`) 上将全局 `G-AMI / G-ARI` 从 Step-0 的 `79.24 / 46.90` 提升至 `83.92 / 69.91`（`A1`）；在 `Event2012` (`proto_attr_only`) 上，校准后的 `E5` 将全局 `G-AMI / G-ARI` 从 Step-0 的 `86.15 / 39.17` 提升至 **`91.33 / 74.32`**（`+35.15 G-ARI`）。
+- **零 Token 跨天流式链接（Held-Out `M_06+`）**：在 `Event2018` (`proto_attr_only`) 上，`Qwen3-Reranker-0.6B` (`A1`) 将全局 `G-AMI / G-ARI` 从 Step-0 的 `79.24 / 46.90` 推至 `83.92 / 69.91`，校准后的 **`Qwen/Qwen3-8B` (`Q5_optimal_full37`)** 进一步刷新至 **`G-AMI 84.78`**（`G-ARI 68.83`）；在 `Event2012` 上，Reranker `E5` (`proto_attr_only`) 将 `G-AMI / G-ARI` 从 `86.15 / 39.17` 推至 `91.33 / 74.32`，而 **`Qwen/Qwen3-8B` (`Q5_optimal_full37`, `proto_only, 0.90`)** 进一步推高至 **`G-AMI 92.34 / G-ARI 84.36`**（`+44.93 G-ARI` vs 同模式 Step-0 `39.43`）。

@@ -1,30 +1,39 @@
 # FRAG-SED 主实验与分区块结果报告（AMI / NMI / ARI）
 
-> **说明**：本文档汇总当前已完成的多裁决模型无预算主实验结果，并提供双数据集全量最优配置（`Qwen/Qwen3-Reranker-0.6B`, `E3_nokw_t0p05_med3`）与对话大模型基准（`Qwen/Qwen3-8B`）的逐区块明细；所有聚类质量指标统一仅保留 **AMI / NMI / ARI**（百分制 %，按块宏平均）。完整 96 组消融与阈值校准见 [ABLATION_RESULTS_QWEN3_RERANKER.md](ABLATION_RESULTS_QWEN3_RERANKER.md)。
+> **说明**：本文档汇总当前已完成的多裁决模型无预算主实验结果，并提供校准前全量最优对照（`Qwen/Qwen3-Reranker-0.6B` `E3_nokw_t0p05_med3`）与对话大模型默认基准（`Qwen/Qwen3-8B`）的逐区块明细；所有聚类质量指标统一仅保留 **AMI / NMI / ARI**（百分制 %，按块宏平均）。三模型各自完整消融/筛选/逐块明细报告见：[CALIBRATION_RESULTS_QWEN3_8B.md](CALIBRATION_RESULTS_QWEN3_8B.md)（`Qwen/Qwen3-8B`，含 21 组 Dev-10 + 7 组 Full-37 校准及 `Q5_optimal_full37` 37 块明细）、[ABLATION_RESULTS_QWEN3_RERANKER.md](ABLATION_RESULTS_QWEN3_RERANKER.md)（`Qwen3-Reranker-0.6B`，96 组消融）与 [CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md](CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md)（`laya-multilingual`，114 组 Dev-10 + 56 组全量筛选）。
 
 ---
 
 ## 1. 主实验配置与总体对比
 
-- **公共结构超参数**：`total_budget = None`（`--unbounded`）、`m_split = 8`、`delta = 0.12`、`tau_lo = 0.50`、`k = 4`（仅 `E3_nokw_t0p05_k2` 使用 `k = 2`）、`split_ratio = 0.20`
+- **公共结构超参数**：默认配置为 `total_budget = None`（`--unbounded`）、`m_split = 8`、`delta = 0.12`、`tau_lo = 0.50`、`k = 4`、`split_ratio = 0.20`；各后端校准最优分别采用：`Qwen3-8B` (`Q5_optimal_full37`: `inclusive_story, med=2, kw=0, k=1`)、`Qwen3-Reranker-0.6B` (`E3_nokw_t0p05_med3`: `med=3, kw=0, thr=0.05, k=4` 或低耗 `k=2`)、`laya-multilingual` (`L4_opt_wo_split`: `score/clean, med=1, kw=0, thr=0.70, tau_lo=0.70, k=2, w/o Split`)
 - **冻结句向量编码器**：
   - `Event2018` (`M_01..M_16`, 16 blocks)：`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`
   - `Event2012` (`M_01..M_21`, 21 blocks)：`sentence-transformers/all-MiniLM-L6-v2`
 - **归档结果文件**：
+  - `Qwen/Qwen3-8B` 全局最优（`Q5_optimal_full37`）与预算前沿：[Q5_optimal_full37 (`Event2018`)](results/calibration_qwen3_8b/Q5_optimal_full37_event2018.json)、[Q5_optimal_full37 (`Event2012`)](results/calibration_qwen3_8b/Q5_optimal_full37_event2012.json)、[Q5_opt_B20000_sr10 (`Event2018`)](results/calibration_qwen3_8b/Q5_opt_B20000_sr10_event2018.json)、[Q5_opt_B20000_sr10 (`Event2012`)](results/calibration_qwen3_8b/Q5_opt_B20000_sr10_event2012.json)、[Q5_opt_B10000 (`Event2018`)](results/calibration_qwen3_8b/Q5_opt_B10000_event2018.json)、[Q5_opt_B10000 (`Event2012`)](results/calibration_qwen3_8b/Q5_opt_B10000_event2012.json)、[Q5_opt_B5000 (`Event2018`)](results/calibration_qwen3_8b/Q5_opt_B5000_event2018.json)、[Q5_opt_B5000 (`Event2012`)](results/calibration_qwen3_8b/Q5_opt_B5000_event2012.json)
+  - `Qwen/Qwen3-8B` 默认：[event2018_frag_sed_unbounded_t0p5_ms8_d0p12_results.json](results/event2018_frag_sed_unbounded_t0p5_ms8_d0p12_results.json)、[event2012_frag_sed_unbounded_t0p5_ms8_d0p12_results.json](results/event2012_frag_sed_unbounded_t0p5_ms8_d0p12_results.json)
   - `Qwen/Qwen3-Reranker-0.6B` 最优（`E3_nokw_t0p05_med3`）：[E3_nokw_t0p05_med3_event2018.json](results/ablation_qwen3_reranker_0p6b/E3_nokw_t0p05_med3_event2018.json)、[E3_nokw_t0p05_med3_event2012.json](results/ablation_qwen3_reranker_0p6b/E3_nokw_t0p05_med3_event2012.json)
   - `Qwen/Qwen3-Reranker-0.6B` 默认（`A1`）：[event2018_frag_sed_qwen3_reranker_0p6b_unbounded_t0p5_ms8_d0p12_results.json](results/event2018_frag_sed_qwen3_reranker_0p6b_unbounded_t0p5_ms8_d0p12_results.json)、[event2012_frag_sed_qwen3_reranker_0p6b_unbounded_t0p5_ms8_d0p12_results.json](results/event2012_frag_sed_qwen3_reranker_0p6b_unbounded_t0p5_ms8_d0p12_results.json)
-  - `Qwen/Qwen3-8B` 默认：[event2018_frag_sed_unbounded_t0p5_ms8_d0p12_results.json](results/event2018_frag_sed_unbounded_t0p5_ms8_d0p12_results.json)、[event2012_frag_sed_unbounded_t0p5_ms8_d0p12_results.json](results/event2012_frag_sed_unbounded_t0p5_ms8_d0p12_results.json)
-  - `laya-multilingual` 默认：[event2018_frag_sed_laya_multilingual_choice_unbounded_t0p5_ms8_d0p12_results.json](results/event2018_frag_sed_laya_multilingual_choice_unbounded_t0p5_ms8_d0p12_results.json)、[event2012_frag_sed_laya_multilingual_choice_unbounded_t0p5_ms8_d0p12_results.json](results/event2012_frag_sed_laya_multilingual_choice_unbounded_t0p5_ms8_d0p12_results.json)
+  - `laya-multilingual` 最优与校准归档：[L4_opt_wo_split (`Event2018`)](results/calibration_laya_multilingual/L4_opt_wo_split_event2018.json)、[L4_opt_wo_split (`Event2012`)](results/calibration_laya_multilingual/L4_opt_wo_split_event2012.json)、[L5_optimal_unified (`Event2018`)](results/calibration_laya_multilingual/L5_optimal_unified_event2018.json)、[L5_optimal_unified (`Event2012`)](results/calibration_laya_multilingual/L5_optimal_unified_event2012.json)、[L1_base_noul_t0p50 (`Event2018`)](results/calibration_laya_multilingual/L1_base_noul_t0p50_event2018.json)、[L1_base_noul_t0p50 (`Event2012`)](results/calibration_laya_multilingual/L1_base_noul_t0p50_event2012.json)
+  - `laya-multilingual` 默认（`choice`）：[event2018_frag_sed_laya_multilingual_choice_unbounded_t0p5_ms8_d0p12_results.json](results/event2018_frag_sed_laya_multilingual_choice_unbounded_t0p5_ms8_d0p12_results.json)、[event2012_frag_sed_laya_multilingual_choice_unbounded_t0p5_ms8_d0p12_results.json](results/event2012_frag_sed_laya_multilingual_choice_unbounded_t0p5_ms8_d0p12_results.json)
 
 ### 1.1 跨模型汇总对比（AMI / NMI / ARI）
 
 | 裁决模型与配置 | 切分范围 | 区块数 | AMI | NMI | ARI | Calls (Sp/Mg) | Tokens | Wall(s) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`Qwen/Qwen3-Reranker-0.6B` 最优 (`med=3, kw=0, thr=0.05`)** | `Event2018` 全量 (`M_01..M_16`) | 16 | **81.74** | **82.43** | **75.42** | 669 (322/347) | 539,176 | 84.1 |
-| **`Qwen/Qwen3-Reranker-0.6B` 最优 (`med=3, kw=0, thr=0.05`)** | `Event2018` 留出 (`M_06..M_16`) | 11 | **83.61** | **84.31** | **78.26** | — | — | — |
-| **`Qwen/Qwen3-Reranker-0.6B` 最优 (`med=3, kw=0, thr=0.05`)** | `Event2012` 全量 (`M_01..M_21`) | 21 | **90.89** | **91.71** | **86.78** | 790 (558/232) | 293,731 | 56.7 |
-| **`Qwen/Qwen3-Reranker-0.6B` 最优 (`med=3, kw=0, thr=0.05`)** | `Event2012` 留出 (`M_06..M_21`) | 16 | **91.15** | **92.01** | **86.48** | — | — | — |
-| **`Qwen/Qwen3-Reranker-0.6B` 最优 (`E3_nokw_t0p05_med3`)** | **Pooled-27 留出 / Pooled-37 全量** | 27 / 37 | **88.08 / 86.94** | **88.87 / 87.69** | **83.13 / 81.87** | 1,459 (880/579) | 832,907 | 140.8 |
+| **`Qwen/Qwen3-8B` 最优 (`Q5_optimal_full37: inclusive_story, med=2, kw=0, k=1`)** | `Event2018` 全量 (`M_01..M_16`) | 16 | **83.42** | **83.96** | **78.84** | 1,035 (322/713) | 355,502 | — |
+| **`Qwen/Qwen3-8B` 最优 (`Q5_optimal_full37: inclusive_story, med=2, kw=0, k=1`)** | `Event2018` 留出 (`M_06..M_16`) | 11 | **84.55** | **85.11** | **80.40** | — | — | — |
+| **`Qwen/Qwen3-8B` 最优 (`Q5_optimal_full37: inclusive_story, med=2, kw=0, k=1`)** | `Event2012` 全量 (`M_01..M_21`) | 21 | **91.96** | **92.69** | **88.60** | 1,006 (559/447) | 272,804 | — |
+| **`Qwen/Qwen3-8B` 最优 (`Q5_optimal_full37: inclusive_story, med=2, kw=0, k=1`)** | `Event2012` 留出 (`M_06..M_21`) | 16 | **92.19** | **92.96** | **89.61** | — | — | — |
+| **`Qwen/Qwen3-8B` 最优 (`Q5_optimal_full37`，全场 #1)** | **Pooled-27 留出 / Pooled-37 全量** | 27 / 37 | **89.08 / 88.27** | **89.76 / 88.91** | **85.86 / 84.38** | 2,041 (881/1,160) | 628,306 | — |
+| `Qwen/Qwen3-8B` 预算优解 (`Q5_opt_B20000_sr10`, 省 43.3% tok) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 89.05 / 88.11 | 89.71 / 88.74 | 85.83 / 84.07 | 1,320 (277/1,043) | 414,593 | — |
+| `Qwen/Qwen3-8B` 低耗优解 (`Q5_opt_B10000`, 省 57.2% tok) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 88.96 / 87.63 | 89.65 / 88.30 | 85.71 / 83.43 | 1,026 (277/749) | 313,303 | — |
+| `Qwen/Qwen3-Reranker-0.6B` 最优 (`med=3, kw=0, thr=0.05`) | `Event2018` 全量 (`M_01..M_16`) | 16 | 81.74 | 82.43 | 75.42 | 669 (322/347) | 539,176 | 84.1 |
+| `Qwen/Qwen3-Reranker-0.6B` 最优 (`med=3, kw=0, thr=0.05`) | `Event2018` 留出 (`M_06..M_16`) | 11 | 83.61 | 84.31 | 78.26 | — | — | — |
+| `Qwen/Qwen3-Reranker-0.6B` 最优 (`med=3, kw=0, thr=0.05`) | `Event2012` 全量 (`M_01..M_21`) | 21 | 90.89 | 91.71 | 86.78 | 790 (558/232) | 293,731 | 56.7 |
+| `Qwen/Qwen3-Reranker-0.6B` 最优 (`med=3, kw=0, thr=0.05`) | `Event2012` 留出 (`M_06..M_21`) | 16 | 91.15 | 92.01 | 86.48 | — | — | — |
+| `Qwen/Qwen3-Reranker-0.6B` 最优 (`E3_nokw_t0p05_med3`) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 88.08 / 86.94 | 88.87 / 87.69 | 83.13 / 81.87 | 1,459 (880/579) | 832,907 | 140.8 |
 | `Qwen/Qwen3-Reranker-0.6B` 低耗优解 (`med=2, kw=0, thr=0.05, k=2`) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 88.19 / 86.79 | 88.97 / 87.53 | 82.70 / 80.90 | 1,710 (880/830) | 665,724 | — |
 | `Qwen/Qwen3-Reranker-0.6B` 默认 (`A1: med=2, kw=5, thr=0.50`) | `Event2018` 全量 / 留出 | 16 / 11 | 79.33 / 82.17 | 80.18 / 83.01 | 69.86 / 76.00 | 806 (322/484) | 663,948 | 100.2 |
 | `Qwen/Qwen3-Reranker-0.6B` 默认 (`A1: med=2, kw=5, thr=0.50`) | `Event2012` 全量 / 留出 | 21 / 16 | 87.49 / 88.95 | 88.64 / 90.12 | 76.35 / 78.29 | 867 (558/309) | 354,881 | 65.1 |
@@ -32,8 +41,16 @@
 | `Qwen/Qwen3-8B` 默认 (JSON API, `med=2, kw=5`) | `Event2018` 全量 / 留出 | 16 / 11 | 78.38 / 80.23 | 79.29 / 81.18 | 66.67 / 68.15 | 796 (322/474) | 420,966 | 1,291.1 |
 | `Qwen/Qwen3-8B` 默认 (JSON API, `med=2, kw=5`) | `Event2012` 全量 / 留出 | 21 / 16 | 86.36 / 87.73 | 87.63 / 89.05 | 72.49 / 74.02 | 918 (559/359) | 310,929 | 1,253.4 |
 | `Qwen/Qwen3-8B` 默认 (JSON API) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 84.68 / 82.91 | 85.84 / 84.02 | 71.63 / 69.97 | 1,714 (881/833) | 731,895 | 2,544.5 |
+| `laya-multilingual` 全量最优 (`L4_opt_wo_split: score, med=1, kw=0, thr=0.70, tau=0.70, k=2, w/o Split`) | `Event2018` 全量 / 留出 | 16 / 11 | 75.27 / 77.66 | 76.20 / 78.62 | 54.35 / 57.14 | 211 (0/211) | **57,032** | — |
+| `laya-multilingual` 全量最优 (`L4_opt_wo_split: score, med=1, kw=0, thr=0.70, tau=0.70, k=2, w/o Split`) | `Event2012` 全量 / 留出 | 21 / 16 | 86.01 / 87.31 | 87.20 / 88.54 | 69.48 / 70.06 | 124 (0/124) | **22,799** | — |
+| `laya-multilingual` 全量最优 (`L4_opt_wo_split`) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 83.38 / 81.36 | 84.50 / 82.44 | 64.80 / 62.94 | **335 (0/335)** | **79,831** | — |
+| `laya-multilingual` 滞回完整架构 (`L5_optimal_hysteresis: st=0.35, ms=32, d=0.18`) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 83.29 / 81.23 | 84.45 / 82.35 | 64.64 / 62.58 | 785 (447/338) | 139,598 | — |
+| `laya-multilingual` 防泄漏优解 (`L5_optimal_unified`) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 83.04 / 81.04 | 84.27 / 82.22 | 64.41 / 62.51 | 788 (447/341) | 139,514 | — |
+| `laya-multilingual` 默认 `noul` (`L1_base_noul_t0p50`, `thr=0.50`) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 71.89 / 69.97 | 73.06 / 71.08 | 55.23 / 52.61 | 1,266 (880/386) | 965,748 | — |
 | `laya-multilingual` (`choice`, `thr=0.50`) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 70.09 / 68.60 | 71.48 / 69.90 | 49.13 / 48.04 | 1,333 (880/453) | 999,166 | 67.5 |
 | Step 0 Only (`2D-SE`, $B=0$) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 80.76 / 78.62 | 82.16 / 79.96 | 55.35 / 53.08 | 0 (0/0) | 0 | — |
+
+> 注：`Wall(s)` 标 `—` 表示依托持久化缓存的校准运行（`Q5_optimal_full37` 混合缓存与 1,474 次实时 API 调用实测耗时 `257.3s + 272.4s = 529.7s`；Laya Stage 0–3 在 Colab T4 共耗时 `2,303.1s`）。各模型完整筛选/消融表与最优逐块明细请见 [CALIBRATION_RESULTS_QWEN3_8B.md](CALIBRATION_RESULTS_QWEN3_8B.md)、[ABLATION_RESULTS_QWEN3_RERANKER.md](ABLATION_RESULTS_QWEN3_RERANKER.md) 与 [CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md](CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md)。
 
 ---
 
@@ -91,6 +108,8 @@
 ---
 
 ## 3. 对话大模型基准分区块明细（`Qwen/Qwen3-8B` 默认配置）
+
+> 注：下表记录校准前的默认 `strict`（`2M+5KW, k=4`）基准逐块表现；经提示词与 `k=1` 校准后的全局最优 **`Q5_optimal_full37`**（Pooled-37 **88.27 / 88.91 / 84.38**）完整 37 块明细及 21 组 Dev-10 / 预算前沿表见 [CALIBRATION_RESULTS_QWEN3_8B.md](CALIBRATION_RESULTS_QWEN3_8B.md)。
 
 配置：`siliconflow / Qwen/Qwen3-8B`（`temperature=0.0, enable_thinking=False, use_json_mode=True, max_medoids=2, max_keywords=5, m_split=8, delta=0.12, tau_lo=0.50, k=4`；共 1 次解析错误出现在 `Event2018 M_10`）。
 

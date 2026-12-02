@@ -632,6 +632,497 @@ def test_reranker_client_pair_cache_and_anonymization() -> None:
     assert "A0_step0_2dse" in ids and "A1_full_default" in ids and "D1_anon_pseudonym" in ids
 
 
+class _MockLayaAgent:
+    """Deterministic mock Laya agent supporting noul, noul_plain, choice, choice3, and score."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[list[dict[str, str]], dict[str, dict[str, Any]]]] = []
+
+    def predict_batch(
+        self,
+        states: list[dict[str, str]],
+        questions: dict[str, dict[str, Any]],
+        batch_size: int = 32,
+    ) -> list[dict[str, Any]]:
+        _ = batch_size
+        self.calls.append((list(states), dict(questions)))
+        outs: list[dict[str, Any]] = []
+        for st in states:
+            if "text" in st:
+                blob_a = st["text"].split("Fragment B:")[0]
+                blob_c = st["text"].split("Fragment B:")[1]
+            else:
+                blob_a = st["anchor_fragment"]
+                blob_c = st["candidate_fragment"]
+
+            if ("Alpha" in blob_a and "Alpha" in blob_c) or ("[ENT_1]" in blob_a and "[ENT_1]" in blob_c):
+                p = 0.90
+            elif ("Beta" in blob_a and "Gamma" in blob_c) or ("Gamma" in blob_a and "Beta" in blob_c):
+                p = 0.35
+            else:
+                p = 0.15
+
+            answers: dict[str, Any] = {}
+            for qk, qspec in questions.items():
+                qt = qspec["type"]
+                if qt == "noul":
+                    answers[qk] = {"noul": p, "probabilities": {"true": p, "false": 1.0 - p}}
+                elif qt == "choice":
+                    if "same_topic_different_event" in qspec["criteria"]:
+                        answers[qk] = {
+                            "probabilities": {
+                                "same_event": p,
+                                "same_topic_different_event": (1.0 - p) * 0.6,
+                                "unrelated": (1.0 - p) * 0.4,
+                            }
+                        }
+                    else:
+                        answers[qk] = {"probabilities": {"same_event": p, "different_event": 1.0 - p}}
+                else:  # score
+                    answers[qk] = {"score": p * float(max(1, len(qspec["criteria"]) - 1))}
+            toks = max(16, (len(blob_a) + len(blob_c)) // 4)
+            outs.append({"answers": answers, "usage": {"input_tokens": toks, "truncated": False}})
+        return outs
+
+
+def test_laya_client_modes_clean_cache_and_hysteresis() -> None:
+    import tempfile
+    from frag_sed.laya_client import (
+        LayaDecisionClient,
+        LayaScorer,
+        build_laya_state,
+        clean_fragment_text,
+        extract_laya_prob,
+        make_laya_questions,
+    )
+
+    # 1. Text cleaning & state styles
+    raw_anchor = (
+        "Anchor Fragment (size=12, keywords: alpha, covid-19):\n"
+        "  - Covid-19 hits city 2-1\n"
+        "  - Aftershock update"
+    )
+    cleaned = clean_fragment_text(" ".join(line.strip() for line in raw_anchor.splitlines()))
+    assert cleaned == "Covid-19 hits city 2-1 | Aftershock update [keywords: alpha, covid-19]"
+
+    raw_nokw = "Candidate [1] (size=4, keywords: ): - First post - Second post"
+    assert clean_fragment_text(raw_nokw) == "First post | Second post"
+
+    raw_nomed = "Anchor Fragment (size=3, keywords: alpha, quake): "
+    assert clean_fragment_text(raw_nomed) == "keywords: alpha, quake"
+    assert clean_fragment_text("plain untagged text") == "plain untagged text"
+
+    st_plain = build_laya_state(raw_anchor, raw_nokw, state_style="plain_text")
+    assert "Fragment A:" in st_plain["text"] and "Fragment B:" in st_plain["text"]
+
+    # 2. Question construction & probability extraction across all 5 modes
+    q_choice = make_laya_questions("choice", prompt_style="event", state_style="raw", use_rotation=True)
+    assert set(q_choice.keys()) == {"q_fwd", "q_rev"}
+    assert q_choice["q_fwd"]["option_order"] == [0, 1] and q_choice["q_rev"]["option_order"] == [1, 0]
+    assert set(q_choice["q_fwd"]["criteria"].keys()) == {"same_event", "different_event"}
+
+    q_noul = make_laya_questions("noul", prompt_style="event", state_style="raw", use_rotation=True)
+    assert q_noul["q_fwd"]["labels"] == {"false": "B", "true": "A"}
+    q_noul_plain = make_laya_questions("noul_plain", prompt_style="concise", state_style="clean", use_rotation=True)
+    assert "labels" not in q_noul_plain["q_fwd"]
+
+    q_c3 = make_laya_questions("choice3", prompt_style="event", state_style="clean", use_rotation=True)
+    assert set(q_c3.keys()) == {"q_r0", "q_r1", "q_r2"}
+    assert q_c3["q_r2"]["option_order"] == [2, 0, 1]
+
+    q_score = make_laya_questions("score", prompt_style="concise", state_style="plain_text", use_rotation=True)
+    assert list(q_score.keys()) == ["same_event"]
+
+    assert abs(extract_laya_prob({"q_fwd": {"noul": 0.8}, "q_rev": {"noul": 0.6}}, "noul_plain") - 0.7) < 1e-6
+    assert abs(extract_laya_prob({"same_event": {"probabilities": {"same_event": 0.42}}}, "choice3") - 0.42) < 1e-6
+    assert abs(extract_laya_prob({"same_event": {"score": 1.5}}, "score", n_levels=3) - 0.75) < 1e-6
+    assert (
+        abs(extract_laya_prob({"same_event": {"probabilities": {"0": 0.0, "1": 0.5, "2": 0.5}}}, "score", n_levels=3) - 0.75)
+        < 1e-6
+    )
+
+    # 3. PairScoreCache threshold independence + split_threshold hysteresis + anonymizer Note forwarding
+    ds, emb, labels_init = _make_synthetic_dataset()
+    with tempfile.TemporaryDirectory() as tmpdir:
+        cache_path = Path(tmpdir) / "laya_pairs.jsonl"
+        cache1 = PairScoreCache(cache_path)
+        agent1 = _MockLayaAgent()
+        scorer1 = LayaScorer(agent=agent1)
+
+        cli1 = LayaDecisionClient(
+            scorer=scorer1,
+            pair_cache=cache1,
+            question_mode="noul",
+            prompt_style="event",
+            state_style="clean",
+            use_rotation=True,
+            match_threshold=0.50,
+        )
+        y1, _, st1 = run_frag_sed(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli1, total_budget=None, max_keywords=0
+        )
+        assert len(set(y1)) == 3
+        assert st1["split_accepted"] == 1 and st1["merge_ops"] == 2
+        assert st1["completion_tokens"] == 0 and st1["prompt_tokens"] > 0
+        assert cli1.pair_cache_misses > 0
+
+        # Reload cache with higher match_threshold=0.80 -> 100% cache hit, exact prompt tokens
+        cache2 = PairScoreCache(cache_path)
+        agent2 = _MockLayaAgent()
+        cli2 = LayaDecisionClient(
+            scorer=LayaScorer(agent=agent2),
+            pair_cache=cache2,
+            question_mode="noul",
+            prompt_style="event",
+            state_style="clean",
+            use_rotation=True,
+            match_threshold=0.80,
+        )
+        y2, _, st2 = run_frag_sed(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli2, total_budget=None, max_keywords=0
+        )
+        assert len(set(y2)) == 3
+        assert len(agent2.calls) == 0 and cli2.pair_cache_misses == 0 and cli2.pair_cache_hits > 0
+        assert st2["prompt_tokens"] == st1["prompt_tokens"]
+
+        # Enable hysteresis split_threshold=0.20 (Beta/Gamma prob=0.35 >= 0.20 -> no split!) while merge=0.80
+        cli3 = LayaDecisionClient(
+            scorer=LayaScorer(agent=agent2),
+            pair_cache=cache2,
+            question_mode="noul",
+            prompt_style="event",
+            state_style="clean",
+            use_rotation=True,
+            match_threshold=0.80,
+            split_threshold=0.20,
+        )
+        y3, _, st3 = run_frag_sed(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli3, total_budget=None, max_keywords=0
+        )
+        assert len(agent2.calls) == 0 and cli3.pair_cache_misses == 0
+        assert st3["split_accepted"] == 0 and st3["merge_ops"] == 2
+        assert len(set(y3)) == 2
+
+        # Score mode canonicalizes rotation=False and forwards anonymizer Note:
+        audit_store = AnonymizationAuditStore()
+        p_builder = make_frag_anonymized_prompt_builder(anon_mode="pseudonym", audit_store=audit_store)
+        agent_score = _MockLayaAgent()
+        cli_score = LayaDecisionClient(
+            scorer=LayaScorer(agent=agent_score),
+            pair_cache=None,
+            question_mode="score",
+            prompt_style="concise",
+            state_style="plain_text",
+            use_rotation=True,
+            match_threshold=0.70,
+        )
+        assert cli_score.use_rotation is False
+        run_frag_sed(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli_score,
+            total_budget=None, prompt_builder=p_builder,
+        )
+        assert len(agent_score.calls) > 0
+        q_seen = agent_score.calls[0][1]
+        assert list(q_seen.keys()) == ["same_event"]
+        assert "Note:" in q_seen["same_event"]["instructions"]
+
+
+def test_laya_calibration_specs_and_pipeline_helpers() -> None:
+    import importlib.util
+    import tempfile
+
+    script_path = ROOT / "scripts" / "run_calibration_opt_laya.py"
+    spec = importlib.util.spec_from_file_location("run_calibration_opt_laya_test", str(script_path))
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+
+    assert len(mod.STAGE0_FORMULATIONS) == 10
+    s0 = mod.build_stage0_specs()
+    s0_ids = [s.exp_id for s in s0]
+    assert len(s0_ids) == len(set(s0_ids))
+    assert {s.question_mode for s in s0} == {"noul", "noul_plain", "choice", "choice3", "score"}
+
+    f1, f2 = mod.STAGE0_FORMULATIONS[0], mod.STAGE0_FORMULATIONS[4]
+    s1, top1_ids, top2_ids, nz_ids = mod.build_stage1_laya_specs(f1, f2)
+    s1_ids = [s.exp_id for s in s1]
+    assert len(s1_ids) == len(set(s1_ids))
+    assert set(top1_ids + top2_ids).issubset(set(nz_ids))
+
+    anchor_dict = {
+        "question_mode": f2.question_mode,
+        "prompt_style": f2.prompt_style,
+        "state_style": f2.state_style,
+        "use_rotation": f2.use_rotation,
+        "match_threshold": 0.80,
+        "max_medoids": 2,
+        "max_keywords": f2.max_keywords,
+        "m_split": 8,
+        "delta": 0.12,
+        "tau_lo": 0.50,
+        "k": 4,
+    }
+    s2, factor_map = mod.build_stage2_laya_synergy_specs(anchor_dict)
+    s2_ids = [s.exp_id for s in s2]
+    assert len(s2_ids) == len(set(s2_ids))
+    assert "split_policy" in factor_map and any(e == "L3_wo_split" for _, e in factor_map["split_policy"])
+
+    s3 = mod.build_stage3_optimal_laya_specs({**anchor_dict, "split_threshold": 0.25, "enable_split": True})
+    s3_ids = [s.exp_id for s in s3]
+    assert len(s3_ids) == len(set(s3_ids)) and len(s3_ids) == 7
+
+    # Run end-to-end synthetic blocks [1, 6] + resume + selection + report generation
+    ds, emb, labels_init = _make_synthetic_dataset()
+    ctx = {
+        "embed_model": "mock-emb",
+        "ds": {1: ds, 6: ds},
+        "emb": {1: emb, 6: emb},
+        "init_2dse": {1: labels_init, 6: labels_init},
+    }
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp = Path(tmpdir)
+        runs_dir = tmp / "runs"
+        out_dir = tmp / "out"
+        cache = PairScoreCache(tmp / "laya_cache.jsonl")
+        scorer = mod.LayaScorer(agent=_MockLayaAgent())
+
+        stage0_res: dict[str, dict[str, Any]] = {}
+        for sp in s0:
+            if sp.match_threshold not in (0.50, 0.80):
+                continue
+            r = mod.run_single_laya_experiment(
+                sp, "Event2012", ctx, [1], scorer, cache, runs_dir / "dev", quiet=True
+            )
+            stage0_res.setdefault(sp.exp_id, {})["Event2012"] = r
+
+        # Re-build complete stage0_res subset restricted to matching forms
+        test_forms = (mod.STAGE0_FORMULATIONS[1], mod.STAGE0_FORMULATIONS[4])
+        for fdef in test_forms:
+            for thr in mod.thr_grid_for_mode(fdef.question_mode):
+                eid = f"{fdef.form_id}_t{mod._thr_tag(thr)}"
+                if eid not in stage0_res:
+                    sp = mod.LayaAblationSpec(
+                        exp_id=eid,
+                        group="L0_dev_screen",
+                        subtable=fdef.form_id,
+                        label=fdef.label,
+                        question_mode=fdef.question_mode,
+                        prompt_style=fdef.prompt_style,
+                        state_style=fdef.state_style,
+                        use_rotation=fdef.use_rotation,
+                        match_threshold=thr,
+                        max_medoids=fdef.max_medoids,
+                        max_keywords=fdef.max_keywords,
+                    )
+                    stage0_res.setdefault(eid, {})["Event2012"] = mod.run_single_laya_experiment(
+                        sp, "Event2012", ctx, [1], scorer, cache, runs_dir / "dev", quiet=True
+                    )
+
+        top1, top2, lb = mod.select_top2_formulations(stage0_res, formulations=test_forms)
+        assert len(lb) == 2 and top1.form_id != top2.form_id
+
+        full_all: dict[str, dict[str, Any]] = {}
+        for sp in s1[:3]:
+            r1 = mod.run_single_laya_experiment(
+                sp, "Event2012", ctx, [1, 6], scorer, cache, runs_dir, save_labels_npz=(sp.exp_id == "L1_base_choice_t0p50"), quiet=True
+            )
+            # Test checkpoint resume on identical blocks
+            r1_resumed = mod.run_single_laya_experiment(
+                sp, "Event2012", ctx, [1, 6], scorer, cache, runs_dir, save_labels_npz=(sp.exp_id == "L1_base_choice_t0p50"), quiet=True
+            )
+            assert r1_resumed["mean_full"] == r1["mean_full"]
+            full_all.setdefault(sp.exp_id, {})["Event2012"] = r1
+
+        opt_sp = mod._spec_from_params("L5_optimal_unified", "L3_optimal", "L5_optimal", "Optimal Unified", anchor_dict)
+        full_all.setdefault("L5_optimal_unified", {})["Event2012"] = mod.run_single_laya_experiment(
+            opt_sp, "Event2012", ctx, [1, 6], scorer, cache, runs_dir, save_labels_npz=True, quiet=True
+        )
+        md_p, csv_p = mod.generate_laya_calibration_report(
+            full_all,
+            lb,
+            top1,
+            top2,
+            top1_ids,
+            top2_ids,
+            "L1_base_choice_t0p50",
+            {"blocks": 1, "ari": 100.0, "nmi": 100.0, "ami": 100.0, "micro_b3": 100.0, "macro_b3": 100.0, "dev_score": 100.0},
+            factor_map,
+            anchor_dict,
+            anchor_dict,
+            "L5_optimal_unified",
+            out_dir,
+        )
+        assert md_p.exists() and csv_p.exists() and (out_dir / "laya_calibration_optimal_meta.json").exists()
+        assert "Global Top-10 Full-37 Leaderboard" in md_p.read_text(encoding="utf-8")
+
+
+def test_llm_prompt_styles_and_qwen8b_calibration_helpers() -> None:
+    import importlib.util
+    import tempfile
+    from frag_sed.ledger import TokenLedger
+    from frag_sed.llm_client import LLM_PROMPT_STYLES, make_llm_prompt_builder
+
+    ds, emb, labels_init = _make_synthetic_dataset()
+    s0 = _summarize_members(0, [0, 1, 2, 3], ds, emb, max_medoids=2, max_keywords=5)
+    s1 = _summarize_members(1, [4, 5, 6, 7], ds, emb, max_medoids=2, max_keywords=5)
+
+    # 1. strict with keywords>0 matches build_frag_select_prompt byte-for-byte
+    ref_sys, ref_usr = build_frag_select_prompt(s0, [s1], ds, max_medoids=2, max_keywords=5)
+    pb_strict = make_llm_prompt_builder("strict", max_medoids=2, max_keywords=5)
+    b_sys, b_usr = pb_strict("r1", "frag_merge", s0, [s1], ds)
+    assert b_sys == ref_sys and b_usr == ref_usr
+
+    # 2. clean_empty_keywords=True omits "keywords:" when max_keywords=0
+    pb_clean = make_llm_prompt_builder("strict", max_medoids=2, max_keywords=0, clean_empty_keywords=True)
+    _, c_usr = pb_clean("r2", "frag_merge", s0, [s1], ds)
+    assert "keywords:" not in c_usr and "(size=4):" in c_usr
+
+    # 3. balanced_subevent, inclusive_story, and asymmetric (frag_split != frag_merge)
+    assert set(LLM_PROMPT_STYLES) == {"strict", "balanced_subevent", "inclusive_story", "asymmetric"}
+    pb_bal = make_llm_prompt_builder("balanced_subevent", max_medoids=2, max_keywords=0)
+    pb_inc = make_llm_prompt_builder("inclusive_story", max_medoids=2, max_keywords=0)
+    pb_asym = make_llm_prompt_builder("asymmetric", max_medoids=2, max_keywords=0)
+
+    bal_sys, _ = pb_bal("r3", "frag_merge", s0, [s1], ds)
+    inc_sys, _ = pb_inc("r4", "frag_merge", s0, [s1], ds)
+    sp_sys, sp_usr = pb_asym("r5", "frag_split", s0, [s1], ds)
+    mg_sys, _ = pb_asym("r6", "frag_merge", s0, [s1], ds)
+    assert bal_sys != ref_sys and inc_sys != bal_sys
+    assert sp_sys != mg_sys and '{"matches": [1]}' in sp_usr
+
+    # 4. Run FRAG-SED with asymmetric prompt builder
+    y_asym, _, st_asym = run_frag_sed(
+        block_id=2,
+        ds=ds,
+        embeddings=emb,
+        labels_init=labels_init,
+        client=_MockClient(),
+        total_budget=None,
+        max_medoids=2,
+        max_keywords=0,
+        prompt_builder=pb_asym,
+    )
+    assert len(set(y_asym)) == 3 and st_asym["merge_ops"] == 2
+
+    # 5. Calibration runner spec deduplication + synthetic run/resume/report
+    script_path = ROOT / "scripts" / "run_calibration_opt_qwen3_8b.py"
+    spec = importlib.util.spec_from_file_location("run_calibration_opt_qwen3_8b_test", str(script_path))
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+
+    for mode_name in ("compact", "full"):
+        s1_specs = mod.build_stage1_qwen8b_specs(mode=mode_name)
+        assert len(s1_specs) == len({s.exp_id for s in s1_specs})
+        anchor_dict = {
+            "prompt_style": "balanced_subevent",
+            "max_medoids": 2,
+            "max_keywords": 0,
+            "k": 4,
+            "tau_lo": 0.50,
+            "m_split": 8,
+            "delta": 0.12,
+            "enable_split": True,
+            "use_cannot_link": True,
+        }
+        s2_specs, fmap = mod.build_stage2_qwen8b_synergy_specs(anchor_dict, mode=mode_name)
+        assert len(s2_specs) == len({s.exp_id for s in s2_specs})
+        assert "enable_split" in fmap and any(e == "Q2_wo_split" for _, e in fmap["enable_split"])
+        s3_specs = mod.build_stage3_full37_specs(anchor_dict, mode=mode_name)
+        assert len(s3_specs) == len({s.exp_id for s in s3_specs})
+
+    class _LedgerMockClient(_MockClient):
+        def __init__(self, ledger_obj: TokenLedger) -> None:
+            super().__init__()
+            self.model = "mock-qwen3-8b"
+            self.ledger = ledger_obj
+
+        def call_json(self, **kwargs: Any) -> Optional[Tuple[Dict[str, Any], int, int, float, str]]:
+            res = super().call_json(**kwargs)
+            if res is not None:
+                parsed, pt, ct, lat, status = res
+                self.ledger.log_call(
+                    request_id=kwargs["request_id"],
+                    block_id=kwargs["block_id"],
+                    strategy=kwargs["strategy"],
+                    query_type=kwargs["query_type"],
+                    model=self.model,
+                    request_hash=f"{kwargs['request_id']}_{kwargs['block_id']}",
+                    prompt_tokens=pt,
+                    completion_tokens=ct,
+                    latency_sec=lat,
+                    status=status,
+                    response_payload=parsed,
+                    from_cache=False,
+                )
+            return res
+
+    ctx = {
+        "embed_model": "mock-emb",
+        "ds": {1: ds, 6: ds},
+        "emb": {1: emb, 6: emb},
+        "init_2dse": {1: labels_init, 6: labels_init},
+    }
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp = Path(tmpdir)
+        runs_dir = tmp / "runs"
+        out_dir = tmp / "out"
+        cli = _LedgerMockClient(TokenLedger(tmp / "ledger"))
+        s1_specs = mod.build_stage1_qwen8b_specs(mode="compact")
+        dev_res: dict[str, dict[str, Any]] = {}
+        for sp in s1_specs[:3]:
+            r = mod.run_single_qwen8b_experiment(
+                sp, "Event2012", ctx, [1], cli, runs_dir / "dev", max_workers=2, quiet=True
+            )
+            r_resumed = mod.run_single_qwen8b_experiment(
+                sp, "Event2012", ctx, [1], cli, runs_dir / "dev", max_workers=2, quiet=True
+            )
+            assert r_resumed["mean_full"] == r["mean_full"]
+            dev_res.setdefault(sp.exp_id, {})["Event2012"] = r
+
+        anchor_dict = {
+            "prompt_style": "strict",
+            "max_medoids": 2,
+            "max_keywords": 0,
+            "k": 4,
+            "tau_lo": 0.50,
+            "m_split": 8,
+            "delta": 0.12,
+            "enable_split": True,
+            "use_cannot_link": True,
+        }
+        _, fmap = mod.build_stage2_qwen8b_synergy_specs(anchor_dict, mode="compact")
+        full_res: dict[str, dict[str, Any]] = {}
+        for sp in mod.build_stage3_full37_specs(anchor_dict, mode="compact")[:3]:
+            full_res.setdefault(sp.exp_id, {})["Event2012"] = mod.run_single_qwen8b_experiment(
+                sp,
+                "Event2012",
+                ctx,
+                [1, 6],
+                cli,
+                runs_dir / "full37",
+                max_workers=2,
+                save_labels_npz=(sp.exp_id in ("Q5_base_default_full37", "Q5_optimal_full37")),
+                quiet=True,
+            )
+        md_p, csv_p = mod.generate_qwen8b_calibration_report(
+            dev_res,
+            full_res,
+            [s.exp_id for s in s1_specs[:3]],
+            "Q1_strict_nokw",
+            {"blocks": 1, "ari": 100.0, "nmi": 100.0, "ami": 100.0, "micro_b3": 100.0, "macro_b3": 100.0, "dev_score": 100.0},
+            fmap,
+            anchor_dict,
+            "Q1_strict_nokw",
+            anchor_dict,
+            out_dir,
+        )
+        assert md_p.exists() and csv_p.exists() and (out_dir / "qwen3_8b_calibration_optimal_meta.json").exists()
+        assert "Full-37 Validation" in md_p.read_text(encoding="utf-8")
+
+
 if __name__ == "__main__":
     test_clean_dsu_remapping_and_cl_priority()
     test_spherical_2means_deterministic()
@@ -640,4 +1131,7 @@ if __name__ == "__main__":
     test_medoid_dedup_tfidf_text_override_and_cannot_pairs()
     test_ablation_switches_and_summary_shapes()
     test_reranker_client_pair_cache_and_anonymization()
+    test_laya_client_modes_clean_cache_and_hysteresis()
+    test_laya_calibration_specs_and_pipeline_helpers()
+    test_llm_prompt_styles_and_qwen8b_calibration_helpers()
     print("ALL test_frag_sed.py CHECKS PASSED!")
