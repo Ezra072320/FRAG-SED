@@ -53,7 +53,7 @@
    - `Qwen3-Reranker-0.6B` 概率极度两极化偏保守，需**下调阈值**（`0.50 -> 0.05`）、多代表帖（`med=3`）并维持默认结构门控（`tau_lo=0.50, m_split=8, k=4`）；
    - **`laya-multilingual` 概率整体偏高且容易对同主题不同事件产生假合并**（默认 `noul` 在法语上产生 `-28,397,539` 净假合并、AMI 暴跌 `-23.33`），必须**上调判定阈值**（`0.50 -> 0.70`）、**大幅抬高合并余弦下界**（`tau_lo: 0.50 -> 0.70`，单因素即带来 `3-Mean +3.22` 与法语全量最高 `75.68/76.69/57.74` 并省 `54.0%` Token）、**压缩为单代表帖纯文本**（`med=1, kw=0, clean`，适配 `head_max_len=256`）并**高门槛抑制或关闭 Step 1 拆分**。
 5. **受限预算下越省越准的“预算正则化”效应**：`L4_opt_B5000`（`sr=0.20`，总消耗 `104,289` tok）在 Dev-10（`71.64`）取得全场最高分，Full-37（`81.17 / 82.32 / 62.76`）位列全场 **#2** 并反超无预算 `L5_optimal_unified`，原因在于 20% 拆份额度截断了多余 Step 1 假拆分；`B=10,000` 与 `B=20,000` 均已饱和。
-6. **跨天链接与模型能力边界**：`L5_optimal_unified` 经 `proto_attr_only` 零 Token 跨天链接后，在 `Event2018` 上将 `G-AMI / G-ARI` 从 Step-0 的 `79.24 / 46.90` 提升至 `80.50 / 49.58`；在 `Event2012`（`proto_only, 0.90`）上达 `88.12 / 49.36`。但受限于 322M mmBERT 编码器上限，校准后的 Laya 仍低于 `Qwen/Qwen3-8B`（`82.91 / 84.02 / 69.97`）及最优 `Qwen/Qwen3-Reranker-0.6B`（`86.94 / 87.69 / 81.87`），最适合作为超快、低算力（~`80k` 编码器 Token）的高精度轻量合并前端。
+6. **跨天链接与模型能力边界**：`L5_optimal_unified` 经 `proto_attr_only` 零 Token 跨天链接后，在 `Event2018` 上将 `G-AMI / G-ARI` 从 Step-0 的 `79.24 / 46.90` 提升至 `80.50 / 49.58`；在 `Event2012`（`proto_only, 0.90`）上达 `88.12 / 49.36`。但受限于 322M mmBERT 编码器上限，校准后的 Laya 仍低于校准最优 `Qwen/Qwen3-8B`（`88.27 / 88.91 / 84.38`）、最优 `Qwen/Qwen3-Reranker-0.6B`（`86.94 / 87.69 / 81.87`），以及同配方 9B System-1 后端 `jaredpalmer/kev-9b`（`83.07 / 84.04 / 68.87`）与 `Cloudflare/clef-flash`（`82.12 / 83.17 / 65.56`），最适合作为超快、低算力（~`80k` 编码器 Token）的超轻量合并前端。
 
 ---
 
@@ -331,10 +331,12 @@
 
 ## 9. 跨模型定位与 Laya 推荐工程配置
 
-1. **三类裁决器横向定位**：
-   - **最佳双语全量精度 / 吞吐比**：`Qwen/Qwen3-Reranker-0.6B` 最优（`E3_nokw_t0p05_med3`，Pooled-37 **`86.94 / 87.69 / 81.87`**，`832,907` tok，T4 冷缓存 `140.8s`）；
-   - **对话大模型原生基准**：`Qwen/Qwen3-8B` 默认 JSON API（Pooled-37 `82.91 / 84.02 / 69.97`，`731,895` tok）；
-   - **超轻量、低延迟单前向合并后端**：`convaiinnovations/laya-multilingual` 校准最优（`L4_opt_wo_split`，Pooled-37 **`81.36 / 82.44 / 62.94`**，Pooled-27 HO **`83.38 / 84.50 / 64.80`**），全量 37 块仅耗 **`79,831`** 编码器 Token，每百万 Token 开销不到 Rereanker 最优的十分之一。
+1. **五类裁决后端横向定位**（完整总表见 [EXPERIMENT_RESULTS.md](EXPERIMENT_RESULTS.md)）：
+   - **#1 [`Qwen/Qwen3-8B`](CALIBRATION_RESULTS_QWEN3_8B.md)（全局精度 SOTA，`Q5_optimal_full37`）**：Pooled-37 **`88.27 / 88.91 / 84.38`**、Pooled-27 HO **`89.08 / 89.76 / 85.86`**（`628,306` tok），代表高算力/API 上限；
+   - **#2 [`Qwen/Qwen3-Reranker-0.6B`](ABLATION_RESULTS_QWEN3_RERANKER.md)（最佳本地单卡性价比，`E3_nokw_t0p05_med3`）**：Pooled-37 **`86.94 / 87.69 / 81.87`**（`832,907` tok，T4 冷缓存 `140.8s`）；
+   - **#3 [`jaredpalmer/kev-9b`](RESULTS_KEV_9B.md)（最低 Token 高效 System-1，`K1_laya_opt_wo_split`）**：沿用 Laya 配方（T4 4-bit），Pooled-37 **`83.07 / 84.04 / 68.87`**，仅 **`56,919`** Token / `292` 次调用（反超默认 `Qwen3-8B` `82.91 / 84.02 / 69.97` 的 AMI/NMI）；
+   - **#4 [`Cloudflare/clef-flash`](RESULTS_CLEF_FLASH_9B.md)（System-1 滞回受益型，`C3_laya_opt_hysteresis`）**：沿用 Laya 配方（T4 4-bit），Pooled-37 **`82.12 / 83.17 / 65.56`**（`246,924` tok；纯合并 `C1` 为 `82.08 / 83.09 / 65.47`，`142,666` tok）；
+   - **#5 `convaiinnovations/laya-multilingual`（超轻量 322M 端侧，`L4_opt_wo_split`）**：Pooled-37 **`81.36 / 82.44 / 62.94`**、Pooled-27 HO **`83.38 / 84.50 / 64.80`**，全量 37 块仅耗 **`79,831`** 编码器 Token，模型体积最小、每百万 Token 开销不到 Reranker 最优的十分之一。
 2. **推荐 Laya 工程配置**：
 
 ```text

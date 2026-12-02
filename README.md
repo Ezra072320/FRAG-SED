@@ -109,6 +109,13 @@ Standalone reference implementation of **FRAG-SED**, combining plug-and-play **2
    python scripts/run_calibration_opt_qwen3_8b.py --smoke-test --provider siliconflow
    python -u scripts/run_calibration_opt_qwen3_8b.py --mode compact --provider siliconflow --max-workers 6 --pace-sec 0.08
    ```
+6. **Run System-1 decision models (`Laya` / `Kev-9B` / `Clef-Flash 9B`, CLI or Google Colab GPU)**:
+   ```powershell
+   python scripts/run_calibration_opt_laya.py --dry-run
+   python scripts/run_kev_laya_config.py --quantization auto
+   python scripts/run_clef_laya_config.py --quantization auto
+   ```
+   Or open [FRAG_SED_Laya_Multilingual_Calibration_Opt_Colab.ipynb](notebooks/FRAG_SED_Laya_Multilingual_Calibration_Opt_Colab.ipynb), [FRAG_SED_Kev_9B_Colab.ipynb](notebooks/FRAG_SED_Kev_9B_Colab.ipynb), or [FRAG_SED_Clef_Flash_9B_Colab.ipynb](notebooks/FRAG_SED_Clef_Flash_9B_Colab.ipynb) in Google Colab.
 
 ## Verified Experiment Results
 

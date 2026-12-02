@@ -46,7 +46,7 @@
 
 ## 2. 核心发现总览
 
-1. **刷新全项目三模型最高精度与更低 Token 消耗（`Q5_optimal_full37`）**：最优配置为 **`inclusive_story` + 纯代表帖（`max_medoids = 2, max_keywords = 0`）+ 逐对聚焦验证（`k = 1`）** 配合全部原默认结构门控（`tau_lo = 0.50, m_split = 8, delta = 0.12`）。在 Full-37 取得 **Pooled-37 `88.27 / 88.91 / 84.38`**（3-Mean **`87.19`**）、**Pooled-27 HO `89.08 / 89.76 / 85.86`**（`Event2012`: `91.96 / 92.69 / 88.60`，HO `92.19 / 92.96 / 89.61`；`Event2018`: `83.42 / 83.96 / 78.84`，HO `84.55 / 85.11 / 80.40`）。相比默认 `Qwen/Qwen3-8B`（`82.91 / 84.03 / 69.99`）暴涨 **`+5.36 AMI / +4.88 NMI / +14.39 ARI`** 同时节省 **`14.1%`** Token（`628,306` vs `731,452`）；相比此前全项目最优 `Qwen/Qwen3-Reranker-0.6B`（`86.94 / 87.69 / 81.87`，`832,907` tok）继续领先 **`+1.33 AMI / +1.22 NMI / +2.51 ARI`** 且节省 **`24.6%`** Token。
+1. **刷新全项目五模型最高精度与更低 Token 消耗（`Q5_optimal_full37`）**：最优配置为 **`inclusive_story` + 纯代表帖（`max_medoids = 2, max_keywords = 0`）+ 逐对聚焦验证（`k = 1`）** 配合全部原默认结构门控（`tau_lo = 0.50, m_split = 8, delta = 0.12`）。在 Full-37 取得 **Pooled-37 `88.27 / 88.91 / 84.38`**（3-Mean **`87.19`**）、**Pooled-27 HO `89.08 / 89.76 / 85.86`**（`Event2012`: `91.96 / 92.69 / 88.60`，HO `92.19 / 92.96 / 89.61`；`Event2018`: `83.42 / 83.96 / 78.84`，HO `84.55 / 85.11 / 80.40`）。相比默认 `Qwen/Qwen3-8B`（`82.91 / 84.03 / 69.99`）暴涨 **`+5.36 AMI / +4.88 NMI / +14.39 ARI`** 同时节省 **`14.1%`** Token（`628,306` vs `731,452`）；相比此前全项目最优 `Qwen/Qwen3-Reranker-0.6B`（`86.94 / 87.69 / 81.87`，`832,907` tok）继续领先 **`+1.33 AMI / +1.22 NMI / +2.51 ARI`** 且节省 **`24.6%`** Token。
 2. **`inclusive_story` 准则 + 纯代表帖破解默认 `strict` 过拆/欠合瓶颈**：在 `strict` 下默认 `Qwen3-8B` 接受了 `703/881`（`79.8%`）的 Step 1 拆分却仅执行 `233` 次 Step 2 合并；切换至 `inclusive_story + 0KW`（`Q1_inclusive_nokw`）将 Dev-10 综合分由 `75.285` 拉升至 **`80.507`**（`+5.222`）并省 **`38.5%`** Dev Token，全量验证中 Step 1 拆分接受率降至 `277/881`（`31.4%`），Step 2 成功合并增至 `508` 次（`+118%`）。注意在原 `strict` 下单独去掉关键词（`Q1_strict_nokw`）会令 Dev-10 降分（`75.285 -> 74.202`），证明 Prompt 语义校准与纯代表帖之间存在强协同。
 3. **`k = 1` 逐对聚焦验证是对话大模型最大结构增益（`Q2_k1`）**：不同于交叉编码器 Reranker 对同包候选逐对独立前向打分，对话式大模型在 `k = 4` 或 `6` 多候选同屏打包下易受多选项注意力分散与格式保守倾向影响；将 `k` 从 `4` 降至 **`1`** 后，Dev-10 综合分单步从 `80.507` 飙升至 **`83.709`**（EN Dev `86.15/73.55 -> 91.22/85.37`，FR Dev `79.61/75.23 -> 80.94/75.41`），且因无关键词超短文本及原型即时刷新收敛更快，总 Token（`628,306`）反而显著低于原 `k = 4` 默认配置（`731,452`）。
 4. **Stage 2b 防退化守卫拦截负交互，全部先验结构门控验证有效**：将单因素 Dev 优值盲目拼装（`med=1 + k=1 + tau_lo=0.55`，即 `Q3_opt_combined_dev`）仅得 `81.369`，较 `Q2_k1` 退化 `-2.340`（`tau_lo=0.55` 漏召回且单代表帖信息不足以支撑 `k=1` 精判）。防退化守卫自动选定 **`Q2_k1`**（维持 `med=2, tau_lo=0.50`）并在全量与留出集上全面验证。同时提高 `m_split` / `delta` 或去除 Step 1 拆分（`Q2_wo_split` 跌 `-1.860`）均明显伤及 Dev-10，验证了 `m_split=8, delta=0.12, tau_lo=0.50, enable_split=True` 在强语义模型上的必要性。
@@ -249,12 +249,14 @@
 
 ---
 
-## 7. 三模型校准规律总结与 `Qwen/Qwen3-8B` 推荐配置
+## 7. 五类裁决后端校准规律总结与 `Qwen/Qwen3-8B` 推荐配置
 
-1. **三类裁决器跨模型最优配方与系统定位对比**：
-   - **`Qwen/Qwen3-8B`（最优精度天花板，`Q5_optimal_full37`）**：Pooled-37 **`88.27 / 88.91 / 84.38`**、Pooled-27 HO **`89.08 / 89.76 / 85.86`**（`628,306` tok）；关键在于 `inclusive_story` 解除过度保守 + `kw=0` + **`k=1` 逐对聚焦**（`B=10k` / `20k` `sr=0.10` 即超越无预算 Reranker）。
-   - **`Qwen/Qwen3-Reranker-0.6B`（最佳本地 GPU 性价比，`E3_nokw_t0p05_med3`）**：Pooled-37 **`86.94 / 87.69 / 81.87`**、Pooled-27 HO **`88.08 / 88.87 / 83.13`**（`832,907` tok，T4 冷缓存仅 `140.8s`）；关键在于 `kw=0` + **`med=3`** + 概率阈值下调（`0.50 -> 0.05`）。
-   - **`convaiinnovations/laya-multilingual`（超轻超快极低耗合并后端，`L4_opt_wo_split`）**：Pooled-37 **`81.36 / 82.44 / 62.94`**、Pooled-27 HO **`83.38 / 84.50 / 64.80`**（仅 **`79,831`** 编码器 Token）；关键在于 `score / clean` + `med=1, kw=0` + 高阈值/高余弦门控（`thr=0.70, tau_lo=0.70, k=2, enable_split=False`）。
+1. **五类裁决后端跨模型最优配方与系统定位对比**（完整对比见 [EXPERIMENT_RESULTS.md](EXPERIMENT_RESULTS.md)）：
+   - **#1 `Qwen/Qwen3-8B`（全局最高精度 SOTA，`Q5_optimal_full37`）**：Pooled-37 **`88.27 / 88.91 / 84.38`**、Pooled-27 HO **`89.08 / 89.76 / 85.86`**（`628,306` tok）；关键在于 `inclusive_story` 解除过度保守 + `kw=0` + **`k=1` 逐对聚焦**（`B=10k` / `20k` `sr=0.10` 即超越无预算 Reranker）。
+   - **#2 [`Qwen/Qwen3-Reranker-0.6B`](ABLATION_RESULTS_QWEN3_RERANKER.md)（最佳本地单卡 GPU 性价比，`E3_nokw_t0p05_med3`）**：Pooled-37 **`86.94 / 87.69 / 81.87`**、Pooled-27 HO **`88.08 / 88.87 / 83.13`**（`832,907` tok，T4 冷缓存仅 `140.8s`）；关键在于 `kw=0` + **`med=3`** + 概率阈值下调（`0.50 -> 0.05`）。
+   - **#3 [`jaredpalmer/kev-9b`](RESULTS_KEV_9B.md)（最低 Token System-1，`K1_laya_opt_wo_split`）**：沿用 Laya 最优配方（T4 4-bit），Pooled-37 **`83.07 / 84.04 / 68.87`**、Pooled-27 HO **`84.98 / 85.99 / 71.24`**，全量仅 **`56,919`** Token / `292` 次调用（已超过默认 `Qwen3-8B` `82.91 / 84.02` 的 AMI/NMI）。
+   - **#4 [`Cloudflare/clef-flash`](RESULTS_CLEF_FLASH_9B.md)（System-1 滞回受益型，`C3_laya_opt_hysteresis`）**：沿用 Laya 配方（T4 4-bit），Pooled-37 **`82.12 / 83.17 / 65.56`**、Pooled-27 HO **`84.33 / 85.42 / 68.95`**（`246,924` tok；纯合并 `C1` 为 `82.08 / 83.09 / 65.47`，`142,666` tok）。
+   - **#5 [`convaiinnovations/laya-multilingual`](CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md)（超轻量 322M 端侧，`L4_opt_wo_split`）**：Pooled-37 **`81.36 / 82.44 / 62.94`**、Pooled-27 HO **`83.38 / 84.50 / 64.80`**（仅 **`79,831`** 编码器 Token）；关键在于 `score / clean` + `med=1, kw=0` + 高阈值/高余弦门控（`thr=0.70, tau_lo=0.70, k=2, enable_split=False`）。
 2. **推荐 `Qwen/Qwen3-8B` 工程配置**：
 
 ```text

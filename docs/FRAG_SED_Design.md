@@ -60,7 +60,7 @@ flowchart TD
     S1["Step 1: 嫌疑大碎片拆分验证\n筛选 |C| >= m_split (8) -> 球面 2-means (R, P)\n过滤 sep >= delta (0.12) -> 按 sep * ln(1+|P|) 降序排队\n调用统一算子 Q(R, {P}); 未选中则拆分并写入 cannot_link(R, P)"]
     DSU["Step 2 准备: 初始化 CleanConstraintDSU\n注入 Step 1 硬 cannot_link, 计算精确向量和 v_r 与原型矩阵\n继承剩余总预算 R_merge = max(0, R_total) (或 None)"]
     S2{"R_merge > 0 (或 None) 且存在 s_ac >= tau_lo 的合法候选?"}
-    SEL["选取最高效用锚点组合 (a*, B_k(a*))\n筛选 s_ac >= tau_lo (0.50) 且未互斥/未查询/非 failed 的活跃邻居, 取前 k 个\n调用统一算子 Q(a*, B_k(a*)) (JSON LLM 或 Qwen3-Reranker 概率裁决)\n未选中 -> cannot_link; 选中 -> DSU 合并并在线刷新摘要与原型"]
+    SEL["选取最高效用锚点组合 (a*, B_k(a*))\n筛选 s_ac >= tau_lo (0.50) 且未互斥/未查询/非 failed 的活跃邻居, 取前 k 个\n调用统一算子 Q(a*, B_k(a*)) (JSON LLM / Reranker / System-1 概率裁决)\n未选中 -> cannot_link; 选中 -> DSU 合并并在线刷新摘要与原型"]
     S3["Step 3: 连续重编号输出聚簇标签 y_hat_t 与展示掩码 all_shown"]
 
     IN --> S0
@@ -169,6 +169,8 @@ Output: Contiguous partition labels y_hat_t, prompt exposure mask all_shown
 | 摘要构成 | `max_keywords` | 每个碎片展示的关键词上限（`0` 为纯代表帖） | `5`（IDF） | `{0, 3, 5 (IDF / Raw-TF)}` | **`0`**（干净无关键词头） | **`0`**（纯代表帖显著提点且省 Token） | **`0`**（纯代表帖跨模型普适有效） |
 | 判别配置 | `prompt_style` / `match_threshold` | JSON 判别准则或概率阈值 | `strict` / `0.50` | 4 套 JSON 准则 / `{0.01..0.95}` | **`inclusive_story`** | **`0.05`**（双数据集全量最优拐点） | **`0.70`**（`score`, 滞回 `st=0.35`） |
 
+> 注：`jaredpalmer/kev-9b`（`K1_laya_opt_wo_split`）与 `Cloudflare/clef-flash`（`C3_laya_opt_hysteresis` / `C1_laya_opt_wo_split`）直接沿用上表 `laya-multilingual` 最优超参列，未作二次消融。
+
 ---
 
 ## 6. 仓库实现与已完成实验总览（AMI / NMI / ARI）
@@ -218,7 +220,7 @@ Output: Contiguous partition labels y_hat_t, prompt exposure mask all_shown
 
 | 对照维度 | 关键实验对照（`Qwen/Qwen3-Reranker-0.6B`） | Pooled-27 HO (AMI/NMI/ARI) | Pooled-37 Full (AMI/NMI/ARI) | Tokens | 核心结论 |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| 预算效率 | `C1_B5000`（`sr=0.20`，仅 18.6% `A1` tok） | 86.04 / 87.00 / 76.11 | 83.76 / 84.71 / 72.54 | 189,124 | 仅用不到 1/5 Token 即超越无预算 `Qwen3-8B` |
+| 预算效率 | `C1_B5000`（`sr=0.20`，仅 18.6% `A1` tok） | 86.04 / 87.00 / 76.11 | 83.76 / 84.71 / 72.54 | 189,124 | 仅用不到 1/5 Token 即超越默认无预算 `Qwen3-8B` |
 | 预算效率 | `C1_B20000`（`sr=0.20`，省 44.9% tok） | 86.49 / 87.47 / 78.16 | 84.23 / 85.20 / 74.26 | 561,714 | 默认配置下反超无预算 `A1`，且 `sr=0.20` 取得峰值 |
 | 效用调度 | `C1_B10000` (Utility) vs `C3_B10k_random` | 86.21/87.17/76.79 vs 84.37/85.43/68.88 | 84.09/85.03/73.42 vs 81.87/82.92/65.35 | 332k vs 336k | 效用优先调度在受限预算下高出随机顺序 `+7.91 ARI` |
 | 事件指令 | `A1_full_default` vs `A13_minimal_instruct` | 86.18/87.22/77.36 vs 84.07/85.31/70.00 | 83.96/84.98/73.54 vs 82.08/83.27/67.65 | 1,019k vs 927k | 去除事件粒度判别规则导致 ARI 暴跌 `-7.36` |

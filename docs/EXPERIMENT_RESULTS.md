@@ -1,6 +1,6 @@
 # FRAG-SED 主实验与分区块结果报告（AMI / NMI / ARI）
 
-> **说明**：本文档汇总当前已完成的五类裁决后端全量主实验与横向选型结果，并提供校准前全量最优对照（`Qwen/Qwen3-Reranker-0.6B` `E3_nokw_t0p05_med3`）与对话大模型默认基准（`Qwen/Qwen3-8B`）的逐区块明细；所有聚类质量指标统一仅保留 **AMI / NMI / ARI**（百分制 %，按块宏平均）。五模型各自完整报告见：[CALIBRATION_RESULTS_QWEN3_8B.md](CALIBRATION_RESULTS_QWEN3_8B.md)（`Qwen/Qwen3-8B`，21 Dev-10 + 7 Full-37）、[ABLATION_RESULTS_QWEN3_RERANKER.md](ABLATION_RESULTS_QWEN3_RERANKER.md)（`Qwen3-Reranker-0.6B`，96 组消融）、[RESULTS_KEV_9B.md](RESULTS_KEV_9B.md)（`jaredpalmer/kev-9b`，沿用 Laya 配方 Full-37 + 跨天链接）、[RESULTS_CLEF_FLASH_9B.md](RESULTS_CLEF_FLASH_9B.md)（`Cloudflare/clef-flash` 9B，沿用 Laya 配方 Full-37 + 跨天链接）与 [CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md](CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md)（`laya-multilingual`，114 Dev-10 + 56 Full-37）。
+> **说明**：本文档汇总当前已完成的五类裁决后端全量主实验与横向选型结果，并提供本地单卡最优对照（`Qwen/Qwen3-Reranker-0.6B` `E3_nokw_t0p05_med3`）与对话大模型默认基准（`Qwen/Qwen3-8B`）的逐区块明细；所有聚类质量指标统一仅保留 **AMI / NMI / ARI**（百分制 %，按块宏平均）。五模型各自完整报告见：[CALIBRATION_RESULTS_QWEN3_8B.md](CALIBRATION_RESULTS_QWEN3_8B.md)（`Qwen/Qwen3-8B`，21 Dev-10 + 7 Full-37）、[ABLATION_RESULTS_QWEN3_RERANKER.md](ABLATION_RESULTS_QWEN3_RERANKER.md)（`Qwen3-Reranker-0.6B`，96 组消融）、[RESULTS_KEV_9B.md](RESULTS_KEV_9B.md)（`jaredpalmer/kev-9b`，沿用 Laya 配方 Full-37 + 跨天链接）、[RESULTS_CLEF_FLASH_9B.md](RESULTS_CLEF_FLASH_9B.md)（`Cloudflare/clef-flash` 9B，沿用 Laya 配方 Full-37 + 跨天链接）与 [CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md](CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md)（`laya-multilingual`，114 Dev-10 + 56 Full-37）。
 
 ---
 
@@ -40,14 +40,14 @@
 | `Qwen/Qwen3-Reranker-0.6B` 默认 (`A1: med=2, kw=5, thr=0.50`) | `Event2018` 全量 / 留出 | 16 / 11 | 79.33 / 82.17 | 80.18 / 83.01 | 69.86 / 76.00 | 806 (322/484) | 663,948 | 100.2 |
 | `Qwen/Qwen3-Reranker-0.6B` 默认 (`A1: med=2, kw=5, thr=0.50`) | `Event2012` 全量 / 留出 | 21 / 16 | 87.49 / 88.95 | 88.64 / 90.12 | 76.35 / 78.29 | 867 (558/309) | 354,881 | 65.1 |
 | `Qwen/Qwen3-Reranker-0.6B` 默认 (`A1`) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 86.18 / 83.96 | 87.22 / 84.98 | 77.36 / 73.54 | 1,673 (880/793) | 1,018,829 | 165.4 |
-| `Qwen/Qwen3-8B` 默认 (JSON API, `med=2, kw=5`) | `Event2018` 全量 / 留出 | 16 / 11 | 78.38 / 80.23 | 79.29 / 81.18 | 66.67 / 68.15 | 796 (322/474) | 420,966 | 1,291.1 |
-| `Qwen/Qwen3-8B` 默认 (JSON API, `med=2, kw=5`) | `Event2012` 全量 / 留出 | 21 / 16 | 86.36 / 87.73 | 87.63 / 89.05 | 72.49 / 74.02 | 918 (559/359) | 310,929 | 1,253.4 |
-| `Qwen/Qwen3-8B` 默认 (JSON API) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 84.68 / 82.91 | 85.84 / 84.02 | 71.63 / 69.97 | 1,714 (881/833) | 731,895 | 2,544.5 |
 | `kev-9b` (`K1_laya_opt_wo_split`, T4 4-bit, `score, med=1, kw=0, thr=0.70, w/o Split`) | `Event2018` 全量 / 留出 | 16 / 11 | 77.92 / 80.28 | 78.73 / 81.10 | 65.10 / 69.11 | 175 (0/175) | **39,841** | 335.8 |
 | `kev-9b` (`K1_laya_opt_wo_split`, T4 4-bit, `score, med=1, kw=0, thr=0.70, w/o Split`) | `Event2012` 全量 / 留出 | 21 / 16 | 87.00 / 88.22 | 88.08 / 89.34 | 71.74 / 72.70 | 117 (0/117) | **17,078** | 163.2 |
 | **`kev-9b` (`K1_laya_opt_wo_split`, 最低消耗)** | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 84.98 / 83.07 | 85.99 / 84.04 | 71.24 / 68.87 | **292 (0/292)** | **56,919** | 499.0 |
 | `kev-9b` 滞回完整 (`K3_laya_opt_hysteresis: st=0.35, ms=32, d=0.18`) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 84.95 / 83.06 | 85.99 / 84.06 | 71.18 / 68.83 | 740 (447/293) | 106,422 | — |
 | `kev-9b` 统一拆分 (`K2_laya_opt_unified: ms=32, d=0.18`) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 84.71 / 82.94 | 85.79 / 83.98 | 70.82 / 68.99 | 737 (447/290) | 105,563 | — |
+| `Qwen/Qwen3-8B` 默认 (JSON API, `med=2, kw=5`) | `Event2018` 全量 / 留出 | 16 / 11 | 78.38 / 80.23 | 79.29 / 81.18 | 66.67 / 68.15 | 796 (322/474) | 420,966 | 1,291.1 |
+| `Qwen/Qwen3-8B` 默认 (JSON API, `med=2, kw=5`) | `Event2012` 全量 / 留出 | 21 / 16 | 86.36 / 87.73 | 87.63 / 89.05 | 72.49 / 74.02 | 918 (559/359) | 310,929 | 1,253.4 |
+| `Qwen/Qwen3-8B` 默认 (JSON API) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 84.68 / 82.91 | 85.84 / 84.02 | 71.63 / 69.97 | 1,714 (881/833) | 731,895 | 2,544.5 |
 | `clef-flash` (`C3_laya_opt_hysteresis`, T4 4-bit, `st=0.35, ms=32, d=0.18`) | `Event2018` 全量 / 留出 | 16 / 11 | 75.89 / 78.89 | 76.85 / 79.85 | 57.57 / 63.62 | 385 (170/215) | 144,273 | 83.8 |
 | `clef-flash` (`C3_laya_opt_hysteresis`, T4 4-bit, `st=0.35, ms=32, d=0.18`) | `Event2012` 全量 / 留出 | 21 / 16 | 86.86 / 88.08 | 87.99 / 89.24 | 71.65 / 72.61 | 394 (277/117) | 102,651 | 62.8 |
 | `clef-flash` 滞回完整 (`C3_laya_opt_hysteresis`, 组内 #1) | Pooled-27 留出 / Pooled-37 全量 | 27 / 37 | 84.33 / 82.12 | 85.42 / 83.17 | 68.95 / 65.56 | 779 (447/332) | 246,924 | 146.5 |
@@ -82,7 +82,9 @@
 
 ---
 
-## 2. 最优配置分区块明细（`Qwen/Qwen3-Reranker-0.6B`, `E3_nokw_t0p05_med3`）
+## 2. 本地单卡最优配置分区块明细（`Qwen/Qwen3-Reranker-0.6B`, `E3_nokw_t0p05_med3`）
+
+> 其余 4 个裁决后端的逐区块（37 blocks）完整明细分别位于：[CALIBRATION_RESULTS_QWEN3_8B.md](CALIBRATION_RESULTS_QWEN3_8B.md)（`Q5_optimal_full37`）、[RESULTS_KEV_9B.md](RESULTS_KEV_9B.md)（`K1_laya_opt_wo_split`）、[RESULTS_CLEF_FLASH_9B.md](RESULTS_CLEF_FLASH_9B.md)（`C3_laya_opt_hysteresis`）与 [CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md](CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md)（`L4_opt_wo_split`）。
 
 配置：`max_medoids=3, max_keywords=0, match_threshold=0.05, m_split=8, delta=0.12, tau_lo=0.50, k=4`（Colab T4 冷缓存实测，0 解析错误，`completion_tokens=0`）。
 

@@ -186,12 +186,12 @@
 
 ## 7. 五类裁决后端全量横向对比与 `Clef-Flash` 后续优化建议
 
-1. **已完成五类裁决后端全局排名与定位**（Pooled-37 AMI / NMI / ARI）：
-   - **#1 `Qwen/Qwen3-8B`（全局精度 SOTA，`Q5_optimal_full37`）**：**`88.27 / 88.91 / 84.38`**（Pooled-27 HO **`89.08 / 89.76 / 85.86`**，`628,306` Token），受限 `B=20k`（`414,593` tok）仍可保持 `88.11 / 88.74 / 84.07`。
-   - **#2 `Qwen/Qwen3-Reranker-0.6B`（最佳本地单卡性价比，`E3_nokw_t0p05_med3`）**：**`86.94 / 87.69 / 81.87`**（Pooled-27 HO `88.08 / 88.87 / 83.13`，`832,907` Token，T4 冷缓存仅 `140.8s`）。
-   - **#3 `jaredpalmer/kev-9b`（最低 Token 高效 System-1，`K1_laya_opt_wo_split`）**：**`83.07 / 84.04 / 68.87`**（Pooled-27 HO `84.98 / 85.99 / 71.24`，仅 **`56,919`** Token / **`292`** 次调用，反超默认 `Qwen3-8B` `82.91 / 84.02 / 69.97` 的 AMI/NMI）。
+1. **已完成五类裁决后端全局排名与定位**（Pooled-37 AMI / NMI / ARI；完整跨模型汇总见 [EXPERIMENT_RESULTS.md](EXPERIMENT_RESULTS.md)）：
+   - **#1 [`Qwen/Qwen3-8B`](CALIBRATION_RESULTS_QWEN3_8B.md)（全局精度 SOTA，`Q5_optimal_full37`）**：**`88.27 / 88.91 / 84.38`**（Pooled-27 HO **`89.08 / 89.76 / 85.86`**，`628,306` Token），受限 `B=20k`（`414,593` tok）仍可保持 `88.11 / 88.74 / 84.07`。
+   - **#2 [`Qwen/Qwen3-Reranker-0.6B`](ABLATION_RESULTS_QWEN3_RERANKER.md)（最佳本地单卡性价比，`E3_nokw_t0p05_med3`）**：**`86.94 / 87.69 / 81.87`**（Pooled-27 HO `88.08 / 88.87 / 83.13`，`832,907` Token，T4 冷缓存仅 `140.8s`）。
+   - **#3 [`jaredpalmer/kev-9b`](RESULTS_KEV_9B.md)（最低 Token 高效 System-1，`K1_laya_opt_wo_split`）**：**`83.07 / 84.04 / 68.87`**（Pooled-27 HO `84.98 / 85.99 / 71.24`，仅 **`56,919`** Token / **`292`** 次调用，反超默认 `Qwen3-8B` `82.91 / 84.02 / 69.97` 的 AMI/NMI）。
    - **#4 `Cloudflare/clef-flash`（System-1 滞回受益型，`C3_laya_opt_hysteresis` / `C1_laya_opt_wo_split`）**：**`82.12 / 83.17 / 65.56`**（HO `84.33 / 85.42 / 68.95`，`246,924` Token；纯合并 `C1` 为 `82.08 / 83.09 / 65.47`，`142,666` Token），英文表现与 Kev-9B 持平（`86.86` vs `87.00`）并显著优于 Laya。
-   - **#5 `convaiinnovations/laya-multilingual`（超轻量 322M 端侧，`L4_opt_wo_split`）**：**`81.36 / 82.44 / 62.94`**（HO `83.38 / 84.50 / 64.80`，`79,831` Token）。
+   - **#5 [`convaiinnovations/laya-multilingual`](CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md)（超轻量 322M 端侧，`L4_opt_wo_split`）**：**`81.36 / 82.44 / 62.94`**（HO `83.38 / 84.50 / 64.80`，`79,831` Token）。
 2. **针对 `Cloudflare/clef-flash` 的后续调优方向**：
    - 本次受限免费 T4 显存（4-bit NF4）与严格 Laya 门控（`match_threshold = 0.70, tau_lo = 0.70, max_medoids = 1`），尤其在法语 `Event2018`（`p75 = 0.56 < 0.70`）严重拦截了合理合并；
    - 若面向 `Clef-Flash` 单独释放潜力，建议：① 在 L4/A100 显存下以官方 **BF16 原生精度**重测；② 将 `match_threshold` 下探扫描 **`0.45 ~ 0.60`**（或按英/法分位独立校准），并放宽 `tau_lo = 0.50` / `max_medoids = 2`；③ 若需进一步压低 Token，可在 `clef_client` 中精简 Schema 字段描述或采用 `C1`（`enable_split=False`）方案以节省 `42.2%` 输入消耗。

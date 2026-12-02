@@ -184,13 +184,14 @@
 
 ---
 
-## 7. 四模型系统定位对比与 `Kev-9B` 后续优化建议
+## 7. 五类裁决后端系统定位对比与 `Kev-9B` 后续优化建议
 
-1. **已完成四类裁决后端对比定位**：
-   - **`Qwen/Qwen3-8B`（全局最高精度 SOTA，`Q5_optimal_full37`）**：Pooled-37 **`88.27 / 88.91 / 84.38`**（`628,306` Token），适合充裕算力追求上限；
-   - **`Qwen/Qwen3-Reranker-0.6B`（最佳本地单卡性价比，`E3_nokw_t0p05_med3`）**：Pooled-37 **`86.94 / 87.69 / 81.87`**（`832,907` Token，T4 冷缓存仅 `140.8s`），精度高且显存/耗时均极友好；
-   - **`jaredpalmer/kev-9b`（全项目最低 Token 高效 System-1，`K1_laya_opt_wo_split`）**：Pooled-37 **`83.07 / 84.04 / 68.87`**（仅 **`56,919`** Token / **`292`** 次调用），在沿用 Laya 超参下即全面碾压同配置 Laya 并以 `7.8%` Token 反超默认 `Qwen3-8B` 的 AMI/NMI；
-   - **`convaiinnovations/laya-multilingual`（超轻量 322M 端侧，`L4_opt_wo_split`）**：Pooled-37 **`81.36 / 82.44 / 62.94`**（`79,831` Token），模型体积极小。
+1. **已完成五类裁决后端全局排名与定位**（跨模型总表见 [EXPERIMENT_RESULTS.md](EXPERIMENT_RESULTS.md)）：
+   - **#1 [`Qwen/Qwen3-8B`](CALIBRATION_RESULTS_QWEN3_8B.md)（全局最高精度 SOTA，`Q5_optimal_full37`）**：Pooled-37 **`88.27 / 88.91 / 84.38`**（`628,306` Token），适合充裕算力追求上限；
+   - **#2 [`Qwen/Qwen3-Reranker-0.6B`](ABLATION_RESULTS_QWEN3_RERANKER.md)（最佳本地单卡性价比，`E3_nokw_t0p05_med3`）**：Pooled-37 **`86.94 / 87.69 / 81.87`**（`832,907` Token，T4 冷缓存仅 `140.8s`），精度高且显存/耗时均极友好；
+   - **#3 `jaredpalmer/kev-9b`（全项目最低 Token 高效 System-1，`K1_laya_opt_wo_split`）**：Pooled-37 **`83.07 / 84.04 / 68.87`**（仅 **`56,919`** Token / **`292`** 次调用），在沿用 Laya 超参下即全面碾压同配置 Laya 并以 `7.8%` Token 反超默认 `Qwen3-8B` 的 AMI/NMI；
+   - **#4 [`Cloudflare/clef-flash`](RESULTS_CLEF_FLASH_9B.md)（System-1 滞回受益型，`C3_laya_opt_hysteresis` / `C1_laya_opt_wo_split`）**：Pooled-37 **`82.12 / 83.17 / 65.56`**（`246,924` Token；纯合并 `C1` 为 `82.08 / 83.09 / 65.47`，`142,666` Token），英文表现与 Kev-9B 持平，法语受保守分位下移限制；
+   - **#5 [`convaiinnovations/laya-multilingual`](CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md)（超轻量 322M 端侧，`L4_opt_wo_split`）**：Pooled-37 **`81.36 / 82.44 / 62.94`**（`79,831` Token），模型体积极小。
 2. **后续针对 `Kev-9B` 的专属潜力方向**：
    - 本次仅测试了为 322M Laya 定制的极保守配方（`tau_lo=0.70, med=1, thr=0.70`）及 T4 4-bit NF4 精度；
    - 若后续进一步测试：① 在 L4 / A100 上以官方 **BF16 零量化精度**复测；② 面向 Kev-9B 单独放宽 `tau_lo=0.50` / `med=2` 并扫描 `match_threshold`（特别是法语低阈值区间），预期可解锁更多高混杂区块（如 `Event2012 M_01/M_07/M_15` 与 `Event2018`）的合并收益。
