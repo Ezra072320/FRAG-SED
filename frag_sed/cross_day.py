@@ -128,7 +128,11 @@ def evaluate_cross_day_stream(
     block_cannot_links: Optional[Dict[int, Sequence[Tuple[int, int]]]] = None,
     same_block_guard_sim: float = 0.40,
 ) -> Dict[str, Any]:
-    """Evaluate a cross-day linking policy chronologically over `(block_id, ds, emb, labels)`."""
+    """Evaluate a cross-day linking policy chronologically over `(block_id, ds, emb, labels)`.
+
+    Note: `mode="oracle_band"` inspects ground-truth majority labels and is a
+    non-deployable upper bound (`is_deployable=False, upper_bound_oracle=True`).
+    """
     mem = GlobalEventMemory(window_blocks=window_blocks)
     oracle_hist_maj: Dict[int, int] = {}
     eff_enforce_unique = (
@@ -303,6 +307,8 @@ def evaluate_cross_day_stream(
     if not eval_true:
         return {
             "mode": mode,
+            "is_deployable": mode != "oracle_band",
+            "upper_bound_oracle": mode == "oracle_band",
             "tau_proto": tau_proto,
             "g_ami": 0.0,
             "g_mac_b3": 0.0,
@@ -319,6 +325,8 @@ def evaluate_cross_day_stream(
     aud = full_partition_audit(y_t, y_p)
     return {
         "mode": mode,
+        "is_deployable": mode != "oracle_band",
+        "upper_bound_oracle": mode == "oracle_band",
         "tau_proto": tau_proto,
         "g_ami": round(aud["ami"] * 100.0, 2),
         "g_mac_b3": round(aud["bcubed_full"]["macro_b3_f1"] * 100.0, 2),

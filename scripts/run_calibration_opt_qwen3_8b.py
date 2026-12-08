@@ -21,7 +21,7 @@ import json
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -55,10 +55,12 @@ pool_dev_blocks = _CAL.pool_dev_blocks
 select_best_on_dev = _CAL.select_best_on_dev
 
 from frag_sed.algorithm import run_frag_sed
+from frag_sed.anonymizer import AnonymizationAuditStore
+from frag_sed.baselines import DEV_OBJECTIVES
 from frag_sed.credentials import load_provider_key
 from frag_sed.cross_day import evaluate_cross_day_stream
 from frag_sed.ledger import TokenLedger
-from frag_sed.llm_client import BudgetedLLMClient, make_llm_prompt_builder
+from frag_sed.llm_client import LLM_PROMPT_LANGS, BudgetedLLMClient, make_llm_prompt_builder
 from frag_sed.metrics import full_partition_audit
 
 DEV_BLOCKS: Dict[str, List[int]] = {
@@ -98,6 +100,41 @@ class Qwen8BSpec:
     merge_order: str = "utility"
     split_order: str = "suspicion"
     order_seed: int = 42
+    anon_mode: Optional[str] = None
+    prompt_lang: str = "en"
+    cache_salt: Optional[str] = None
+    rollover_unused_split: bool = True
+    candidate_order: str = "sim_desc"
+    paraphrase_id: Optional[str] = None
+    temperature: Optional[float] = None
+    top_p: Optional[float] = None
+
+
+class _SaltedClientProxy:
+    """Delegate calls to an underlying LLM client while injecting salt and sampling overrides."""
+
+    def __init__(
+        self,
+        inner: Any,
+        cache_salt: Optional[str] = None,
+        temperature: Optional[float] = None,
+        top_p: Optional[float] = None,
+    ) -> None:
+        self._inner = inner
+        self._cache_salt = str(cache_salt) if cache_salt is not None else None
+        self._temperature = float(temperature) if temperature is not None else None
+        self._top_p = float(top_p) if top_p is not None else None
+        self.model = getattr(inner, "model", "unknown")
+        self.ledger = getattr(inner, "ledger", None)
+
+    def call_json(self, *args: Any, **kwargs: Any) -> Any:
+        if self._cache_salt is not None:
+            kwargs.setdefault("cache_salt", self._cache_salt)
+        if self._temperature is not None:
+            kwargs.setdefault("temperature_override", self._temperature)
+        if self._top_p is not None:
+            kwargs.setdefault("top_p_override", self._top_p)
+        return self._inner.call_json(*args, **kwargs)
 
 
 def build_stage1_qwen8b_specs(mode: str = "compact") -> List[Qwen8BSpec]:
@@ -490,16 +527,36 @@ def run_single_qwen8b_experiment(
                 )
             return cached
 
+    audit_store = AnonymizationAuditStore() if spec.anon_mode is not None else None
     prompt_builder = None
-    if not (spec.prompt_style == "strict" and int(spec.max_keywords) > 0):
+    if (
+        spec.anon_mode is not None
+        or spec.prompt_lang != "en"
+        or spec.paraphrase_id is not None
+        or not (spec.prompt_style == "strict" and int(spec.max_keywords) > 0)
+    ):
         prompt_builder = make_llm_prompt_builder(
             prompt_style=spec.prompt_style,
             max_medoids=spec.max_medoids,
             max_keywords=spec.max_keywords,
             clean_empty_keywords=True,
+            anon_mode=spec.anon_mode,
+            audit_store=audit_store,
+            prompt_lang=spec.prompt_lang,
+            paraphrase_id=spec.paraphrase_id,
         )
 
-    ledger = getattr(client, "ledger", None)
+    eff_client = (
+        _SaltedClientProxy(
+            client,
+            cache_salt=spec.cache_salt,
+            temperature=spec.temperature,
+            top_p=spec.top_p,
+        )
+        if (spec.cache_salt is not None or spec.temperature is not None or spec.top_p is not None)
+        else client
+    )
+    ledger = getattr(eff_client, "ledger", None)
     sum0 = ledger.summary() if ledger is not None else {"total_calls": 0, "cached_calls": 0}
     t_run = time.perf_counter()
 
@@ -512,7 +569,7 @@ def run_single_qwen8b_experiment(
             ds=sd,
             embeddings=emb,
             labels_init=lbl0,
-            client=client,
+            client=eff_client,
             total_budget=spec.total_budget,
             split_ratio=spec.split_ratio,
             k=spec.k,
@@ -529,6 +586,8 @@ def run_single_qwen8b_experiment(
             max_medoids=spec.max_medoids,
             max_keywords=spec.max_keywords,
             use_idf_keywords=spec.use_idf_keywords,
+            rollover_unused_split=spec.rollover_unused_split,
+            candidate_order=spec.candidate_order,
             prompt_builder=prompt_builder,
         )
         au = full_partition_audit(sd.labels, lbl, y_before=lbl0, queried_mask=shown_mask)
@@ -599,6 +658,8 @@ def run_single_qwen8b_experiment(
         "elapsed_wall_sec": round(time.perf_counter() - t_run, 2),
         "per_block": per_block,
     }
+    if audit_store is not None:
+        summary["anonymization_audit"] = audit_store.summarize_for_dataset(dataset_name)
 
     out_json.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     if save_labels_npz and pred_labels_map:
@@ -952,6 +1013,8 @@ def run_qwen8b_calibration_pipeline(
     *,
     mode: str = "compact",
     max_workers: int = 6,
+    dev_objective: str = "ami_nmi_ari",
+    prompt_lang: str = "en",
     force_rerun: bool = False,
 ) -> Tuple[Path, Path, Dict[str, Any]]:
     """Run Stages 1 -> 2 -> 2b (Dev-10 Guard) -> 3 (Full-37 & Cross-Day) end-to-end."""
@@ -969,17 +1032,18 @@ def run_qwen8b_calibration_pipeline(
     ) -> None:
         npz_set = set(save_npz_ids)
         for idx, sp in enumerate(spec_list, start=1):
-            print(f"\n--- ({idx}/{len(spec_list)}) {sp.exp_id}: {sp.label} ---", flush=True)
+            eff_sp = replace(sp, prompt_lang=prompt_lang) if sp.prompt_lang != prompt_lang else sp
+            print(f"\n--- ({idx}/{len(spec_list)}) {eff_sp.exp_id}: {eff_sp.label} ---", flush=True)
             for dname in datasets:
                 run_single_qwen8b_experiment(
-                    sp,
+                    eff_sp,
                     dname,
                     preloaded_ctx[dname],
                     blocks_by_ds[dname],
                     clients[dname],
                     target_runs_dir,
                     max_workers=max_workers,
-                    save_labels_npz=(sp.exp_id in npz_set),
+                    save_labels_npz=(eff_sp.exp_id in npz_set),
                     force_rerun=force_rerun,
                 )
 
@@ -990,7 +1054,9 @@ def run_qwen8b_calibration_pipeline(
 
     dev_done = load_all_completed_runs(dev_runs_dir)
     stage1_nz_ids = [s.exp_id for s in stage1_specs if s.total_budget != 0]
-    stage1_winner_id, stage1_winner_dev = select_best_on_dev(stage1_nz_ids, dev_done)
+    stage1_winner_id, stage1_winner_dev = select_best_on_dev(
+        stage1_nz_ids, dev_done, dev_objective=dev_objective
+    )
     winner_ref = dev_done[stage1_winner_id].get("Event2012") or dev_done[stage1_winner_id].get("Event2018")
     assert winner_ref is not None
     anchor_spec_dict = winner_ref["spec"]
@@ -1015,7 +1081,7 @@ def run_qwen8b_calibration_pipeline(
     }
     for fname, pairs in factor_map.items():
         cands = [stage1_winner_id if e == "__ANCHOR__" else e for _, e in pairs]
-        best_eid, best_dm = select_best_on_dev(cands, dev_done)
+        best_eid, best_dm = select_best_on_dev(cands, dev_done, dev_objective=dev_objective)
         best_val = next(val for val, e in pairs if (stage1_winner_id if e == "__ANCHOR__" else e) == best_eid)
         opt_combined[fname] = best_val
         print(
@@ -1042,7 +1108,9 @@ def run_qwen8b_calibration_pipeline(
         dev_done = load_all_completed_runs(dev_runs_dir)
 
     all_dev_nz_ids = [eid for eid in sorted(dev_done.keys()) if eid != "Q0_step0_2dse"]
-    final_dev_winner_id, final_dev_metrics = select_best_on_dev(all_dev_nz_ids, dev_done)
+    final_dev_winner_id, final_dev_metrics = select_best_on_dev(
+        all_dev_nz_ids, dev_done, dev_objective=dev_objective
+    )
     final_ref = dev_done[final_dev_winner_id].get("Event2012") or dev_done[final_dev_winner_id].get("Event2018")
     assert final_ref is not None
     final_spec = final_ref["spec"]
@@ -1148,6 +1216,8 @@ def main() -> None:
     parser.add_argument("--model", type=str, default=None)
     parser.add_argument("--max-workers", type=int, default=6)
     parser.add_argument("--pace-sec", type=float, default=0.08)
+    parser.add_argument("--dev-objective", type=str, default="ami_nmi_ari", choices=DEV_OBJECTIVES)
+    parser.add_argument("--prompt-lang", type=str, default="en", choices=LLM_PROMPT_LANGS)
     parser.add_argument("--out-dir", type=str, default=str(ROOT / "results" / "calibration_qwen3_8b"))
     parser.add_argument("--force-rerun", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
@@ -1193,6 +1263,8 @@ def main() -> None:
         out_dir,
         mode=args.mode,
         max_workers=args.max_workers,
+        dev_objective=args.dev_objective,
+        prompt_lang=args.prompt_lang,
         force_rerun=args.force_rerun,
     )
     print(f"\nOptimal meta: {meta_out}\nMarkdown: {md_path}\nCSV: {csv_path}")

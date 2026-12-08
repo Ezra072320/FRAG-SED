@@ -280,6 +280,7 @@ class Qwen3RerankerClient:
         model_id: str = DEFAULT_RERANKER_MODEL,
         instruction: str = EVENT_INSTRUCT,
         match_threshold: float = 0.50,
+        split_threshold: Optional[float] = None,
         max_length: int = 2048,
         batch_size: int = 16,
     ) -> None:
@@ -290,6 +291,7 @@ class Qwen3RerankerClient:
         self.pair_cache = pair_cache
         self.instruction = instruction
         self.match_threshold = float(match_threshold)
+        self.split_threshold: Optional[float] = float(split_threshold) if split_threshold is not None else None
         self.max_length = int(max_length)
         self.batch_size = int(batch_size)
         self.truncated_calls = 0
@@ -371,6 +373,12 @@ class Qwen3RerankerClient:
                 self.pair_cache.put_many(to_store)
         latency = (time.perf_counter() - t0) if miss_indices else 0.0
 
+        eff_thr = (
+            self.split_threshold
+            if (query_type == "frag_split" and self.split_threshold is not None)
+            else self.match_threshold
+        )
+
         matched_ids: List[int] = []
         probs: Dict[str, float] = {}
         pt = 0
@@ -383,7 +391,7 @@ class Qwen3RerankerClient:
                 n_trunc += 1
             probs[str(cid)] = round(float(p), 5)
             self.prob_samples.append(float(p))
-            if p >= self.match_threshold:
+            if p >= eff_thr:
                 matched_ids.append(cid)
 
         any_trunc = n_trunc > 0
@@ -396,16 +404,18 @@ class Qwen3RerankerClient:
         status = "CACHED_REPLAY" if from_cache else "OK"
 
         if self.ledger is not None:
-            req_hash = canonical_request_hash(
-                {
-                    "engine": "qwen3_reranker_logit",
-                    "model_id": self.model_id,
-                    "instruction": eff_instruct,
-                    "match_threshold": self.match_threshold,
-                    "max_length": self.max_length,
-                    "pairs": pairs,
-                }
-            )
+            hash_payload: Dict[str, Any] = {
+                "engine": "qwen3_reranker_logit",
+                "model_id": self.model_id,
+                "instruction": eff_instruct,
+                "match_threshold": self.match_threshold,
+                "max_length": self.max_length,
+                "pairs": pairs,
+            }
+            if self.split_threshold is not None:
+                hash_payload["split_threshold"] = self.split_threshold
+                hash_payload["effective_threshold"] = eff_thr
+            req_hash = canonical_request_hash(hash_payload)
             self.ledger.log_call(
                 request_id=request_id,
                 block_id=block_id,

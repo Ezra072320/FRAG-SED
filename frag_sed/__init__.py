@@ -5,6 +5,16 @@ from frag_sed.algorithm import (
     deterministic_spherical_2means,
     run_frag_sed,
 )
+from frag_sed.base_partitioners import SUPPORTED_BASE_METHODS, build_base_partition
+from frag_sed.baselines import (
+    DEV_OBJECTIVES,
+    CosineThresholdClient,
+    OracleDecisionClient,
+    calibrate_prob_thresholds_on_dev,
+    make_cosine_prompt_builder,
+    make_oracle_prompt_builder,
+    score_dev_metrics,
+)
 from frag_sed.clef_client import (
     CLEF_PROMPT_STYLES,
     CLEF_QUANTIZATION_MODES,
@@ -45,11 +55,21 @@ from frag_sed.laya_client import (
     make_laya_questions,
 )
 from frag_sed.llm_client import (
+    LLM_ANON_MODES,
+    LLM_PROMPT_LANGS,
     LLM_PROMPT_STYLES,
     BudgetedLLMClient,
     build_frag_select_prompt,
     make_llm_prompt_builder,
 )
+from frag_sed.metrics import (
+    paired_bootstrap_ci,
+    paired_wilcoxon_test,
+    summarize_backend_cost,
+    weighted_block_average,
+)
+from frag_sed.pairwise_baseline import run_post_pair_active_baseline
+from frag_sed.partition_cache import canonical_partition_hash, verify_step0_manifest
 from frag_sed.reranker import (
     DEFAULT_RERANKER_MODEL,
     EVENT_INSTRUCT,
@@ -72,11 +92,13 @@ __all__ = [
     "ClefDecisionClient",
     "ClefScorer",
     "ClusterSummary",
+    "CosineThresholdClient",
     "DEFAULT_CLEF_MAX_LENGTH",
     "DEFAULT_CLEF_MODEL",
     "DEFAULT_KEV_MODEL",
     "DEFAULT_LAYA_MODEL",
     "DEFAULT_RERANKER_MODEL",
+    "DEV_OBJECTIVES",
     "EVENT_INSTRUCT",
     "KEV_PROMPT_STYLES",
     "KEV_QUANTIZATION_MODES",
@@ -87,18 +109,25 @@ __all__ = [
     "LAYA_PROMPT_STYLES",
     "LAYA_QUESTION_MODES",
     "LAYA_STATE_STYLES",
+    "LLM_ANON_MODES",
+    "LLM_PROMPT_LANGS",
     "LLM_PROMPT_STYLES",
     "LayaDecisionClient",
     "LayaScorer",
     "MINIMAL_INSTRUCT",
+    "OracleDecisionClient",
     "PairScoreCache",
     "Qwen3RerankerClient",
     "Qwen3RerankerScorer",
+    "SUPPORTED_BASE_METHODS",
+    "build_base_partition",
     "build_clef_state",
     "build_cluster_summaries",
     "build_frag_select_prompt",
     "build_kev_state",
     "build_laya_state",
+    "calibrate_prob_thresholds_on_dev",
+    "canonical_partition_hash",
     "clean_fragment_text",
     "clef_question_options",
     "deterministic_spherical_2means",
@@ -107,10 +136,19 @@ __all__ = [
     "extract_laya_prob",
     "kev_questions_to_record",
     "make_clef_questions",
+    "make_cosine_prompt_builder",
     "make_frag_anonymized_prompt_builder",
     "make_kev_questions",
     "make_laya_questions",
     "make_llm_prompt_builder",
+    "make_oracle_prompt_builder",
+    "paired_bootstrap_ci",
+    "paired_wilcoxon_test",
     "parse_frag_prompt",
     "run_frag_sed",
+    "run_post_pair_active_baseline",
+    "score_dev_metrics",
+    "summarize_backend_cost",
+    "verify_step0_manifest",
+    "weighted_block_average",
 ]

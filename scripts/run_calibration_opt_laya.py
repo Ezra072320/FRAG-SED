@@ -67,6 +67,7 @@ select_best_on_dev = _CAL.select_best_on_dev
 
 from frag_sed.algorithm import run_frag_sed
 from frag_sed.anonymizer import AnonymizationAuditStore
+from frag_sed.baselines import DEV_OBJECTIVES
 from frag_sed.cross_day import evaluate_cross_day_stream
 from frag_sed.laya_client import DEFAULT_LAYA_MODEL, LayaDecisionClient, LayaScorer
 from frag_sed.metrics import full_partition_audit
@@ -684,12 +685,13 @@ def run_single_laya_experiment(
 def select_top2_formulations(
     stage0_results: Dict[str, Dict[str, Dict[str, Any]]],
     formulations: Sequence[FormulationDef] = STAGE0_FORMULATIONS,
+    dev_objective: str = "ami_nmi_ari",
 ) -> Tuple[FormulationDef, FormulationDef, List[Dict[str, Any]]]:
     """Rank Stage-0 formulations strictly on Dev-10 and pick Top-1 + a diverse Top-2."""
     ranked_rows: List[Tuple[float, str, Dict[str, Any]]] = []
     for fdef in formulations:
         cand_ids = [f"{fdef.form_id}_t{_thr_tag(thr)}" for thr in thr_grid_for_mode(fdef.question_mode)]
-        best_eid, best_dev = select_best_on_dev(cand_ids, stage0_results)
+        best_eid, best_dev = select_best_on_dev(cand_ids, stage0_results, dev_objective=dev_objective)
         ds_map = stage0_results[best_eid]
         ref = ds_map.get("Event2012") or ds_map.get("Event2018")
         assert ref is not None
@@ -1038,6 +1040,7 @@ def run_laya_calibration_pipeline(
     *,
     model_id: str = DEFAULT_LAYA_MODEL,
     batch_size: int = 32,
+    dev_objective: str = "ami_nmi_ari",
     force_rerun: bool = False,
     sync_cb: Optional[Callable[[str], None]] = None,
 ) -> Tuple[Path, Path, Dict[str, Any]]:
@@ -1081,7 +1084,7 @@ def run_laya_calibration_pipeline(
     print(f"=== Stage 0: Dev-10 10-Formulation Screening ({len(stage0_specs)} specs x Dev-10 blocks) ===", flush=True)
     _exec(stage0_specs, DEV_BLOCKS, dev_runs_dir, quiet=True)
     stage0_done = load_all_completed_runs(dev_runs_dir)
-    top1_form, top2_form, stage0_leaderboard = select_top2_formulations(stage0_done)
+    top1_form, top2_form, stage0_leaderboard = select_top2_formulations(stage0_done, dev_objective=dev_objective)
     print("\n=== Stage-0 Dev-10 Formulation Leaderboard ===", flush=True)
     for idx, row in enumerate(stage0_leaderboard, start=1):
         fd = row["form_def"]
@@ -1100,7 +1103,7 @@ def run_laya_calibration_pipeline(
     _exec(stage1_specs, DATASET_BLOCKS, runs_dir)
 
     all_done = load_all_completed_runs(runs_dir)
-    winner_id, winner_dev = select_best_on_dev(non_zero_stage1_ids, all_done)
+    winner_id, winner_dev = select_best_on_dev(non_zero_stage1_ids, all_done, dev_objective=dev_objective)
     winner_ref = all_done[winner_id].get("Event2012") or all_done[winner_id].get("Event2018")
     assert winner_ref is not None
     anchor_spec_dict = winner_ref["spec"]
@@ -1134,7 +1137,7 @@ def run_laya_calibration_pipeline(
             continue
         pairs = factor_map[fname]
         cands = [winner_id if e == "__ANCHOR__" else e for _, e in pairs]
-        best_eid, best_dm = select_best_on_dev(cands, all_done)
+        best_eid, best_dm = select_best_on_dev(cands, all_done, dev_objective=dev_objective)
         best_val = next(val for val, e in pairs if (winner_id if e == "__ANCHOR__" else e) == best_eid)
         opt_unified[fname] = best_val
         print(
@@ -1145,7 +1148,7 @@ def run_laya_calibration_pipeline(
     opt_hysteresis = dict(opt_unified)
     sp_pairs = factor_map["split_policy"]
     sp_cands = [winner_id if e == "__ANCHOR__" else e for _, e in sp_pairs]
-    sp_best_eid, sp_best_dm = select_best_on_dev(sp_cands, all_done)
+    sp_best_eid, sp_best_dm = select_best_on_dev(sp_cands, all_done, dev_objective=dev_objective)
     sp_kind, sp_val = next(val for val, e in sp_pairs if (winner_id if e == "__ANCHOR__" else e) == sp_best_eid)
     if sp_kind == "hysteresis":
         opt_hysteresis["split_threshold"] = float(sp_val)
@@ -1188,13 +1191,16 @@ def run_laya_calibration_pipeline(
 
     all_done = load_all_completed_runs(runs_dir)
     if has_distinct_hysteresis:
-        best_opt_id, best_opt_dev = select_best_on_dev(["L5_optimal_unified", "L5_optimal_hysteresis"], all_done)
+        best_opt_id, best_opt_dev = select_best_on_dev(
+            ["L5_optimal_unified", "L5_optimal_hysteresis"], all_done, dev_objective=dev_objective
+        )
         best_opt_params = opt_hysteresis if best_opt_id == "L5_optimal_hysteresis" else opt_unified
     else:
         best_opt_id = "L5_optimal_unified"
         best_opt_dev = pool_dev_blocks(
             all_done[best_opt_id].get("Event2012"),
             all_done[best_opt_id].get("Event2018"),
+            dev_objective=dev_objective,
         )
         best_opt_params = opt_unified
     print(f">>> [Dev-10 Selected Best Optimal] {best_opt_id} | Dev10={best_opt_dev}", flush=True)
@@ -1240,6 +1246,7 @@ def main() -> None:
     parser.add_argument("--model", type=str, default=DEFAULT_LAYA_MODEL)
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--vegaml", action="store_true", help="Enable vegaml acceleration if supported.")
+    parser.add_argument("--dev-objective", type=str, default="ami_nmi_ari", choices=DEV_OBJECTIVES)
     parser.add_argument("--out-dir", type=str, default=str(ROOT / "results" / "calibration_laya_multilingual"))
     parser.add_argument("--force-rerun", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
@@ -1275,6 +1282,7 @@ def main() -> None:
         out_dir,
         model_id=args.model,
         batch_size=args.batch_size,
+        dev_objective=args.dev_objective,
         force_rerun=args.force_rerun,
     )
     print(f"\nOptimal meta: {meta_out}\nMarkdown: {md_path}\nCSV: {csv_path}")

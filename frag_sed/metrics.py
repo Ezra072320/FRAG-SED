@@ -13,7 +13,7 @@ Computes:
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from typing import Any, Dict, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 from sklearn.metrics import (
@@ -315,3 +315,210 @@ def full_partition_audit(
             }
 
     return report
+
+
+def paired_wilcoxon_test(
+    scores_a: Sequence[float],
+    scores_b: Sequence[float],
+    alternative: str = "two-sided",
+) -> Dict[str, Any]:
+    """Paired two-sample Wilcoxon signed-rank test with rank-biserial r and Cohen's dz effect sizes."""
+    a = np.asarray(scores_a, dtype=np.float64)
+    b = np.asarray(scores_b, dtype=np.float64)
+    if a.ndim != 1 or b.ndim != 1 or len(a) != len(b) or len(a) == 0:
+        raise ValueError("scores_a and scores_b must be non-empty 1D sequences of equal length.")
+
+    diffs = a - b
+    nz_mask = np.abs(diffs) > 1e-12
+    n_nonzero = int(np.sum(nz_mask))
+    n_ties = int(len(a) - n_nonzero)
+    n_pos = int(np.sum(diffs > 1e-12))
+    n_neg = int(np.sum(diffs < -1e-12))
+    mean_diff = float(np.mean(diffs))
+    median_diff = float(np.median(diffs))
+    std_diff = float(np.std(diffs, ddof=1)) if len(diffs) > 1 else 0.0
+    cohen_dz = round(float(mean_diff / std_diff), 4) if std_diff > 1e-12 else 0.0
+
+    if n_nonzero == 0:
+        return {
+            "statistic": 0.0,
+            "p_value": 1.0,
+            "mean_diff": 0.0,
+            "median_diff": 0.0,
+            "rank_biserial_r": 0.0,
+            "cohen_dz": 0.0,
+            "n_pairs": int(len(a)),
+            "n_nonzero": 0,
+            "n_ties": n_ties,
+            "n_pos": 0,
+            "n_neg": 0,
+        }
+
+    from scipy.stats import rankdata, wilcoxon
+
+    nz_diffs = diffs[nz_mask]
+    ranks = rankdata(np.abs(nz_diffs), method="average")
+    w_pos = float(np.sum(ranks[nz_diffs > 0]))
+    w_neg = float(np.sum(ranks[nz_diffs < 0]))
+    total_rank_sum = 0.5 * float(n_nonzero) * float(n_nonzero + 1)
+    rank_biserial_r = round((w_pos - w_neg) / max(1e-12, total_rank_sum), 4)
+
+    res = wilcoxon(diffs, alternative=alternative, zero_method="wilcox")
+    return {
+        "statistic": float(res.statistic),
+        "p_value": float(res.pvalue),
+        "mean_diff": round(mean_diff, 4),
+        "median_diff": round(median_diff, 4),
+        "rank_biserial_r": rank_biserial_r,
+        "cohen_dz": cohen_dz,
+        "n_pairs": int(len(a)),
+        "n_nonzero": n_nonzero,
+        "n_ties": n_ties,
+        "n_pos": n_pos,
+        "n_neg": n_neg,
+    }
+
+
+def holm_bonferroni_correction(p_values: Sequence[float]) -> List[float]:
+    """Return step-down Holm-Bonferroni family-wise adjusted p-values preserving input order."""
+    m = len(p_values)
+    if m == 0:
+        return []
+    indexed = sorted(enumerate(float(p) for p in p_values), key=lambda x: x[1])
+    adj = [0.0] * m
+    running_max = 0.0
+    for rank_idx, (orig_idx, pval) in enumerate(indexed):
+        cand = min(1.0, max(0.0, float(pval) * float(m - rank_idx)))
+        running_max = max(running_max, cand)
+        adj[orig_idx] = running_max
+    return adj
+
+
+def paired_bootstrap_ci(
+    scores_a: Sequence[float],
+    scores_b: Sequence[float],
+    n_boot: int = 10000,
+    ci: float = 0.95,
+    seed: int = 42,
+) -> Dict[str, Any]:
+    """Deterministic paired bootstrap confidence interval for mean block difference (A - B)."""
+    a = np.asarray(scores_a, dtype=np.float64)
+    b = np.asarray(scores_b, dtype=np.float64)
+    if a.ndim != 1 or b.ndim != 1 or len(a) != len(b) or len(a) == 0:
+        raise ValueError("scores_a and scores_b must be non-empty 1D sequences of equal length.")
+    if not (0.0 < float(ci) < 1.0):
+        raise ValueError(f"ci must be in (0, 1), got {ci!r}")
+
+    diffs = a - b
+    n = len(diffs)
+    rng = np.random.default_rng(int(seed))
+    idx = rng.integers(0, n, size=(max(1, int(n_boot)), n))
+    boot_means = diffs[idx].mean(axis=1)
+    alpha = 0.5 * (1.0 - float(ci))
+    lo = float(np.quantile(boot_means, alpha))
+    hi = float(np.quantile(boot_means, 1.0 - alpha))
+    return {
+        "mean_diff": round(float(np.mean(diffs)), 4),
+        "ci_low": round(lo, 4),
+        "ci_high": round(hi, 4),
+        "ci_level": float(ci),
+        "n_boot": int(n_boot),
+        "n_pairs": int(n),
+        "excludes_zero": bool(lo > 0.0 or hi < 0.0),
+    }
+
+
+def weighted_block_average(
+    per_block: Dict[str, Dict[str, Any]],
+    keys: Optional[Sequence[str]] = None,
+    metric_keys: Sequence[str] = ("ami", "nmi", "ari"),
+) -> Dict[str, Any]:
+    """Compute both block-macro and post-count-weighted micro averages across blocks."""
+    use_keys: List[str] = list(keys) if keys is not None else sorted(per_block.keys())
+    if not use_keys:
+        raise ValueError("No block keys provided for weighted_block_average.")
+
+    weights = np.array(
+        [
+            float(
+                per_block[k].get("n_posts")
+                or per_block[k].get("audit", {}).get("n_posts")
+                or 1
+            )
+            for k in use_keys
+        ],
+        dtype=np.float64,
+    )
+    total_posts = int(np.sum(weights))
+    macro: Dict[str, float] = {}
+    micro: Dict[str, float] = {}
+
+    for mk in metric_keys:
+        vals: List[float] = []
+        for k in use_keys:
+            rec = per_block[k]
+            if mk in rec:
+                vals.append(float(rec[mk]))
+            elif mk in rec.get("audit", {}):
+                vals.append(float(rec["audit"][mk]) * 100.0)
+            else:
+                raise KeyError(f"Metric {mk!r} missing from block {k!r}.")
+        arr = np.asarray(vals, dtype=np.float64)
+        macro[mk] = round(float(np.mean(arr)), 2)
+        micro[mk] = round(float(np.sum(arr * weights) / max(1.0, float(np.sum(weights)))), 2)
+
+    return {
+        "n_blocks": len(use_keys),
+        "total_posts": total_posts,
+        "macro": macro,
+        "micro_weighted": micro,
+    }
+
+
+def summarize_backend_cost(
+    prompt_tokens: int,
+    completion_tokens: int,
+    *,
+    cold_wall_sec: Optional[float] = None,
+    call_latencies_sec: Optional[Sequence[float]] = None,
+    input_usd_per_1m: float = 0.0,
+    output_usd_per_1m: float = 0.0,
+    gpu_usd_per_hour: float = 0.0,
+    tokenizer_name: str = "unspecified",
+    is_cached_replay: bool = False,
+) -> Dict[str, Any]:
+    """Summarize backend monetary cost and latency while guarding against cached-replay bias."""
+    pt = max(0, int(prompt_tokens))
+    ct = max(0, int(completion_tokens))
+    api_usd = (pt / 1_000_000.0) * float(input_usd_per_1m) + (ct / 1_000_000.0) * float(output_usd_per_1m)
+
+    eff_cold_wall: Optional[float] = None if is_cached_replay else (float(cold_wall_sec) if cold_wall_sec is not None else None)
+    gpu_hours = (eff_cold_wall / 3600.0) if eff_cold_wall is not None else 0.0
+    gpu_usd = gpu_hours * float(gpu_usd_per_hour)
+
+    lat_p50: Optional[float] = None
+    lat_p95: Optional[float] = None
+    lat_mean: Optional[float] = None
+    if not is_cached_replay and call_latencies_sec:
+        lats = np.asarray(call_latencies_sec, dtype=np.float64)
+        if len(lats) > 0:
+            lat_p50 = round(float(np.percentile(lats, 50)), 4)
+            lat_p95 = round(float(np.percentile(lats, 95)), 4)
+            lat_mean = round(float(np.mean(lats)), 4)
+
+    return {
+        "tokenizer_name": tokenizer_name,
+        "tokens_cross_tokenizer_comparable": False,
+        "is_cached_replay": bool(is_cached_replay),
+        "prompt_tokens": pt,
+        "completion_tokens": ct,
+        "total_tokens": pt + ct,
+        "api_usd": round(float(api_usd), 4),
+        "gpu_hours": round(float(gpu_hours), 4),
+        "gpu_usd": round(float(gpu_usd), 4),
+        "total_usd": round(float(api_usd + gpu_usd), 4),
+        "cold_wall_sec": round(float(eff_cold_wall), 2) if eff_cold_wall is not None else None,
+        "latency_p50_sec": lat_p50,
+        "latency_p95_sec": lat_p95,
+        "mean_latency_sec": lat_mean,
+    }

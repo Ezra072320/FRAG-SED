@@ -7,7 +7,7 @@ import os
 import tempfile
 import time
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
 from scipy import sparse
@@ -78,3 +78,53 @@ def load_or_solve_2d_se(
             except OSError:
                 pass
     return np.asarray(labels, dtype=np.int64), solve_sec
+
+
+def canonical_partition_hash(labels: np.ndarray) -> str:
+    """Compute a cluster-ID-permutation-invariant SHA-256 hash[:12] of a partition."""
+    arr = np.asarray(labels, dtype=np.int64)
+    mapping: Dict[int, int] = {}
+    canon = np.empty(len(arr), dtype=np.int64)
+    for i, val in enumerate(arr.tolist()):
+        iv = int(val)
+        cid = mapping.get(iv)
+        if cid is None:
+            cid = len(mapping)
+            mapping[iv] = cid
+        canon[i] = cid
+    h = hashlib.sha256()
+    h.update(f"n={len(canon)}".encode("ascii"))
+    h.update(canon.tobytes())
+    return h.hexdigest()[:12]
+
+
+def verify_step0_manifest(
+    init_map: Dict[int, np.ndarray],
+    expected_counts: Optional[Dict[int, int]] = None,
+) -> Dict[str, Any]:
+    """Audit per-block Step-0 fragment counts and hashes against an expected manifest."""
+    blocks: Dict[str, Any] = {}
+    mismatches = []
+    for bid in sorted(init_map.keys()):
+        lbl = np.asarray(init_map[bid], dtype=np.int64)
+        k0 = int(len(set(lbl.tolist())))
+        phash = canonical_partition_hash(lbl)
+        bkey = f"M_{int(bid):02d}"
+        entry: Dict[str, Any] = {
+            "n_posts": int(len(lbl)),
+            "k0": k0,
+            "partition_hash": phash,
+        }
+        if expected_counts is not None and int(bid) in expected_counts:
+            exp_k0 = int(expected_counts[int(bid)])
+            entry["expected_k0"] = exp_k0
+            entry["matches_expected"] = bool(k0 == exp_k0)
+            if k0 != exp_k0:
+                mismatches.append({"block": bkey, "expected_k0": exp_k0, "actual_k0": k0})
+        blocks[bkey] = entry
+    return {
+        "n_blocks": len(blocks),
+        "blocks": blocks,
+        "mismatches": mismatches,
+        "all_match": len(mismatches) == 0,
+    }

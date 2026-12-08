@@ -1718,6 +1718,366 @@ def test_clef_client_and_laya_config_runner() -> None:
         assert r_resumed["precision_tag"] == "bf16" and r_resumed["max_length"] == DEFAULT_CLEF_MAX_LENGTH
 
 
+class _MockRerankProbScorer:
+    def score_pairs_detailed(self, pairs, instruction="", max_length=2048, batch_size=16):
+        _ = (instruction, max_length, batch_size)
+        outs = []
+        for a, c in pairs:
+            if ("Alpha" in a and "Alpha" in c) or ("Beta" in a and "Beta" in c) or ("Gamma" in a and "Gamma" in c):
+                p = 0.85
+            elif ("Beta" in a and "Gamma" in c) or ("Gamma" in a and "Beta" in c):
+                p = 0.35
+            else:
+                p = 0.05
+            outs.append((p, max(12, (len(a) + len(c)) // 4), False))
+        return outs
+
+
+def test_reranker_split_threshold_hysteresis() -> None:
+    import tempfile
+    from frag_sed.ledger import TokenLedger
+    from frag_sed.reranker import PairScoreCache, Qwen3RerankerClient
+
+    ds, emb, labels_init = _make_synthetic_dataset()
+    scorer = _MockRerankProbScorer()
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp = Path(tmpdir)
+        cache = PairScoreCache(tmp / "rerank_hyst.jsonl")
+        ledger_plain = TokenLedger(tmp / "ledger_plain")
+        cli_plain = Qwen3RerankerClient(
+            scorer=scorer, ledger=ledger_plain, pair_cache=cache, match_threshold=0.80, split_threshold=None
+        )
+        y1, _, st1 = run_frag_sed(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli_plain, total_budget=None, max_keywords=0
+        )
+        assert st1["split_accepted"] == 1 and st1["merge_ops"] == 2 and len(set(y1)) == 3
+
+        ledger_hyst = TokenLedger(tmp / "ledger_hyst")
+        cli_hyst = Qwen3RerankerClient(
+            scorer=scorer, ledger=ledger_hyst, pair_cache=cache, match_threshold=0.80, split_threshold=0.20
+        )
+        y2, _, st2 = run_frag_sed(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli_hyst, total_budget=None, max_keywords=0
+        )
+        # Beta/Gamma prob=0.35 >= split_threshold=0.20 -> split rejected, Alpha fragments still merge
+        assert st2["split_accepted"] == 0 and st2["merge_ops"] == 2 and len(set(y2)) == 2
+        assert cli_hyst.pair_cache_misses == 0 and cli_hyst.pair_cache_hits > 0
+
+
+def test_internal_cosine_and_oracle_baselines() -> None:
+    from sklearn.metrics import adjusted_rand_score
+    from frag_sed.baselines import (
+        CosineThresholdClient,
+        OracleDecisionClient,
+        calibrate_prob_thresholds_on_dev,
+        make_cosine_prompt_builder,
+        make_oracle_prompt_builder,
+    )
+
+    ds, emb, labels_init = _make_synthetic_dataset()
+    cos_cli = CosineThresholdClient(match_threshold=0.70, split_threshold=0.30)
+    y_cos, _, st_cos = run_frag_sed(
+        block_id=2,
+        ds=ds,
+        embeddings=emb,
+        labels_init=labels_init,
+        client=cos_cli,
+        total_budget=None,
+        max_keywords=0,
+        prompt_builder=make_cosine_prompt_builder(emb),
+    )
+    assert st_cos["total_tokens"] == 0 and st_cos["merge_ops"] == 2
+    assert len(set(y_cos)) <= 3
+
+    oracle_cli = OracleDecisionClient()
+    assert oracle_cli.is_deployable is False
+    y_ora, _, st_ora = run_frag_sed(
+        block_id=2,
+        ds=ds,
+        embeddings=emb,
+        labels_init=labels_init,
+        client=oracle_cli,
+        total_budget=None,
+        max_keywords=0,
+        prompt_builder=make_oracle_prompt_builder(),
+    )
+    assert st_ora["total_tokens"] == 0 and st_ora["split_accepted"] == 1 and st_ora["merge_ops"] == 2
+    assert adjusted_rand_score(ds.labels, y_ora) == 1.0
+
+    # Calibration objective selection + deterministic smallest-threshold tie breaking
+    table = {
+        0.10: {"ami": 82.0, "nmi": 83.0, "ari": 75.0, "micro_b3": 70.0, "macro_b3": 70.0},
+        0.30: {"ami": 85.0, "nmi": 86.0, "ari": 78.0, "micro_b3": 60.0, "macro_b3": 60.0},
+        0.50: {"ami": 81.0, "nmi": 82.0, "ari": 74.0, "micro_b3": 95.0, "macro_b3": 95.0},
+    }
+    res_3m = calibrate_prob_thresholds_on_dev(lambda t: table[t], [0.10, 0.30, 0.50], dev_objective="ami_nmi_ari")
+    assert res_3m["best_threshold"] == 0.30
+    res_5m = calibrate_prob_thresholds_on_dev(lambda t: table[t], [0.10, 0.30, 0.50], dev_objective="legacy_5metric")
+    assert res_5m["best_threshold"] == 0.50
+    res_tie = calibrate_prob_thresholds_on_dev(
+        lambda t: {"ami": 80.0, "nmi": 80.0, "ari": 80.0}, [0.40, 0.20, 0.30], dev_objective="ami_nmi_ari"
+    )
+    assert res_tie["best_threshold"] == 0.20
+
+
+def test_pluggable_step0_base_partitioners() -> None:
+    from frag_sed.base_partitioners import build_base_partition
+
+    ds, emb, _ = _make_synthetic_dataset()
+    y_2d = build_base_partition("2d_se", ds, emb)
+    assert len(y_2d) == len(ds) and min(y_2d) == 0 and max(y_2d) == len(set(y_2d)) - 1
+
+    y_km = build_base_partition("spherical_kmeans", ds, emb, n_clusters=4, seed=42)
+    assert len(y_km) == len(ds) and len(set(y_km)) == 4
+
+    try:
+        y_hdb = build_base_partition("hdbscan", ds, emb, min_cluster_size=3)
+        assert len(y_hdb) == len(ds) and min(y_hdb) == 0 and max(y_hdb) == len(set(y_hdb)) - 1
+    except RuntimeError as exc:
+        assert "scikit-learn>=1.3" in str(exc)
+
+
+def test_statistical_significance_weighted_avg_and_cost() -> None:
+    from frag_sed.metrics import (
+        paired_bootstrap_ci,
+        paired_wilcoxon_test,
+        summarize_backend_cost,
+        weighted_block_average,
+    )
+
+    a = [81.0, 84.0, 86.0, 88.0, 90.0, 92.0]
+    b = [78.0, 80.0, 81.0, 84.0, 85.0, 86.0]
+    w = paired_wilcoxon_test(a, b)
+    assert w["n_pairs"] == 6 and w["n_pos"] == 6 and w["p_value"] < 0.05
+    w_eq = paired_wilcoxon_test(a, a)
+    assert w_eq["p_value"] == 1.0 and w_eq["n_nonzero"] == 0
+
+    ci1 = paired_bootstrap_ci(a, b, n_boot=2000, ci=0.95, seed=42)
+    ci2 = paired_bootstrap_ci(a, b, n_boot=2000, ci=0.95, seed=42)
+    assert ci1 == ci2 and ci1["excludes_zero"] is True
+    ci_eq = paired_bootstrap_ci(a, a, n_boot=500, ci=0.95, seed=42)
+    assert ci_eq["ci_low"] == 0.0 and ci_eq["ci_high"] == 0.0 and ci_eq["excludes_zero"] is False
+
+    per_blk = {
+        "M_01": {"n_posts": 100, "ami": 80.0, "nmi": 80.0, "ari": 60.0},
+        "M_02": {"n_posts": 300, "ami": 92.0, "nmi": 92.0, "ari": 84.0},
+    }
+    avg = weighted_block_average(per_blk)
+    assert avg["total_posts"] == 400
+    assert avg["macro"]["ami"] == 86.0 and avg["micro_weighted"]["ami"] == 89.0
+
+    cost_live = summarize_backend_cost(
+        600_000,
+        28_306,
+        cold_wall_sec=529.7,
+        call_latencies_sec=[0.2, 0.4, 0.6, 0.8, 1.0],
+        input_usd_per_1m=0.14,
+        output_usd_per_1m=0.42,
+        tokenizer_name="qwen3_bpe",
+        is_cached_replay=False,
+    )
+    assert cost_live["tokens_cross_tokenizer_comparable"] is False
+    assert cost_live["cold_wall_sec"] == 529.7 and cost_live["latency_p50_sec"] == 0.6
+    cost_cached = summarize_backend_cost(
+        600_000, 0, cold_wall_sec=12.0, tokenizer_name="mmbert_wp", is_cached_replay=True
+    )
+    assert cost_cached["cold_wall_sec"] is None and cost_cached["latency_p50_sec"] is None
+
+
+def test_llm_prompt_builder_anon_and_french() -> None:
+    from frag_sed.anonymizer import AnonymizationAuditStore
+    from frag_sed.llm_client import build_frag_select_prompt, make_llm_prompt_builder
+    from frag_sed.summary import build_cluster_summaries
+
+    ds, emb, labels_init = _make_synthetic_dataset()
+    summs = build_cluster_summaries(ds, emb, labels_init, max_medoids=2, max_keywords=5)
+    pb_compat = make_llm_prompt_builder(prompt_style="strict", max_medoids=2, max_keywords=5)
+    s_old, u_old = build_frag_select_prompt(summs[0], [summs[1]], ds, max_medoids=2, max_keywords=5)
+    s_new, u_new = pb_compat("req_0", "frag_merge", summs[0], [summs[1]], ds)
+    assert (s_old, u_old) == (s_new, u_new)
+
+    store = AnonymizationAuditStore()
+    pb_anon = make_llm_prompt_builder(
+        prompt_style="inclusive_story",
+        max_medoids=2,
+        max_keywords=0,
+        anon_mode="pseudonym",
+        audit_store=store,
+        prompt_lang="en",
+    )
+    sys_a, usr_a = pb_anon("req_anon_1", "frag_merge", summs[0], [summs[1]], ds)
+    assert "developing real-world event" in sys_a and "\nNote:" in sys_a
+    assert "[ENT_" in usr_a and "keywords:" not in usr_a
+    rep = store.summarize_for_dataset(ds.name)
+    assert rep["n_queries"] == 1
+
+    pb_fr = make_llm_prompt_builder(
+        prompt_style="inclusive_story", max_medoids=2, max_keywords=0, prompt_lang="fr"
+    )
+    sys_fr, usr_fr = pb_fr("req_fr_1", "frag_merge", summs[0], [summs[1]], ds)
+    assert "Vous jugez" in sys_fr and "Fragments Candidats" in usr_fr
+
+
+def test_cross_day_deployable_flags_step0_manifest_and_dev_objective() -> None:
+    import importlib.util
+    from frag_sed.cross_day import evaluate_cross_day_stream
+    from frag_sed.partition_cache import canonical_partition_hash, verify_step0_manifest
+
+    script_cal = ROOT / "scripts" / "run_calibration_opt_reranker.py"
+    spec_c = importlib.util.spec_from_file_location("run_cal_rerank_test", str(script_cal))
+    assert spec_c is not None and spec_c.loader is not None
+    mod_c = importlib.util.module_from_spec(spec_c)
+    sys.modules[spec_c.name] = mod_c
+    spec_c.loader.exec_module(mod_c)
+
+    script_ib = ROOT / "scripts" / "run_internal_baselines.py"
+    spec_ib = importlib.util.spec_from_file_location("run_internal_base_test", str(script_ib))
+    assert spec_ib is not None and spec_ib.loader is not None
+    mod_ib = importlib.util.module_from_spec(spec_ib)
+    sys.modules[spec_ib.name] = mod_ib
+    spec_ib.loader.exec_module(mod_ib)
+
+    ds, emb, labels_init = _make_synthetic_dataset()
+    stream = [(1, ds, emb, labels_init), (6, ds, emb, labels_init)]
+    res_dep = evaluate_cross_day_stream(stream, eval_start_block=6, mode="proto_only")
+    res_ora = evaluate_cross_day_stream(stream, eval_start_block=6, mode="oracle_band")
+    assert res_dep["is_deployable"] is True and res_dep["upper_bound_oracle"] is False
+    assert res_ora["is_deployable"] is False and res_ora["upper_bound_oracle"] is True
+
+    h1 = canonical_partition_hash(np.array([0, 0, 1, 2]))
+    h2 = canonical_partition_hash(np.array([9, 9, 4, 1]))
+    assert h1 == h2
+    man = verify_step0_manifest({1: labels_init}, expected_counts={1: 999})
+    assert man["all_match"] is False and len(man["mismatches"]) == 1
+
+    fake_sum = {
+        "per_block": {
+            "M_01": {
+                "audit": {
+                    "ari": 0.70,
+                    "nmi": 0.80,
+                    "ami": 0.85,
+                    "bcubed_full": {"micro_b3_f1": 0.50, "macro_b3_f1": 0.50},
+                }
+            }
+        }
+    }
+    d3 = mod_c.pool_dev_blocks(fake_sum, None, dev_objective="ami_nmi_ari")
+    d5 = mod_c.pool_dev_blocks(fake_sum, None, dev_objective="legacy_5metric")
+    assert abs(d3["dev_score"] - 78.333) < 1e-3
+    assert abs(d5["dev_score"] - 67.0) < 1e-3
+
+    ib_specs = mod_ib.build_internal_baseline_specs(suite="all", tau_cos_grid=[0.60, 0.70])
+    assert any(s.kind == "oracle" for s in ib_specs) and len(ib_specs) == 8
+
+
+def test_post_pair_active_baseline() -> None:
+    import tempfile
+    from frag_sed.pairwise_baseline import run_post_pair_active_baseline
+    from frag_sed.reranker import PairScoreCache, Qwen3RerankerClient
+
+    ds, emb, labels_init = _make_synthetic_dataset()
+    scorer = _MockRerankProbScorer()
+    with tempfile.TemporaryDirectory() as tmpdir:
+        cache = PairScoreCache(Path(tmpdir) / "post_pair_cache.jsonl")
+        cli = Qwen3RerankerClient(scorer=scorer, pair_cache=cache, match_threshold=0.50)
+        y0, m0, st0 = run_post_pair_active_baseline(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli, total_budget=0
+        )
+        assert st0["total_calls"] == 0 and int(m0.sum()) == 0 and len(y0) == len(ds)
+
+        y1, m1, st1 = run_post_pair_active_baseline(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli, total_budget=100, tau_lo=0.0
+        )
+        assert st1["total_calls"] >= 1 and st1["stopped_by_budget"] is True
+        assert int(m1.sum()) >= 2 and len(y1) == len(ds)
+
+
+def test_r2_hardening_extensions() -> None:
+    import tempfile
+    from frag_sed.ledger import canonical_request_hash
+    from frag_sed.llm_client import make_llm_prompt_builder
+    from frag_sed.metrics import holm_bonferroni_correction, paired_wilcoxon_test
+    from frag_sed.pairwise_baseline import run_post_pair_cluster_dsu_baseline
+    from frag_sed.reranker import PairScoreCache, Qwen3RerankerClient
+    from frag_sed.summary import build_cluster_summaries
+
+    ds, emb, labels_init = _make_synthetic_dataset()
+
+    # 1. Post-pair + Cluster DSU baseline (CL=True vs CL=False)
+    scorer = _MockRerankProbScorer()
+    with tempfile.TemporaryDirectory() as tmpdir:
+        cache = PairScoreCache(Path(tmpdir) / "dsu_pairs.jsonl")
+        cli = Qwen3RerankerClient(scorer=scorer, pair_cache=cache, match_threshold=0.50)
+        y0, m0, st0 = run_post_pair_cluster_dsu_baseline(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli, total_budget=0
+        )
+        assert st0["total_calls"] == 0 and st0["merge_ops"] == 0 and len(y0) == len(ds) and int(m0.sum()) == 0
+
+        y_cl, m_cl, st_cl = run_post_pair_cluster_dsu_baseline(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli,
+            total_budget=None, tau_lo=0.0, knn_sim_threshold=-1.0, cluster_cannot_link=True,
+        )
+        y_nocl, _, st_nocl = run_post_pair_cluster_dsu_baseline(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init, client=cli,
+            total_budget=None, tau_lo=0.0, knn_sim_threshold=-1.0, cluster_cannot_link=False,
+        )
+        assert st_cl["must_links"] >= 1 and st_cl["merge_ops"] >= 1 and int(m_cl.sum()) >= 2
+        assert st_nocl["total_calls"] >= st_cl["total_calls"]
+        assert st_cl["cluster_cannot_link"] is True and st_nocl["cluster_cannot_link"] is False
+        assert len(set(y_cl)) <= len(set(labels_init)) and len(set(y_nocl)) <= len(set(labels_init))
+
+    # 2. merge_order="size_only", rollover_unused_split=False, candidate_order="sim_asc"/"shuffle"
+    y_sz, _, st_sz = run_frag_sed(
+        block_id=2, ds=ds, embeddings=emb, labels_init=labels_init,
+        client=_MockClient(), total_budget=None, merge_order="size_only",
+    )
+    assert st_sz["merge_order"] == "size_only" and len(set(y_sz)) == 3
+
+    _, _, st_ro = run_frag_sed(
+        block_id=2, ds=ds, embeddings=emb, labels_init=labels_init,
+        client=_MockClient(fixed_pt=40, fixed_ct=10), total_budget=200, split_ratio=0.50,
+        k=1, tau_lo=0.0, rollover_unused_split=True,
+    )
+    _, _, st_no_ro = run_frag_sed(
+        block_id=2, ds=ds, embeddings=emb, labels_init=labels_init,
+        client=_MockClient(fixed_pt=40, fixed_ct=10), total_budget=200, split_ratio=0.50,
+        k=1, tau_lo=0.0, rollover_unused_split=False,
+    )
+    assert st_ro["rollover_unused_split"] is True and st_no_ro["rollover_unused_split"] is False
+    assert st_ro["split_tokens"] == 50 and st_no_ro["split_tokens"] == 50
+    assert st_ro["merge_tokens"] == 150 and st_no_ro["merge_tokens"] == 100
+
+    for c_ord in ("sim_asc", "shuffle"):
+        y_co, _, st_co = run_frag_sed(
+            block_id=2, ds=ds, embeddings=emb, labels_init=labels_init,
+            client=_MockClient(), total_budget=None, k=2, candidate_order=c_ord,
+        )
+        assert st_co["candidate_order"] == c_ord and len(set(y_co)) == 3
+
+    # 3. Paraphrase IDs & backward-compatible request hash when paraphrase_id=None
+    summs = build_cluster_summaries(ds, emb, labels_init, max_medoids=2, max_keywords=0)
+    pb_base = make_llm_prompt_builder(prompt_style="inclusive_story", max_medoids=2, max_keywords=0, clean_empty_keywords=True)
+    pb_none = make_llm_prompt_builder(prompt_style="inclusive_story", max_medoids=2, max_keywords=0, clean_empty_keywords=True, paraphrase_id=None)
+    pb_p1 = make_llm_prompt_builder(prompt_style="inclusive_story", max_medoids=2, max_keywords=0, clean_empty_keywords=True, paraphrase_id="para1")
+    pb_p2 = make_llm_prompt_builder(prompt_style="inclusive_story", max_medoids=2, max_keywords=0, clean_empty_keywords=True, paraphrase_id="para2")
+    s_b, u_b = pb_base("r", "frag_merge", summs[0], [summs[1]], ds)
+    s_n, u_n = pb_none("r", "frag_merge", summs[0], [summs[1]], ds)
+    s_1, u_1 = pb_p1("r", "frag_merge", summs[0], [summs[1]], ds)
+    s_2, u_2 = pb_p2("r", "frag_merge", summs[0], [summs[1]], ds)
+    assert canonical_request_hash({"sys": s_b, "user": u_b}) == canonical_request_hash({"sys": s_n, "user": u_n})
+    assert s_1 != s_b and s_2 != s_b and s_1 != s_2 and u_1 != u_2
+
+    # 4. Holm-Bonferroni correction & Wilcoxon effect sizes
+    adj = holm_bonferroni_correction([0.04, 0.01, 0.03, 0.20])
+    # sorted: 0.01*4=0.04, 0.03*3=0.09, 0.04*2=0.08->0.09, 0.20*1=0.20
+    assert [round(x, 4) for x in adj] == [0.09, 0.04, 0.09, 0.20]
+
+    wres = paired_wilcoxon_test([90.0, 88.0, 87.0, 85.0, 80.0], [80.0, 81.0, 87.0, 80.0, 75.0])
+    assert wres["n_ties"] == 1 and wres["n_nonzero"] == 4
+    assert wres["rank_biserial_r"] == 1.0 and wres["cohen_dz"] > 0.0
+
+
 if __name__ == "__main__":
     test_clean_dsu_remapping_and_cl_priority()
     test_spherical_2means_deterministic()
@@ -1731,4 +2091,12 @@ if __name__ == "__main__":
     test_llm_prompt_styles_and_qwen8b_calibration_helpers()
     test_kev_client_and_laya_config_runner()
     test_clef_client_and_laya_config_runner()
+    test_reranker_split_threshold_hysteresis()
+    test_internal_cosine_and_oracle_baselines()
+    test_pluggable_step0_base_partitioners()
+    test_statistical_significance_weighted_avg_and_cost()
+    test_llm_prompt_builder_anon_and_french()
+    test_cross_day_deployable_flags_step0_manifest_and_dev_objective()
+    test_post_pair_active_baseline()
+    test_r2_hardening_extensions()
     print("ALL test_frag_sed.py CHECKS PASSED!")

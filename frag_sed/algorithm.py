@@ -278,6 +278,8 @@ def run_frag_sed(
     max_medoids: int = 2,
     max_keywords: int = 5,
     use_idf_keywords: bool = True,
+    rollover_unused_split: bool = True,
+    candidate_order: str = "sim_desc",
     prompt_builder: Optional[
         Callable[[str, str, ClusterSummary, Sequence[ClusterSummary], SocialDataset], Tuple[str, str]]
     ] = None,
@@ -287,8 +289,9 @@ def run_frag_sed(
     Under bounded mode (`total_budget >= 0`), Step 1 inspects candidate fragments with
     `size >= m_split` and semantic separation `sep >= delta`, spending up to
     `round(total_budget * split_ratio)` tokens (default `split_ratio=0.20`, i.e. 2:8
-    split:merge ratio); any unused split tokens remain in `total_budget` for Step 2,
-    which evaluates neighbor pairs with `s_ac >= tau_lo` (default `0.50`; `None` disables).
+    split:merge ratio); when `rollover_unused_split=True` (default), any unused split
+    tokens remain in `total_budget` for Step 2, which evaluates neighbor pairs with
+    `s_ac >= tau_lo` (default `0.50`; `None` disables).
     Under unbounded mode (`total_budget=None`), both Step 1 and Step 2 execute full LLM
     verification over all eligible candidates without token truncation.
 
@@ -296,9 +299,11 @@ def run_frag_sed(
       - `enable_split`: Enable Step 1 split verification (False = merge-only ablation).
       - `enable_merge`: Enable Step 2 merge verification (False = split-only ablation).
       - `use_cannot_link`: Enforce hard cannot-link constraints & propagation in DSU.
-      - `merge_order`: Step 2 anchor scheduling (`"utility"`, `"cosine"`, `"cosine_sum"`, `"random"`).
+      - `merge_order`: Step 2 anchor scheduling (`"utility"`, `"cosine"`, `"cosine_sum"`, `"size_only"`, `"random"`).
       - `split_order`: Step 1 candidate scheduling (`"suspicion"`, `"random"`).
-      - `order_seed`: Deterministic RNG seed used when `merge_order` or `split_order` is `"random"`.
+      - `order_seed`: Deterministic RNG seed used when `merge_order`, `split_order`, or `candidate_order` uses RNG.
+      - `rollover_unused_split`: Roll unused Step-1 split budget into Step-2 merge budget.
+      - `candidate_order`: Order of candidates inside each k-way merge prompt (`"sim_desc"`, `"sim_asc"`, `"shuffle"`).
       - `max_medoids`: Representative medoid posts per fragment summary (`0` = keywords-only).
       - `max_keywords`: Top keywords per fragment summary (`0` = medoids-only).
       - `use_idf_keywords`: Use cluster-level IDF keyword weighting (False = raw TF).
@@ -312,10 +317,12 @@ def run_frag_sed(
         raise ValueError(f"m_split must be >= 2, got {m_split}")
     if total_budget is not None and int(total_budget) < 0:
         raise ValueError(f"total_budget must be >= 0 or None, got {total_budget}")
-    if merge_order not in {"utility", "cosine", "cosine_sum", "random"}:
+    if merge_order not in {"utility", "cosine", "cosine_sum", "size_only", "random"}:
         raise ValueError(f"Unsupported merge_order: {merge_order!r}")
     if split_order not in {"suspicion", "random"}:
         raise ValueError(f"Unsupported split_order: {split_order!r}")
+    if candidate_order not in {"sim_desc", "sim_asc", "shuffle"}:
+        raise ValueError(f"Unsupported candidate_order: {candidate_order!r}")
 
     t0 = time.perf_counter()
     t_thread0 = time.thread_time()
@@ -368,6 +375,8 @@ def run_frag_sed(
             "max_medoids": eff_max_medoids,
             "max_keywords": eff_max_keywords,
             "use_idf_keywords": bool(use_idf_keywords),
+            "rollover_unused_split": bool(rollover_unused_split),
+            "candidate_order": candidate_order,
             "total_calls": 0,
             "split_calls": 0,
             "split_accepted": 0,
@@ -503,7 +512,13 @@ def run_frag_sed(
     dsu = CleanConstraintDSU(frag_to_members, emb, initial_cannot_links=initial_cl)
     for u, v in initial_queried:
         dsu.add_queried(u, v)
-    merge_remaining: Optional[int] = None if total_remaining is None else max(0, total_remaining)
+    if total_remaining is None:
+        merge_remaining: Optional[int] = None
+    elif rollover_unused_split:
+        merge_remaining = max(0, total_remaining)
+    else:
+        eff_mb = int(merge_budget) if merge_budget is not None else total_remaining
+        merge_remaining = max(0, min(eff_mb, int(total_remaining)))
 
     if enable_merge and eff_total_budget != 0 and (merge_remaining is None or merge_remaining > 0):
         term_idf = _compute_cluster_idf(ds, frag_to_members) if use_idf_keywords else None
@@ -581,6 +596,11 @@ def run_frag_sed(
                     max_s = pack[0][0]
                     mean_s = sum(s_ac for s_ac, _ in pack) / float(len(pack))
                     key = (max_s, mean_s)
+                elif merge_order == "size_only":
+                    sz_a = dsu.comp_size(a)
+                    primary_sz = sum(math.log1p(min(sz_a, dsu.comp_size(c))) for _s, c in pack)
+                    sum_s = sum(s_ac for s_ac, _ in pack)
+                    key = (primary_sz, sum_s)
                 else:  # "cosine_sum" (utility without size-leverage factor)
                     pos_sum = sum(max(0.0, s_ac) for s_ac, _ in pack)
                     sum_s = sum(s_ac for s_ac, _ in pack)
@@ -606,6 +626,13 @@ def run_frag_sed(
 
             if best_a is None or not best_pack:
                 break
+
+            if len(best_pack) > 1:
+                if candidate_order == "sim_asc":
+                    best_pack = list(reversed(best_pack))
+                elif candidate_order == "shuffle":
+                    perm = rng.permutation(len(best_pack)).tolist()
+                    best_pack = [best_pack[i] for i in perm]
 
             a_summ = summs[best_a]
             c_summs = [summs[c] for c in best_pack]
@@ -663,10 +690,12 @@ def run_frag_sed(
                     if j_idx not in match_set:
                         dsu.add_cannot_link(best_a, c)
 
-            # best_pack is already ordered by descending similarity
-            for j_idx, c in enumerate(best_pack, start=1):
-                if j_idx not in match_set:
-                    continue
+            # Apply accepted unions (descending similarity order for stability when candidate_order is reordered)
+            accepted_c = [c for j_idx, c in enumerate(best_pack, start=1) if j_idx in match_set]
+            if candidate_order != "sim_desc" and len(accepted_c) > 1:
+                pa_cur = cid_to_pos[dsu.find(best_a)]
+                accepted_c.sort(key=lambda c: (-float(sim_mat[pa_cur, cid_to_pos[dsu.find(c)]]), c))
+            for c in accepted_c:
                 ra = dsu.find(best_a)
                 rc = dsu.find(c)
                 if ra == rc or not dsu.can_merge(ra, rc):
@@ -746,6 +775,8 @@ def run_frag_sed(
         "max_medoids": eff_max_medoids,
         "max_keywords": eff_max_keywords,
         "use_idf_keywords": bool(use_idf_keywords),
+        "rollover_unused_split": bool(rollover_unused_split),
+        "candidate_order": candidate_order,
         "total_calls": calls,
         "split_calls": split_calls,
         "split_accepted": split_accepted,

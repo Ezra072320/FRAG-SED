@@ -50,6 +50,7 @@ pool_two_datasets = _BASE.pool_two_datasets
 prepare_dataset_context = _BASE.prepare_dataset_context
 run_single_ablation = _BASE.run_single_ablation
 
+from frag_sed.baselines import DEV_OBJECTIVES, score_dev_metrics
 from frag_sed.cross_day import evaluate_cross_day_stream
 from frag_sed.reranker import DEFAULT_RERANKER_MODEL, PairScoreCache, Qwen3RerankerScorer
 
@@ -126,8 +127,11 @@ def build_stage1_specs() -> List[AblationSpec]:
 def pool_dev_blocks(
     summ_en: Optional[Dict[str, Any]],
     summ_fr: Optional[Dict[str, Any]],
+    dev_objective: str = "ami_nmi_ari",
 ) -> Dict[str, Any]:
     """Compute macro-averaged metrics strictly on Dev blocks `M_01..M_05` (Pooled-10 Dev)."""
+    if dev_objective not in DEV_OBJECTIVES:
+        raise ValueError(f"Unsupported dev_objective={dev_objective!r}; expected one of {DEV_OBJECTIVES}")
     recs: List[Dict[str, Any]] = []
     for s in (summ_en, summ_fr):
         if s is None:
@@ -142,7 +146,10 @@ def pool_dev_blocks(
     ami = sum(r["audit"]["ami"] * 100.0 for r in recs) / n
     mic = sum(r["audit"]["bcubed_full"]["micro_b3_f1"] * 100.0 for r in recs) / n
     mac = sum(r["audit"]["bcubed_full"]["macro_b3_f1"] * 100.0 for r in recs) / n
-    composite = (ari + nmi + ami + mic + mac) / 5.0
+    composite = score_dev_metrics(
+        {"ari": ari, "nmi": nmi, "ami": ami, "micro_b3": mic, "macro_b3": mac},
+        dev_objective=dev_objective,
+    )
     return {
         "blocks": len(recs),
         "ari": round(ari, 2),
@@ -150,6 +157,7 @@ def pool_dev_blocks(
         "ami": round(ami, 2),
         "micro_b3": round(mic, 2),
         "macro_b3": round(mac, 2),
+        "dev_objective": dev_objective,
         "dev_score": round(composite, 3),
     }
 
@@ -157,6 +165,7 @@ def pool_dev_blocks(
 def select_best_on_dev(
     candidate_ids: Sequence[str],
     all_results: Dict[str, Dict[str, Dict[str, Any]]],
+    dev_objective: str = "ami_nmi_ari",
 ) -> Tuple[str, Dict[str, Any]]:
     """Select the winning `exp_id` strictly by Pooled-10 Dev composite score (zero M_06+ peeking)."""
     ranked: List[Tuple[float, str, Dict[str, Any]]] = []
@@ -164,7 +173,11 @@ def select_best_on_dev(
         ds_map = all_results.get(eid)
         if not ds_map:
             continue
-        dev_m = pool_dev_blocks(ds_map.get("Event2012"), ds_map.get("Event2018"))
+        dev_m = pool_dev_blocks(
+            ds_map.get("Event2012"),
+            ds_map.get("Event2018"),
+            dev_objective=dev_objective,
+        )
         ranked.append((float(dev_m["dev_score"]), eid, dev_m))
     if not ranked:
         raise RuntimeError(f"No completed runs found among candidates: {candidate_ids}")
@@ -695,6 +708,7 @@ def run_calibration_pipeline(
     model_id: str = DEFAULT_RERANKER_MODEL,
     batch_size: int = 16,
     max_length: int = 2048,
+    dev_objective: str = "ami_nmi_ari",
     force_rerun: bool = False,
     sync_cb: Optional[Any] = None,
 ) -> Tuple[Path, Path, Dict[str, Any]]:
@@ -729,9 +743,11 @@ def run_calibration_pipeline(
     all_done = load_all_completed_runs(runs_dir)
     def_candidates = [default_thr_exp_id(t) for t in DEFAULT_THR_ALL]
     nokw_candidates = [nokw_thr_exp_id(t) for t in NOKW_THR_ALL]
-    def_winner_id, def_winner_dev = select_best_on_dev(def_candidates, all_done)
-    nokw_winner_id, nokw_winner_dev = select_best_on_dev(nokw_candidates, all_done)
-    winner_id, winner_dev = select_best_on_dev(def_candidates + nokw_candidates, all_done)
+    def_winner_id, def_winner_dev = select_best_on_dev(def_candidates, all_done, dev_objective=dev_objective)
+    nokw_winner_id, nokw_winner_dev = select_best_on_dev(nokw_candidates, all_done, dev_objective=dev_objective)
+    winner_id, winner_dev = select_best_on_dev(
+        def_candidates + nokw_candidates, all_done, dev_objective=dev_objective
+    )
 
     nokw_ref = all_done[nokw_winner_id].get("Event2012") or all_done[nokw_winner_id].get("Event2018")
     assert nokw_ref is not None
@@ -767,7 +783,7 @@ def run_calibration_pipeline(
     }
     for fname, pairs in factor_map.items():
         cands = [winner_id if e == "__ANCHOR__" else e for _, e in pairs]
-        best_eid, best_dm = select_best_on_dev(cands, all_done)
+        best_eid, best_dm = select_best_on_dev(cands, all_done, dev_objective=dev_objective)
         best_val = next(val for val, e in pairs if (winner_id if e == "__ANCHOR__" else e) == best_eid)
         opt_params[fname] = best_val
         print(f"  [Dev-10 Factor Best] {fname:11s} -> {best_val} (from {best_eid}, dev_score={best_dm['dev_score']:.3f})")
@@ -800,6 +816,7 @@ def main() -> None:
     parser.add_argument("--model", type=str, default=DEFAULT_RERANKER_MODEL)
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--max-length", type=int, default=2048)
+    parser.add_argument("--dev-objective", type=str, default="ami_nmi_ari", choices=DEV_OBJECTIVES)
     parser.add_argument("--out-dir", type=str, default=str(ROOT / "results" / "ablation_qwen3_reranker_0p6b"))
     parser.add_argument("--force-rerun", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
@@ -833,6 +850,7 @@ def main() -> None:
         model_id=args.model,
         batch_size=args.batch_size,
         max_length=args.max_length,
+        dev_objective=args.dev_objective,
         force_rerun=args.force_rerun,
     )
     print(f"\nOptimal params: {opt_params}\nMarkdown: {md_path}\nCSV: {csv_path}")

@@ -4,13 +4,13 @@ Standalone reference implementation of **FRAG-SED**, combining plug-and-play **2
 
 ## Method Highlights
 
-1. **Unsupervised Base Partition (Step 0)**: Builds a sparse semantic + attribute message graph (`frag_sed/graph.py`) and solves 2D Structural Entropy (`frag_sed/structural_entropy.py`) to form compact initial fragments with zero verification tokens.
-2. **Total-Budget & Unbounded Dual Modes (`frag_sed/algorithm.py`)**:
-   - **Total-Budget Mode (`total_budget >= 0`)**: Deducts actual billed tokens (`prompt_tokens + completion_tokens`) directly from the block-level budget and cleanly returns the current `CleanConstraintDSU` partition once exhausted.
-   - **Verified Structural Priors (`split_ratio=0.20, m_split=8, delta=0.12, tau_lo=0.50, k=4`)**: Allocates 20% of bounded budgets to Step 1 split verification over fragments with $|C| \ge m_{\text{split}}$ and $\mathrm{sep} \ge \delta$ (unused split budget flows to Step 2), followed by utility-guided $k$-way merge verification over neighbors with prototype cosine $s_{ac} \ge \tau_{\text{lo}}$.
-3. **Pluggable Verification Backends & Cross-Backend Calibration (`frag_sed/llm_client.py`, `frag_sed/reranker.py`, `frag_sed/laya_client.py`, `frag_sed/kev_client.py`, `frag_sed/clef_client.py`, `frag_sed/summary.py`)**:
-   - Supports OpenAI-compatible JSON chat LLMs (`BudgetedLLMClient` with `make_llm_prompt_builder` rubrics), single-forward `Qwen/Qwen3-Reranker-0.6B` (`yes/no` logits), and non-autoregressive System-1 models (`convaiinnovations/laya-multilingual`, `jaredpalmer/kev-9b`, and `Cloudflare/clef-flash`), all with Medoids-Only summaries (`max_keywords=0`) and deterministic request/pair caching.
-   - Across `Event2012` (21 blocks) + `Event2018` (16 blocks), **`Qwen/Qwen3-8B`** (`inclusive_story`, `kw=0`, `k=1`) sets the overall SOTA (**`88.27 / 88.91 / 84.38`** Pooled-37 AMI/NMI/ARI, **`89.08 / 89.76 / 85.86`** Pooled-27 HO, `-14.1%` tokens vs default), **`Qwen/Qwen3-Reranker-0.6B`** (`med=3, kw=0, thr=0.05`) achieves the best local single-GPU performance (**`86.94 / 87.69 / 81.87`** in `140.8s` on T4), **`jaredpalmer/kev-9b`** (T4 4-bit `nf4_bf16` with Laya optimal config `score/clean`, `w/o Split`) achieves **`83.07 / 84.04 / 68.87`** with the lowest token cost (**`56,919`** input tokens, `292` calls), **`Cloudflare/clef-flash`** (T4 4-bit `nf4_bf16`, Laya hysteresis `C3`) reaches **`82.12 / 83.17 / 65.56`** (`82.08 / 83.09 / 65.47` with `142,666` tokens under `C1 w/o Split`), and **`laya-multilingual`** reaches **`81.36 / 82.44 / 62.94`** with **`79,831`** encoder tokens.
+1. **Pluggable Unsupervised Base Partition (Step 0, [`frag_sed/base_partitioners.py`](frag_sed/base_partitioners.py))**: Defaults to a sparse semantic + attribute message graph ([`frag_sed/graph.py`](frag_sed/graph.py)) solved via single-pass 2D Structural Entropy ([`frag_sed/structural_entropy.py`](frag_sed/structural_entropy.py)) with zero verification tokens, while supporting `spherical_kmeans` and `hdbscan` drop-in alternatives and permutation-invariant manifest verification (`verify_step0_manifest`).
+2. **Hysteresis-Gated Split, Utility-Guided Merge & Rollover Total Budgets ([`frag_sed/algorithm.py`](frag_sed/algorithm.py))**:
+   - **Total-Budget Mode (`total_budget >= 0`)**: Sets a bounded `split_ratio=0.20` cap for Step 1 split verification over fragments with $|C| \ge m_{\text{split}}$ and $\mathrm{sep} \ge \delta$ (with unused budget rolling over to Step 2 as an engineering safeguard), deducts real billed tokens (`prompt_tokens + completion_tokens`), and terminates cleanly via `CleanConstraintDSU` cannot-link consistency.
+   - **Universal Structural Defaults + Leak-Free Dev-10 Calibration ([`frag_sed/baselines.py`](frag_sed/baselines.py))**: Pairs universal priors (`m_split=8, delta=0.12, tau_lo=0.50, max_keywords=0`) with automatic Dev-10 (`M_01..M_05`) threshold/rubric calibration optimizing the aligned primary `(AMI + NMI + ARI)/3` objective before blind held-out evaluation on `Pooled-27 HO` (`M_06+`) and Pass-5 Holm-Bonferroni (`p_holm`) significance testing.
+3. **Pluggable Decision Backends & Internal/External Evaluation Suite**:
+   - Supports OpenAI-compatible JSON chat LLMs (`BudgetedLLMClient` with `make_llm_prompt_builder` English/French rubrics & query-scoped anonymization), single-forward `Qwen/Qwen3-Reranker-0.6B` (`yes/no` logits with `split_threshold` hysteresis), and non-autoregressive System-1 models (`convaiinnovations/laya-multilingual`, `jaredpalmer/kev-9b`, `Cloudflare/clef-flash`), plus ready-to-run internal verification baselines (`CosineThresholdClient`, non-deployable `OracleDecisionClient`) and block-level statistical testing (`paired_wilcoxon_test`, `paired_bootstrap_ci`, weighted micro averages, USD/GPU-hour cost accounting).
+   - Under strict leak-free Dev-10 selection without $M_0$ event supervision or known $K_t^*$, **`Qwen/Qwen3-8B`** (`Q5_optimal_full37`) reaches **`89.08 / 89.76 / 85.86`** Pooled-27 HO (**`88.27 / 88.91 / 84.38`** Pooled-37 Full) and **`Qwen/Qwen3-Reranker-0.6B`** (`E5_optimal_combined`) reaches **`87.51 / 88.33 / 79.97`** HO (**`86.52 / 87.29 / 79.76`** Full), substantially outperforming published unsupervised `HISEvent` (**`82.56 / 83.44 / 64.52`** HO) and supervised $M_0$-trained `RPLM_SED^d` (**`81.00 / 82.44 / 74.44`** HO).
 
 ## Repository Structure
 
@@ -22,6 +22,9 @@ Standalone reference implementation of **FRAG-SED**, combining plug-and-play **2
 ├── docs/
 │   ├── FRAG_SED_Design.md                 # Method specification, pseudocode & verified results overview
 │   ├── EXPERIMENT_RESULTS.md              # Multi-model summary & per-block AMI/NMI/ARI report
+│   ├── PAPER_TABLES_CANONICAL.md          # Frozen single-precision canonical paper Tables 1-9
+│   ├── PAPER_OUTLINE_DRAFT.md             # Publication blueprint, prose outline & 5-figure spec
+│   ├── P0_P1_AUDIT_REPORT.md              # Pass-5 statistical audit (Holm-Bonferroni, micro-avg, USD cost, Tables 1-9)
 │   ├── ABLATION_RESULTS_QWEN3_RERANKER.md # Full 96-config x 37-block ablation & calibration report
 │   ├── CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md # Laya 114 Dev-10 + 56 Full-37 calibration & optimization report
 │   ├── CALIBRATION_RESULTS_QWEN3_8B.md      # Qwen3-8B API 21 Dev-10 + 7 Full-37 calibration & SOTA report
@@ -31,6 +34,11 @@ Standalone reference implementation of **FRAG-SED**, combining plug-and-play **2
 │       ├── ablation_qwen3_reranker_0p6b/  # Reranker ablation/calibration CSVs, optimal per-block & cross-day JSONs
 │       ├── calibration_laya_multilingual/ # Laya calibration CSV/MD/meta, optimal per-block & cross-day JSONs
 │       ├── calibration_qwen3_8b/          # Qwen3-8B API calibration CSV/MD/meta, optimal/budget & cross-day JSONs
+│       ├── internal_baselines/            # Cosine-threshold sweep, Oracle upper bound & pluggable Step-0 archives
+│       ├── p0_p1_audit/                   # Pass-5 Wilcoxon + Holm-Bonferroni, effect sizes, bootstrap CI & cost CSV/JSONs
+│       ├── p0_p1_gpu/                     # Colab GPU P0-2b, P0-4b & P1-2 runs, quantile diagnostics & GPU report
+│       ├── p0_p1_qwen3_8b/                # Qwen3-8B P0/P1 API runs (repeats, anon, French prompt, post-pair)
+│       ├── r2_paper_hardening/            # R2 paper-hardening API runs (154 runs: causal ladder, coarse stress, 10-pt step0, variance, anon Dev-10)
 │       ├── kev_9b_laya_config/            # Kev-9B CSV/MD/meta, per-block K1-K3 & cross-day JSONs
 │       ├── clef_flash_9b_laya_config/     # Clef-Flash 9B CSV/MD/meta, per-block C1-C3 & cross-day JSONs
 │       ├── event2012_frag_sed_qwen3_reranker_0p6b_unbounded_t0p5_ms8_d0p12_results.json
@@ -43,23 +51,28 @@ Standalone reference implementation of **FRAG-SED**, combining plug-and-play **2
 ├── frag_sed/
 │   ├── __init__.py                    # Package exports
 │   ├── algorithm.py                   # Core FRAG-SED 3-step algorithm, ablation switches & CleanConstraintDSU
-│   ├── reranker.py                    # Qwen3-Reranker-0.6B yes/no logit adapter & PairScoreCache
+│   ├── base_partitioners.py           # Pluggable Step-0 partitioners (2d_se, spherical_kmeans, hdbscan)
+│   ├── baselines.py                   # CosineThresholdClient, non-deployable OracleDecisionClient & Dev calibrator
+│   ├── reranker.py                    # Qwen3-Reranker-0.6B yes/no logit adapter, hysteresis & PairScoreCache
 │   ├── laya_client.py                 # laya-multilingual System-1 decision adapter & PairScoreCache
 │   ├── kev_client.py                  # jaredpalmer/kev-9b BF16/4-bit System-1 adapter & PairScoreCache
 │   ├── clef_client.py                 # Cloudflare/clef-flash 9B BF16/4-bit System-1 adapter & PairScoreCache
 │   ├── summary.py                     # Configurable ClusterSummary (medoids-only / IDF keywords)
-│   ├── llm_client.py                  # Ledger-backed LLM client & unified selector prompt Q
+│   ├── llm_client.py                  # Ledger-backed LLM client & EN/FR/anonymized selector prompt Q
 │   ├── data.py                        # SocialED (.npy) loader & chronological block splitter
 │   ├── embeddings.py                  # Per-block frozen sentence embedding cache
 │   ├── graph.py                       # Sparse k-NN semantic + attribute graph builder
 │   ├── structural_entropy.py          # Agglomerative 2D Structural Entropy solver
-│   ├── partition_cache.py             # Disk cache for Step-0 2D-SE partitions
+│   ├── partition_cache.py             # Disk cache & permutation-invariant Step-0 manifest verifier
 │   ├── ledger.py                      # Real-token accounting & replayable TokenLedger
 │   ├── credentials.py                 # OpenAI-compatible provider credential reader
-│   ├── metrics.py                     # Exact O(N) AMI/NMI/ARI & partition evaluation audit
-│   ├── cross_day.py                   # Zero-token sliding-window cross-day prototype linker
+│   ├── metrics.py                     # O(N) AMI/NMI/ARI, Wilcoxon, bootstrap CI, weighted avg & cost summary
+│   ├── pairwise_baseline.py           # Matched-budget boundary post-pair active clustering baseline
+│   ├── cross_day.py                   # Zero-token sliding-window cross-day prototype linker (with oracle flags)
 │   └── anonymizer.py                  # Anti-memorization anonymization & audit utilities
 ├── notebooks/
+│   ├── FRAG_SED_P0_P1_GPU_Experiments_Colab.ipynb               # Self-contained GPU suite (P0-2b, P0-4b, P1-2 BGE-M3/E5)
+│   ├── FRAG_SED_R2_GPU_Hardening_Colab.ipynb                    # Self-contained R2 GPU hardening suite (E5 & bge-m3 causal ladder, wo_cl, coarse stress)
 │   ├── FRAG_SED_Qwen3_Reranker_0p6B_Ablation_Colab.ipynb        # Self-contained Colab ablation suite (Groups A–D)
 │   ├── FRAG_SED_Qwen3_Reranker_0p6B_Calibration_Opt_Colab.ipynb # Threshold calibration & optimal search suite (Group E)
 │   ├── FRAG_SED_Laya_Multilingual_Calibration_Opt_Colab.ipynb   # Laya 4-stage Dev-10 -> Full-37 calibration Colab suite
@@ -67,12 +80,18 @@ Standalone reference implementation of **FRAG-SED**, combining plug-and-play **2
 │   └── FRAG_SED_Clef_Flash_9B_Colab.ipynb                       # Clef-Flash 9B (BF16 / 4-bit) Laya-config Colab runner
 ├── scripts/
 │   ├── run_frag_sed.py                    # Standalone API CLI runner (total-budget & --unbounded)
+│   ├── run_internal_baselines.py          # Cosine-threshold, Oracle upper bound & pluggable Step-0 harness
+│   ├── run_p0_p1_qwen3_8b.py              # Qwen3-8B P0/P1 API verification suite (FR prompt, repeats, anon, post-pair)
+│   ├── run_r2_paper_hardening.py          # R2 paper-hardening runner (causal ladder, sched, anon Dev-10, variance, sens, coarse stress, step0 grid)
+│   ├── run_p0_statistical_audit.py        # Reproducible Pass-5 audit (Holm-Bonferroni, effect sizes, Dev-10 5-vs-3, Tables 1-9)
 │   ├── run_ablation_reranker.py           # Full-dataset Qwen3-Reranker-0.6B ablation runner (Groups A–D)
 │   ├── run_calibration_opt_reranker.py    # Threshold calibration, pure-medoids & optimal search runner (Group E)
 │   ├── run_calibration_opt_laya.py        # Laya 4-stage leak-free hyperparameter search & calibration runner
 │   ├── run_calibration_opt_qwen3_8b.py    # Qwen3-8B API leak-free prompt/k calibration & budget frontier runner
 │   ├── run_kev_laya_config.py             # Kev-9B Full-37 runner reusing Laya optimal configuration
 │   ├── run_clef_laya_config.py            # Clef-Flash 9B Full-37 runner reusing Laya optimal configuration
+│   ├── build_p0_p1_colab_notebook.py      # Generator for the P0/P1 GPU Colab notebook
+│   ├── build_r2_colab_notebook.py         # Generator for the R2 GPU hardening Colab notebook
 │   ├── build_ablation_colab_notebook.py   # Generator for the Colab ablation notebook
 │   ├── build_calibration_colab_notebook.py # Generator for the Reranker Colab calibration & optimal notebook
 │   ├── build_laya_calibration_colab_notebook.py # Generator for the Laya Colab calibration notebook
@@ -112,68 +131,79 @@ Standalone reference implementation of **FRAG-SED**, combining plug-and-play **2
 6. **Run System-1 decision models (`Laya` / `Kev-9B` / `Clef-Flash 9B`, CLI or Google Colab GPU)**:
    ```powershell
    python scripts/run_calibration_opt_laya.py --dry-run
+   python scripts/run_internal_baselines.py --dry-run
    python scripts/run_kev_laya_config.py --quantization auto
    python scripts/run_clef_laya_config.py --quantization auto
    ```
    Or open [FRAG_SED_Laya_Multilingual_Calibration_Opt_Colab.ipynb](notebooks/FRAG_SED_Laya_Multilingual_Calibration_Opt_Colab.ipynb), [FRAG_SED_Kev_9B_Colab.ipynb](notebooks/FRAG_SED_Kev_9B_Colab.ipynb), or [FRAG_SED_Clef_Flash_9B_Colab.ipynb](notebooks/FRAG_SED_Clef_Flash_9B_Colab.ipynb) in Google Colab.
+7. **Run P0/P1 internal baselines, API robustness suite, statistical audit, or Colab GPU suite**:
+   ```powershell
+   python scripts/run_internal_baselines.py --dry-run
+   python scripts/run_p0_p1_qwen3_8b.py --dry-run --suite all
+   python scripts/run_p0_statistical_audit.py
+   ```
+   Or open the self-contained GPU P0/P1 suite ([FRAG_SED_P0_P1_GPU_Experiments_Colab.ipynb](notebooks/FRAG_SED_P0_P1_GPU_Experiments_Colab.ipynb), [Colab Drive Link](https://colab.research.google.com/drive/1CalNNybGqe9sVBD8IzOHK03sFejzchl1)) to execute pluggable Step-0 + `E5` (`P0-2b`), post-pair baseline × `E5` (`P0-4b`), and `BAAI/bge-m3` / `intfloat/multilingual-e5-large` (`P1-2`) on Colab GPUs.
+8. **Run R2 paper-hardening suite (local `Qwen3-8B` API + Colab R2 GPU notebook)**:
+   ```powershell
+   python scripts/run_r2_paper_hardening.py --dry-run --suite all
+   python scripts/run_p0_statistical_audit.py
+   ```
+   To run the companion R2 GPU hardening experiments (`E5_reranker` & `bge-m3 × E5` causal ladder, `wo_cl`, and `coarse_stress`), upload [FRAG_SED_R2_GPU_Hardening_Colab.ipynb](notebooks/FRAG_SED_R2_GPU_Hardening_Colab.ipynb) to Google Colab (T4 GPU), run all cells to generate `r2_gpu_sync_bundle.tar.gz`, extract the bundle into `docs/results/r2_gpu/`, and re-run `python scripts/run_p0_statistical_audit.py`.
 
 ## Verified Experiment Results
 
-All runs below use the Step-0 2D-SE pipeline on `Event2012` (21 blocks, `all-MiniLM-L6-v2`) and `Event2018` (16 blocks, `paraphrase-multilingual-MiniLM-L12-v2`), reporting **AMI / NMI / ARI** (in %, macro-averaged across blocks).
+All runs below use the Step-0 2D-SE pipeline on `Event2012` (21 blocks, `all-MiniLM-L6-v2`) and `Event2018` (16 blocks, `paraphrase-multilingual-MiniLM-L12-v2`), reporting **AMI / NMI / ARI** (in %, macro-averaged across blocks). Primary evaluation ranks leak-free **Dev-10 selected** configurations strictly by held-out **Pooled-27 HO (`M_06+`)**, while post-hoc Full-37 findings and 4-bit zero-shot transfers are separated cleanly.
 
-### 1. Recommended Optimal Hyperparameter Configurations (API SOTA & Local GPU SOTA)
+### 1. External SED Baselines (Literature Values) vs. Leak-Free FRAG-SED
 
-- **Overall #1 Across All Backends (`Qwen/Qwen3-8B` API, `Q5_optimal_full37`)**: Using `prompt_style="inclusive_story"`, `max_medoids=2`, `max_keywords=0`, and `k=1` (keeping prior structural gates `m_split=8, delta=0.12, tau_lo=0.50`) achieves **Pooled-37 Full `88.27 / 88.91 / 84.38`** (`+5.36 AMI / +14.39 ARI` and `-14.1%` tokens vs default `Qwen3-8B`) and **Pooled-27 HO `89.08 / 89.76 / 85.86`**:
+Published external baseline numbers are cited verbatim from **HISEvent (`arXiv:2312.11891`)** and **RPLM-SED (`arXiv:2404.08263`)** on the exact same `Event2012 (M_1..M_21)` and `Event2018 (M_1..M_16)` block splits (`*` indicates known ground-truth $K_t^*$ at inference):
 
-| Rank / Config (`Qwen/Qwen3-8B` API) | Key Hyperparams (`m_split=8, delta=0.12, tau_lo=0.50`) | `Event2012` Full (AMI/NMI/ARI) | `Event2018` Full (AMI/NMI/ARI) | Pooled-37 Full (AMI/NMI/ARI) | 3-Metric Mean | Pooled-27 HO (AMI/NMI/ARI) | Tokens (vs Base) |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **#1 `Q5_optimal_full37` (Overall SOTA)** | **`inclusive_story, med=2, kw=0, k=1`** | **91.96 / 92.69 / 88.60** | **83.42 / 83.96 / 78.84** | **88.27 / 88.91 / 84.38** | **87.19** | **89.08 / 89.76 / 85.86** | 628,306 (-14.1%) |
-| `Q5_opt_B20000_sr10` (Best Cost-Perf) | `inclusive_story, med=2, kw=0, k=1, B=20k, sr=0.10` | 91.90 / 92.60 / 88.39 | 83.13 / 83.66 / 78.41 | 88.11 / 88.74 / 84.07 | 86.97 | 89.05 / 89.71 / 85.83 | 414,593 (-43.3%) |
-| `Q5_opt_B10000` (Low-Token SOTA) | `inclusive_story, med=2, kw=0, k=1, B=10k, sr=0.20` | 91.38 / 92.11 / 87.60 | 82.72 / 83.30 / 77.95 | 87.63 / 88.30 / 83.43 | 86.45 | 88.96 / 89.65 / 85.71 | 313,303 (-57.2%) |
-| `Q5_opt_B5000` (Ultra-Tight Budget) | `inclusive_story, med=2, kw=0, k=1, B=5k, sr=0.20` | 89.79 / 90.60 / 83.59 | 82.00 / 82.65 / 77.98 | 86.42 / 87.16 / 81.17 | 84.92 | 88.57 / 89.30 / 85.11 | **182,871 (-75.0%)** |
-| *Baseline `Q5_base_default_full37`* | `strict, med=2, kw=5, k=4` | 86.36 / 87.63 / 72.49 | 78.39 / 79.30 / 66.71 | 82.91 / 84.03 / 69.99 | 78.98 | 84.68 / 85.85 / 71.65 | 731,452 (ref) |
+| Method & Source | $M_0$ Labels / Known $K_t^*$? | `Event2012` Full | `Event2018` Full | **Pooled-27 HO (Primary)** | Pooled-37 Full |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `EventX` (`arXiv:2312.11891`) | No / No | 17.33 / 60.24 / 9.33 | 16.38 / 44.94 / 6.31 | 17.33 / 55.37 / 7.67 | 16.92 / 53.62 / 8.03 |
+| `PP-GCN` (`arXiv:2404.08263`) | Yes / Yes | 44.19 / 47.71 / 34.71 | 53.56 / 55.12 / 33.94 | 48.70 / 51.74 / 34.96 | 48.24 / 50.92 / 34.38 |
+| `BERT*` (`arXiv:2312.11891`) | Pretrained / Yes | 61.00 / 64.52 / 29.86 | 47.06 / 48.69 / 22.31 | 55.52 / 58.48 / 26.26 | 54.97 / 57.68 / 26.59 |
+| `KPGNN*` (`arXiv:2312.11891`) | Yes / Yes | 67.10 / 69.76 / 44.76 | 55.94 / 56.69 / 20.56 | 63.11 / 65.30 / 35.70 | 62.27 / 64.11 / 34.30 |
+| `QSGNN*` (`arXiv:2312.11891`) | Yes / Yes | 68.52 / 71.05 / 45.05 | 57.50 / 59.12 / 21.75 | 64.30 / 66.63 / 36.26 | 63.76 / 65.89 / 34.97 |
+| `FinEvent^d` (`arXiv:2404.08263`) | Yes / No | 77.67 / 78.76 / 64.52 | 63.25 / 67.94 / 50.31 | 70.22 / 73.56 / 56.81 | 71.43 / 74.08 / 58.38 |
+| `SBERT*` (`arXiv:2312.11891`) | Pretrained / Yes | 77.29 / 79.24 / 44.62 | 67.69 / 68.69 / 35.12 | 74.48 / 76.19 / 40.93 | 73.14 / 74.68 / 40.51 |
+| `RPLM_SED^d` (`arXiv:2404.08263`) | Yes / No | 86.33 / 87.86 / 82.19 | 75.38 / 75.94 / 67.31 | 81.00 / 82.44 / 74.44 | 81.59 / 82.70 / 75.76 |
+| `HISEvent` (`arXiv:2312.11891`) | No / No | 81.67 / 82.67 / 62.90 | 80.81 / 81.50 / 62.25 | 82.56 / 83.44 / 64.52 | 81.30 / 82.16 / 62.62 |
+| **`FRAG-SED` Step 0 (`2D-SE`)** | No (Dev-0) / No | 82.77 / 84.32 / 57.78 | 73.17 / 74.23 / 46.90 | 80.76 / 82.16 / 55.35 | 78.62 / 79.96 / 53.08 |
+| `FRAG-SED × Qwen3-8B` (`Dev-0 Default`, `strict`) | No (Dev-0) / No | 86.36 / 87.63 / 72.49 | 78.38 / 79.29 / 66.67 | 84.68 / 85.84 / 71.63 | 82.91 / 84.02 / 69.97 |
+| `FRAG-SED × Qwen3-Reranker-0.6B` (`A1 Dev-0`, T4 FP16) | No (Dev-0) / No | 87.49 / 88.64 / 76.35 | 79.33 / 80.18 / 69.86 | 86.18 / 87.22 / 77.36 | 83.96 / 84.98 / 73.54 |
+| **`FRAG-SED × Qwen3-Reranker-0.6B` (`E5`, T4 FP16)** | No (+Dev-10) / No | 90.41 / 91.24 / 83.79 | 81.42 / 82.11 / 74.48 | 87.51 / 88.33 / 79.97 | 86.52 / 87.29 / 79.76 |
+| **`FRAG-SED × Qwen3-8B` (`Q5`, $B=5\text{k}$)** | No (+Dev-10) / No | 89.79 / 90.60 / 83.59 | 82.00 / 82.65 / 77.98 | 88.57 / 89.30 / 85.11 | 86.42 / 87.16 / 81.17 |
+| **`FRAG-SED × Qwen3-8B` (`Q5_optimal_full37`)** | No (+Dev-10) / No | **91.96 / 92.69 / 88.60** | **83.42 / 83.96 / 78.84** | **89.08 / 89.76 / 85.86** | **88.27 / 88.91 / 84.38** |
 
-- **Local Single-GPU #1 Across 96 Reranker Runs (`Qwen/Qwen3-Reranker-0.6B`, `E3_nokw_t0p05_med3`)**:
+### 2. Decision Model Comparison (Track A: Leak-Free Native Precision vs. Track B: Zero-Shot 4-Bit Transfer)
 
-```text
-decision_model  = "Qwen/Qwen3-Reranker-0.6B"
-max_medoids     = 3          # 3 representative medoid posts per fragment
-max_keywords    = 0          # Medoids-only summary (no IDF keyword list)
-match_threshold = 0.05       # Calibrated yes/no logit probability threshold
-m_split         = 8          # Step 1 minimum fragment size (verified default)
-delta           = 0.12       # Step 1 semantic separation gate (verified default)
-tau_lo          = 0.50       # Step 2 merge cosine lower bound (verified default)
-k               = 4          # Step 2 pack size (verified default; use k=2 for low-token/FR-best)
-total_budget    = None       # Unbounded full mode (use split_ratio=0.20 under bounded budget)
-```
+- **Track A (Dev-10 Selected, Native Precision, Ranked by `Pooled-27 HO`)**:
+  - `Qwen/Qwen3-8B` (`Q5_optimal_full37`: `inclusive_story, med=2, kw=0, k=1`): HO **`89.08 / 89.76 / 85.86`**, Full **`88.27 / 88.91 / 84.38`** (`628,306` tokens; `B=20k, sr=0.10` achieves **`89.05 / 89.71 / 85.83`** HO with `-43.3%` tokens vs default; `B=10k` reaches **`88.96 / 89.65 / 85.71`** HO).
+  - `Qwen/Qwen3-Reranker-0.6B` (`E5_optimal_combined`: `med=2, kw=0, thr=0.05, k=4`, T4 FP16): HO **`87.51 / 88.33 / 79.97`**, Full **`86.52 / 87.29 / 79.76`** (`671,756` tokens; `B=20k` reaches `87.47 / 88.28 / 79.88` HO). *(Post-hoc Full-37 sensitivity points: `E3_nokw_t0p05_med3` reaches `88.08 / 88.87 / 83.13` HO and `86.94 / 87.69 / 81.87` Full in `140.8s` cold T4 cache; `E3_nokw_t0p05_k2` reaches `88.19 / 88.97 / 82.70` HO.)*
+  - `convaiinnovations/laya-multilingual` (`L5_optimal_hysteresis` / `L5_optimal_unified`, 322M T4 FP32): HO **`83.29 / 84.45 / 64.64`** / `83.04 / 84.27 / 64.41`, Full `81.23 / 82.35 / 62.58` / `81.04 / 82.22 / 62.51` (`139,598` / `139,514` encoder tokens; post-hoc `L4_opt_wo_split`: `83.38 / 84.50 / 64.80` HO, `79,831` tokens).
+- **Track B (Zero-Shot Laya Recipe Transfer, T4 4-bit `nf4_bf16`)**:
+  - `jaredpalmer/kev-9b` (`K3_laya_opt_hysteresis` / `K2_laya_opt_unified`): HO **`84.95 / 85.99 / 71.18`** / `84.71 / 85.79 / 70.82`, Full `83.06 / 84.06 / 68.83` / `82.94 / 83.98 / 68.99` (`106,422` / `105,563` tokens; `K1_laya_opt_wo_split`: `84.98 / 85.99 / 71.24` HO, `56,919` tokens in `499.0s` cold cache).
+  - `Cloudflare/clef-flash` (`C3_laya_opt_hysteresis` / `C2_laya_opt_unified`): HO **`84.33 / 85.42 / 68.95`** / `84.03 / 85.18 / 68.77`, Full `82.12 / 83.17 / 65.56` / `81.84 / 82.95 / 65.44` (`246,924` / `245,912` tokens; `C1_laya_opt_wo_split`: `84.32 / 85.37 / 68.92` HO, `142,666` tokens in `1,090.1s` cold cache).
 
-| Rank / Config (`Qwen3-Reranker-0.6B`) | Key Hyperparams (`m_split=8, delta=0.12, tau_lo=0.50`) | `Event2012` Full (AMI/NMI/ARI) | `Event2018` Full (AMI/NMI/ARI) | Pooled-37 Full (AMI/NMI/ARI) | 3-Metric Mean | Pooled-27 HO (AMI/NMI/ARI) | Tokens (vs `A1`) |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **#1 `E3_nokw_t0p05_med3` (Local T4 Best)** | **`med=3, kw=0, thr=0.05, k=4`** | **90.89 / 91.71 / 86.78** | 81.74 / 82.43 / 75.42 | **86.94 / 87.69 / 81.87** | **85.50** | 88.08 / 88.87 / **83.13** | 832,907 (-18.2%) |
-| **#2 `E3_nokw_t0p05_k2` (Low-Token / FR Best)** | `med=2, kw=0, thr=0.05, k=2` | 90.14 / 90.97 / 83.46 | **82.38 / 83.02 / 77.54** | 86.79 / 87.53 / 80.90 | 85.07 | **88.19 / 88.97** / 82.70 | **665,724 (-34.7%)** |
-| `E2_nokw_thr_0p10` (Balanced 2-Medoid) | `med=2, kw=0, thr=0.10, k=4` | 90.31 / 91.16 / 84.66 | 81.30 / 82.00 / 74.14 | 86.42 / 87.20 / 80.11 | 84.58 | 87.94 / 88.76 / 81.91 | 705,976 (-30.7%) |
-| `E5_optimal_combined` (Leak-Free Dev-10 #1) | `med=2, kw=0, thr=0.05, k=4` | 90.41 / 91.24 / 83.79 | 81.42 / 82.11 / 74.48 | 86.52 / 87.29 / 79.76 | 84.52 | 87.51 / 88.33 / 79.97 | 671,756 (-34.1%) |
-| `E1_def_thr_0p03` (Keep IDF KW) | `med=2, kw=5, thr=0.03, k=4` | 89.49 / 90.39 / 82.64 | 81.77 / 82.47 / 76.81 | 86.15 / 86.96 / 80.12 | 84.41 | 87.97 / 88.78 / 83.11 | 782,461 (-23.2%) |
-| *Baseline `A1_full_default`* | `med=2, kw=5, thr=0.50, k=4` | 87.49 / 88.64 / 76.35 | 79.33 / 80.18 / 69.86 | 83.96 / 84.98 / 73.54 | 80.83 | 86.18 / 87.22 / 77.36 | 1,018,829 (ref) |
+> *Note on Token & Wall-Time Comparability*: Token counts use distinct model tokenizers (`Qwen3`, `mmBERT`, `Qwen3.5`) and wrapper lengths (`Clef` includes schema system framing), so token counts are comparable within a backend but **not** across architectures; `—` denotes cached/mixed replay runs rather than cold-cache runtime.
 
-### 2. Decision Model Comparison (`m_split=8, delta=0.12, tau_lo=0.50` unless noted)
-
-| Decision Model & Setting | `Event2012` Full (AMI/NMI/ARI) | `Event2018` Full (AMI/NMI/ARI) | Pooled-27 HO (AMI/NMI/ARI) | Pooled-37 Full (AMI/NMI/ARI) | Calls (Sp/Mg) | Tokens | Wall(s) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`Qwen/Qwen3-8B` Optimal (`Q5_optimal_full37`: `inclusive_story`, `med=2`, `kw=0`, `k=1`)** | **91.96 / 92.69 / 88.60** | **83.42 / 83.96 / 78.84** | **89.08 / 89.76 / 85.86** | **88.27 / 88.91 / 84.38** | 2,041 (881/1,160) | 628,306 | — |
-| `Qwen/Qwen3-8B` Budget (`Q5_opt_B20000_sr10`, -43.3% tok) | 91.90 / 92.60 / 88.39 | 83.13 / 83.66 / 78.41 | 89.05 / 89.71 / 85.83 | 88.11 / 88.74 / 84.07 | 1,320 (277/1,043) | 414,593 | — |
-| `Qwen/Qwen3-8B` Low-Token (`Q5_opt_B10000`, -57.2% tok) | 91.38 / 92.11 / 87.60 | 82.72 / 83.30 / 77.95 | 88.96 / 89.65 / 85.71 | 87.63 / 88.30 / 83.43 | 1,026 (277/749) | 313,303 | — |
-| `Qwen/Qwen3-Reranker-0.6B` Optimal (`E3_nokw_t0p05_med3`) | 90.89 / 91.71 / 86.78 | 81.74 / 82.43 / 75.42 | 88.08 / 88.87 / 83.13 | 86.94 / 87.69 / 81.87 | 1,459 (880/579) | 832,907 | 140.8 |
-| `Qwen/Qwen3-Reranker-0.6B` Default (`A1`, `thr=0.50`, T4) | 87.49 / 88.64 / 76.35 | 79.33 / 80.18 / 69.86 | 86.18 / 87.22 / 77.36 | 83.96 / 84.98 / 73.54 | 1,673 (880/793) | 1,018,829 | 165.4 |
-| `jaredpalmer/kev-9b` (`K1_laya_opt_wo_split`: `score`, `med=1`, `kw=0`, `thr=0.70`, `k=2`, T4 4-bit) | 87.00 / 88.08 / 71.74 | 77.92 / 78.73 / 65.10 | 84.98 / 85.99 / 71.24 | 83.07 / 84.04 / 68.87 | **292 (0/292)** | **56,919** | 499.0 |
-| `jaredpalmer/kev-9b` (`K3_laya_opt_hysteresis`: `st=0.35`, `ms=32`, `d=0.18`, T4 4-bit) | 86.96 / 88.08 / 71.73 | 77.93 / 78.78 / 65.03 | 84.95 / 85.99 / 71.18 | 83.06 / 84.06 / 68.83 | 740 (447/293) | 106,422 | — |
-| `Qwen/Qwen3-8B` Default (JSON API, `siliconflow`, 8B) | 86.36 / 87.63 / 72.49 | 78.38 / 79.29 / 66.67 | 84.68 / 85.84 / 71.63 | 82.91 / 84.02 / 69.97 | 1,714 (881/833) | 731,895 | 2,544.5 |
-| `Cloudflare/clef-flash` (`C3_laya_opt_hysteresis`: `st=0.35`, `ms=32`, `d=0.18`, T4 4-bit) | 86.86 / 87.99 / 71.65 | 75.89 / 76.85 / 57.57 | 84.33 / 85.42 / 68.95 | 82.12 / 83.17 / 65.56 | 779 (447/332) | 246,924 | 146.5 |
-| `Cloudflare/clef-flash` (`C1_laya_opt_wo_split`: `score`, `med=1`, `kw=0`, `thr=0.70`, `k=2`, T4 4-bit) | 86.85 / 87.95 / 71.61 | 75.81 / 76.72 / 57.41 | 84.32 / 85.37 / 68.92 | 82.08 / 83.09 / 65.47 | 337 (0/337) | 142,666 | 1,090.1 |
-| `convaiinnovations/laya-multilingual` Optimal (`L4_opt_wo_split`: `score`, `med=1`, `kw=0`, `thr=0.70`, `tau=0.70`, `k=2`, w/o Split) | 86.01 / 87.20 / 69.48 | 75.27 / 76.20 / 54.35 | 83.38 / 84.50 / 64.80 | 81.36 / 82.44 / 62.94 | 335 (0/335) | 79,831 | — |
-| `convaiinnovations/laya-multilingual` Leak-Free Dev-10 #1 (`L5_optimal_unified`: `ms=32`, `d=0.18`, `tau=0.70`, `k=2`) | 85.55 / 86.86 / 69.02 | 75.12 / 76.14 / 53.96 | 83.04 / 84.27 / 64.41 | 81.04 / 82.22 / 62.51 | 788 (447/341) | 139,514 | — |
-| `convaiinnovations/laya-multilingual` (`choice`, `thr=0.50`, 322M, T4) | 82.99 / 84.38 / 66.69 | 49.72 / 50.90 / 23.57 | 70.09 / 71.48 / 49.13 | 68.60 / 69.90 / 48.04 | 1,333 (880/453) | 999,166 | 67.5 |
-| Step 0 Only (`2D-SE`, $B=0$) | 82.77 / 84.32 / 57.78 | 73.17 / 74.23 / 46.90 | 80.76 / 82.16 / 55.35 | 78.62 / 79.96 / 53.08 | 0 (0/0) | 0 | — |
+| Decision Model & Setting | Track | `Event2012` Full (AMI/NMI/ARI) | `Event2018` Full (AMI/NMI/ARI) | **Pooled-27 HO (Primary)** | Pooled-37 Full (AMI/NMI/ARI) | Calls (Sp/Mg) | In-Model Tokens | Cold Wall(s) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`Qwen/Qwen3-8B` (`Q5_optimal_full37`: `inclusive_story, k=1`)** | A | **91.96 / 92.69 / 88.60** | **83.42 / 83.96 / 78.84** | **89.08 / 89.76 / 85.86** | **88.27 / 88.91 / 84.38** | 2,041 (881/1,160) | 628,306 | — |
+| `Qwen/Qwen3-8B` (`Q5_opt_B20000_sr10`) | A | 91.90 / 92.60 / 88.39 | 83.13 / 83.66 / 78.41 | 89.05 / 89.71 / 85.83 | 88.11 / 88.74 / 84.07 | 1,320 (277/1,043) | 414,593 | — |
+| `Qwen/Qwen3-8B` (`Q5_opt_B10000`) | A | 91.38 / 92.11 / 87.60 | 82.72 / 83.30 / 77.95 | 88.96 / 89.65 / 85.71 | 87.63 / 88.30 / 83.43 | 1,026 (277/749) | 313,303 | — |
+| **`Qwen/Qwen3-Reranker-0.6B` (`E5_optimal_combined`)** | A | 90.41 / 91.24 / 83.79 | 81.42 / 82.11 / 74.48 | 87.51 / 88.33 / 79.97 | 86.52 / 87.29 / 79.76 | 1,437 (880/557) | 671,756 | — |
+| `Qwen/Qwen3-Reranker-0.6B` Default (`A1`, T4 FP16) | A | 87.49 / 88.64 / 76.35 | 79.33 / 80.18 / 69.86 | 86.18 / 87.22 / 77.36 | 83.96 / 84.98 / 73.54 | 1,673 (880/793) | 1,018,829 | 165.4 |
+| `Qwen/Qwen3-8B` Default (`strict`, JSON API) | A | 86.36 / 87.63 / 72.49 | 78.38 / 79.29 / 66.67 | 84.68 / 85.84 / 71.63 | 82.91 / 84.02 / 69.97 | 1,714 (881/833) | 731,895 | 2,544.5 |
+| `laya-multilingual` (`L5_optimal_hysteresis`, T4 FP32) | A | 85.89 / 87.12 / 69.28 | 75.12 / 76.10 / 53.79 | 83.29 / 84.45 / 64.64 | 81.23 / 82.35 / 62.58 | 785 (447/338) | 139,598 | — |
+| `laya-multilingual` (`choice`, `thr=0.50`, 322M) | A | 82.99 / 84.38 / 66.69 | 49.72 / 50.90 / 23.57 | 70.09 / 71.48 / 49.13 | 68.60 / 69.90 / 48.04 | 1,333 (880/453) | 999,166 | 67.5 |
+| `jaredpalmer/kev-9b` (`K3_laya_opt_hysteresis`, T4 4-bit) | B | 86.96 / 88.08 / 71.73 | 77.93 / 78.78 / 65.03 | 84.95 / 85.99 / 71.18 | 83.06 / 84.06 / 68.83 | 740 (447/293) | 106,422 | — |
+| `Cloudflare/clef-flash` (`C3_laya_opt_hysteresis`, T4 4-bit) | B | 86.86 / 87.99 / 71.65 | 75.89 / 76.85 / 57.57 | 84.33 / 85.42 / 68.95 | 82.12 / 83.17 / 65.56 | 779 (447/332) | 246,924 | — |
+| *Sensitivity:* `Qwen3-Reranker` (`E3_nokw_t0p05_med3`) | *Post-hoc* | 90.89 / 91.71 / 86.78 | 81.74 / 82.43 / 75.42 | 88.08 / 88.87 / 83.13 | 86.94 / 87.69 / 81.87 | 1,459 (880/579) | 832,907 | 140.8 |
+| *Sensitivity:* `kev-9b` (`K1_laya_opt_wo_split`, 4-bit) | *Post-hoc* | 87.00 / 88.08 / 71.74 | 77.92 / 78.73 / 65.10 | 84.98 / 85.99 / 71.24 | 83.07 / 84.04 / 68.87 | 292 (0/292) | 56,919 | 499.0 |
+| *Sensitivity:* `clef-flash` (`C1_laya_opt_wo_split`, 4-bit) | *Post-hoc* | 86.85 / 87.95 / 71.61 | 75.81 / 76.72 / 57.41 | 84.32 / 85.37 / 68.92 | 82.08 / 83.09 / 65.47 | 337 (0/337) | 142,666 | 1,090.1 |
+| Step 0 Only (`2D-SE`, $B=0$) | Ref | 82.77 / 84.32 / 57.78 | 73.17 / 74.23 / 46.90 | 80.76 / 82.16 / 55.35 | 78.62 / 79.96 / 53.08 | 0 (0/0) | 0 | — |
 
 ### 3. Key Ablation & Calibration Highlights (`Qwen/Qwen3-Reranker-0.6B`)
 
@@ -190,9 +220,23 @@ total_budget    = None       # Unbounded full mode (use split_ratio=0.20 under b
 | `E4_opt_B20000` | `E5` + Default Budget $B=20\text{k}$ (`sr=0.20`, -50.8% `A1` tok) | 87.47 / 88.28 / 79.88 | 86.38 / 87.15 / 79.51 | 1,021 (589/432) | 501,387 |
 
 - **Zero-Token Cross-Day Linking (`M_06+`)**: Raises `Event2018` (`proto_attr_only`, `0.85`) `G-AMI / G-ARI` from Step-0 `79.24 / 46.90` to `82.05 / 59.93` (`Clef-Flash C3_laya_opt_hysteresis`), `83.31 / 67.03` (`Kev-9B K1_laya_opt_wo_split`), `83.92 / 69.91` (`Reranker A1`), and **`84.78 / 68.83`** (`Qwen3-8B Q5_optimal_full37`); on `Event2012`, raises `G-AMI / G-ARI` from `86.15 / 39.17` to `88.85 / 51.19` (`Clef-Flash C1`, `proto_only`, `0.90`; `C3`: `88.79 / 51.21`), `89.05 / 50.84` (`Kev-9B`, `proto_only`, `0.90`), `91.33 / 74.32` (`Reranker E5`, `proto_attr_only`), and **`92.34 / 84.36`** (`Qwen3-8B Q5_optimal_full37`, `proto_only`, `0.90`).
+### 4. P0 / P1 & R2 Paper-Hardening Audit, Statistical Significance & Diagnostics
+
+All local (`154` R2 runs + P0/P1 suites) and Colab GPU P0/P1 verification tables are compiled under Pass-5 Holm-Bonferroni correction in [docs/PAPER_TABLES_CANONICAL.md](docs/PAPER_TABLES_CANONICAL.md) (`Tables 1–9`) and [docs/P0_P1_AUDIT_REPORT.md](docs/P0_P1_AUDIT_REPORT.md):
+
+- **Statistical Significance (`Pooled-27 HO`, Wilcoxon + 10,000-bootstrap 95% CI + Holm-Bonferroni `p_holm`)**: Zero-Dev defaults `Q_default` (`84.68 / 85.84 / 71.63`) and `A1` (`86.18 / 87.22 / 77.36`) already significantly beat `HISEvent` and `RPLM_SED^d` on **AMI and NMI** (`p_holm <= 0.0420`), while remaining non-significant on ARI vs $M_0$-supervised `RPLM_SED^d` (`-2.82 / +2.91, p=0.9529 / 0.2687`) prior to calibration. Calibrated `Q5_optimal` (`89.08 / 89.76 / 85.86`, `` `$0.046` ``) decisively beats `Step0_2DSE` (`+8.32 AMI / +30.50 ARI, p_holm=5.41e-06 / 2.29e-06`), `HISEvent` (`+6.52 AMI / +21.34 ARI, p_holm=0.0013 / 3.27e-04`), and `RPLM_SED^d` (`+8.08 AMI / +11.41 ARI, p_holm=5.41e-06 / 4.43e-04`), and improves over `IB_cosine_nosplit_t0p70` (`86.56 / 87.37 / 76.28`; `+2.52 AMI` raw `p=0.0174 / p_holm=0.0522`, NMI `p_holm=0.0452`, Micro HO ARI **`84.12` vs `70.25`**) and `E5_reranker` (`+1.57 AMI, p=0.0176 / p_holm=0.0522`). Under post-weighted micro-averaging, `E5` also outperforms `IB_cosine_best` on ARI (`77.87` vs `70.25`) while macro AMI is statistically tied (`+0.95, p_holm=0.5460`).
+- **3-Rung Matched-Budget Causal Ladder (`Table 3`, `B=20k/10k/5k`)**: Comparing Rung 1 (`PostPair Graph Re-solve`: `79.62 / 80.20 / 80.52` HO AMI) vs Rung 2a (`Cluster DSU noCL`: collapses to `47.62 / 57.56 / 74.38`) vs Rung 2b (`Cluster DSU + CL`: `64.18 / 64.73 / 75.10`, `p_holm=1.62e-04` vs `noCL` at `20k`) vs Rung 3 (`FRAG-SED`: **`89.05 / 88.96 / 88.57` HO AMI**, **`85.83 / 85.71 / 85.11` HO ARI**) yields **`+13.47..+24.88` HO AMI / `+29.68..+39.20` ARI** over Rung 2b and **`+8.05..+9.43` HO AMI** over Rung 1 (`p_holm <= 1.46e-06`). On GPU `E5` (`P0-4b`), fragment verification similarly beats `PostPair` (`79.50–80.37` HO AMI) by `+7.13..+8.01` AMI (`p_holm <= 4.20e-07`).
+- **Component, Scheduling, Stress Safety & Step-0 Grid (`Tables 2, 7, 8, 9`)**: Under clean `2D-SE`, `Q5_wo_split` maintains `89.03 / 85.90` HO (`-45.6%` tokens, `` `$0.025` ``), while on **`coarse_kmeans` and `noisy_2dse` stress tests (`Table 8`)**, full `Step 1` splitting significantly outperforms `wo_split` (`+1.41 AMI, p_holm=1.63e-05` and `+0.61 AMI, p_holm=0.0013`). Orthogonal schedulers (`utility`, `cosine`, `size_only`) tie at single budgets and all decisively beat **5-seed Random** (`88.57/85.11` vs `83.82±0.35 / 67.44±1.24` at `B=5k`), while disabling budget rollover (`no_rollover`) yields identical `Q5` scores (`p=1.000`). On `Q5 (k=1)`, `kw=0/2/5` are statistically tied (`p_holm=1.000`, making `kw=0` a `-13%..-16%` token saver), and `k=4` exhibits list-order bias (`sim_asc`/`shuffle`: `-0.77/-1.02` AMI). Across an 11-point `Step-0` grid (`Table 9A`), over-split `k=10` recovers to **`89.26 / 86.52`** HO while over-merged `k=25` stalls at `87.78 / 82.48`; `Table 9B` diagnoses `Event2018 M_09` (`Q5_rubric_strict_k1` `76.22/61.60`, `net_fm=-42,808`) and calibrated vs uncalibrated budget monotonicity.
+- **Pluggable Step-0 & Strong Multilingual Embeddings (`P0-2b` & `P1-2` Colab T4)**: On Full-37 (`P0-2b`), `FRAG-SED × E5` rescues `spherical_kmeans` (`61.94/17.22 -> 85.24/79.34` HO, `+62.12 ARI, p_holm=4.20e-07`) and `hdbscan` (`45.23/37.33 -> 79.48/74.34` HO, `p_holm=4.20e-07`), while `2D-SE` preserves top accuracy (`87.51`) with `4.2x–24.3x` fewer tokens. On `Event2018` (`P1-2`), `BAAI/bge-m3` (`tau_knn*=0.60`) reaches **`91.71 / 92.01 / 87.99` Full** (**`93.67 / 93.93 / 90.98` HO-11**, `p_holm=0.0049`), while under `multilingual-e5-large` anisotropy (`rand p50=0.8232`), `CosineThresholdClient` collapses (`2.79` Full AMI) yet `FRAG-SED × E5` maintains **`89.06 / 89.38 / 83.88` Full** (`90.25` HO-11, `p_holm=0.0049`).
+- **Multi-Source Variance & Leak-Free Dev-10 100% Anonymization (`Tables 5C–5D`)**: Across `HO-27`, independent `temp=0.0` repeats yield **`89.08 ± 0.000`**, `temp=0.3` 3-seed yields `89.07 ± 0.012 / 85.86 ± 0.023`, and 3 paraphrase prompts yield `89.06 ± 0.097 / 85.50 ± 0.529`; native French prompting matches English (`83.68` Full, `+0.26, p=0.3225`). Under 100.00% entity/hashtag/year/URL masking, leak-free `Dev-10` selects `balanced_subevent` for `pseudonym` (**`84.87 / 85.79 / 75.28` HO**, `p_holm=0.0055 / 1.02e-04` vs Step-0) and `strict` for `blind` (`81.51 / 82.97 / 62.67` HO, `p_holm=0.0013`), proving gains do not rely on entity memorization.
+
 - **Full Documentation**:
   - Method specification & pseudocode: [docs/FRAG_SED_Design.md](docs/FRAG_SED_Design.md)
-  - Multi-model & optimal per-block report: [docs/EXPERIMENT_RESULTS.md](docs/EXPERIMENT_RESULTS.md)
+  - Frozen single-precision canonical paper Tables 1–9: [docs/PAPER_TABLES_CANONICAL.md](docs/PAPER_TABLES_CANONICAL.md)
+  - Publication blueprint & 5-figure spec: [docs/PAPER_OUTLINE_DRAFT.md](docs/PAPER_OUTLINE_DRAFT.md)
+  - Pass-5 statistical significance, micro-avg, cost & GPU audit: [docs/P0_P1_AUDIT_REPORT.md](docs/P0_P1_AUDIT_REPORT.md)
+  - Colab GPU P0/P1 concise report: [docs/results/p0_p1_gpu/P0_P1_GPU_REPORT.md](docs/results/p0_p1_gpu/P0_P1_GPU_REPORT.md)
+  - Multi-model & R2 hardening summary report: [docs/EXPERIMENT_RESULTS.md](docs/EXPERIMENT_RESULTS.md)
   - Qwen3-8B API calibration & SOTA report: [docs/CALIBRATION_RESULTS_QWEN3_8B.md](docs/CALIBRATION_RESULTS_QWEN3_8B.md)
   - All 96 Reranker ablation & calibration tables: [docs/ABLATION_RESULTS_QWEN3_RERANKER.md](docs/ABLATION_RESULTS_QWEN3_RERANKER.md)
   - Kev-9B (Laya optimal config) Full-37 & cross-day report: [docs/RESULTS_KEV_9B.md](docs/RESULTS_KEV_9B.md)
