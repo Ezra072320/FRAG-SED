@@ -217,10 +217,16 @@ def load_system_catalog() -> Dict[str, Dict[str, Any]]:
         {"tokenizer": "qwen3_5_bpe", "precision": "T4_NF4", "cold_wall_sec": 1090.1, "is_cached_replay": False},
     )
 
-    # Published External Baselines
+    # Published External Baselines (37 open-set blocks)
     pub = _load_json(OUT_DIR / "published_external_per_block.json")
     if pub is not None:
-        for ext_id, ext_lbl in [("HISEvent", "HISEvent (arXiv:2312.11891, Unsup)"), ("RPLM_SED_d", "RPLM_SED^d (arXiv:2404.08263, M0-Sup)")]:
+        for ext_id, ext_lbl in [
+            ("HISEvent", "HISEvent (AAAI '24, Unsup)"),
+            ("RPLM_SED_d", "RPLM_SED^d (TOIS '24, M0-Sup)"),
+            ("CP_Tuning", "CP-Tuning* (WSDM '23, via RagSEDE)"),
+            ("PromptSED", "PromptSED* (NN '25, via RagSEDE)"),
+            ("RagSEDE", "RagSEDE (WWW '26, deepseek-r1:32b)"),
+        ]:
             if ext_id in pub:
                 systems[ext_id] = {
                     "label": ext_lbl,
@@ -415,7 +421,7 @@ def load_system_catalog() -> Dict[str, Dict[str, Any]]:
         seen_gpu: set = set()
         for p in sorted(r2_gpu_runs.glob("*_event2012.json")):
             eid = p.name[: -len("_event2012.json")]
-            if eid in seen_gpu:
+            if eid in seen_gpu or eid in systems:
                 continue
             p_fr = r2_gpu_runs / f"{eid}_event2018.json"
             if p_fr.exists():
@@ -647,21 +653,26 @@ def main() -> None:
         ("F1_Main_External", "Q5_optimal", "Step0_2DSE"),
         ("F1_Main_External", "Q5_optimal", "HISEvent"),
         ("F1_Main_External", "Q5_optimal", "RPLM_SED_d"),
+        ("F1_Main_External", "Q5_optimal", "RagSEDE"),
         ("F1_Main_External", "Q5_optimal", "IB_cosine_best"),
         ("F1_Main_External", "Q5_optimal", "E5_reranker"),
         ("F1_Main_External", "Q5_B5k", "HISEvent"),
         ("F1_Main_External", "Q5_B5k", "RPLM_SED_d"),
+        ("F1_Main_External", "Q5_B5k", "RagSEDE"),
         ("F1_Main_External", "E5_reranker", "Step0_2DSE"),
         ("F1_Main_External", "E5_reranker", "HISEvent"),
         ("F1_Main_External", "E5_reranker", "RPLM_SED_d"),
+        ("F1_Main_External", "E5_reranker", "RagSEDE"),
         ("F1_Main_External", "E5_reranker", "IB_cosine_best"),
         ("F1_Main_External", "L5_hyst", "Step0_2DSE"),
         ("F1_Main_External", "IB_oracle_upper", "Q5_optimal"),
         # F2: Zero-Dev Defaults vs Baselines & Calibration Uplift
         ("F2_ZeroDev_Defaults", "Q_default", "HISEvent"),
         ("F2_ZeroDev_Defaults", "Q_default", "RPLM_SED_d"),
+        ("F2_ZeroDev_Defaults", "Q_default", "RagSEDE"),
         ("F2_ZeroDev_Defaults", "A1_reranker_def", "HISEvent"),
         ("F2_ZeroDev_Defaults", "A1_reranker_def", "RPLM_SED_d"),
+        ("F2_ZeroDev_Defaults", "A1_reranker_def", "RagSEDE"),
         ("F2_ZeroDev_Defaults", "Q5_optimal", "Q_default"),
         ("F2_ZeroDev_Defaults", "E5_reranker", "A1_reranker_def"),
         # F3: 3-Rung Post-Pair Causal Ladder (Graph Re-solve vs Cluster-DSU vs Fragment-Level)
@@ -684,6 +695,12 @@ def main() -> None:
         ("F3_PostPair_CausalLadder", "E5_reranker", "R2_pair_dsu_e5_B20000"),
         ("F3_PostPair_CausalLadder", "E5_reranker", "R2_pair_dsu_e5_B10000"),
         ("F3_PostPair_CausalLadder", "E5_reranker", "R2_pair_dsu_e5_B5000"),
+        ("F3_PostPair_CausalLadder", "R2_pair_dsu_e5_B20000", "P0_4b_post_pair_e5_B20000"),
+        ("F3_PostPair_CausalLadder", "R2_pair_dsu_e5_B10000", "P0_4b_post_pair_e5_B10000"),
+        ("F3_PostPair_CausalLadder", "R2_pair_dsu_e5_B5000", "P0_4b_post_pair_e5_B5000"),
+        ("F3_PostPair_CausalLadder", "R2_pair_dsu_e5_B20000", "R2_pair_dsu_nocl_e5_B20000"),
+        ("F3_PostPair_CausalLadder", "R2_pair_dsu_e5_B10000", "R2_pair_dsu_nocl_e5_B10000"),
+        ("F3_PostPair_CausalLadder", "R2_pair_dsu_e5_B5000", "R2_pair_dsu_nocl_e5_B5000"),
         # F4: Component, Sensitivity, Scheduling & Rollover Ablations
         ("F4_Component_Scheduling", "Q5_optimal", "Q5_wo_split"),
         ("F4_Component_Scheduling", "Q5_optimal", "Q5_wo_cannot_link"),
@@ -717,6 +734,20 @@ def main() -> None:
         ("F5_CoarseStress_Safety", "R2_stress_noisy_2dse_q5bal_full", "R2_stress_noisy_2dse_q5bal_wo_split"),
         ("F5_CoarseStress_Safety", "R2_stress_noisy_2dse_q5bal_full", "R2_stress_noisy_2dse_q5bal_wo_cl"),
         ("F5_CoarseStress_Safety", "R2_stress_noisy_2dse_q5bal_full", "R2_stress_noisy_2dse_step0"),
+        ("F5_CoarseStress_Safety", "R2_stress_coarse_kmeans_e5_full", "R2_stress_coarse_kmeans_e5_wo_split"),
+        ("F5_CoarseStress_Safety", "R2_stress_coarse_kmeans_e5_full", "R2_stress_coarse_kmeans_e5_wo_cl"),
+        ("F5_CoarseStress_Safety", "R2_stress_coarse_kmeans_e5_full", "R2_stress_coarse_kmeans_step0"),
+        ("F5_CoarseStress_Safety", "R2_stress_coarse_kmeans_e5_hyst", "R2_stress_coarse_kmeans_e5_wo_split"),
+        ("F5_CoarseStress_Safety", "R2_stress_coarse_kmeans_e5_hyst", "R2_stress_coarse_kmeans_e5_full"),
+        ("F5_CoarseStress_Safety", "R2_stress_coarse_kmeans_a1_full", "R2_stress_coarse_kmeans_a1_wo_split"),
+        ("F5_CoarseStress_Safety", "R2_stress_coarse_kmeans_a1_full", "R2_stress_coarse_kmeans_step0"),
+        ("F5_CoarseStress_Safety", "R2_stress_noisy_2dse_e5_full", "R2_stress_noisy_2dse_e5_wo_split"),
+        ("F5_CoarseStress_Safety", "R2_stress_noisy_2dse_e5_full", "R2_stress_noisy_2dse_e5_wo_cl"),
+        ("F5_CoarseStress_Safety", "R2_stress_noisy_2dse_e5_full", "R2_stress_noisy_2dse_step0"),
+        ("F5_CoarseStress_Safety", "R2_stress_noisy_2dse_e5_hyst", "R2_stress_noisy_2dse_e5_wo_split"),
+        ("F5_CoarseStress_Safety", "R2_stress_noisy_2dse_e5_hyst", "R2_stress_noisy_2dse_e5_full"),
+        ("F5_CoarseStress_Safety", "R2_stress_noisy_2dse_a1_full", "R2_stress_noisy_2dse_a1_wo_split"),
+        ("F5_CoarseStress_Safety", "R2_stress_noisy_2dse_a1_full", "R2_stress_noisy_2dse_step0"),
         # F6: Pluggable Step-0 & Track B Transfer
         ("F6_Step0Plug_Transfer", "P0_2b_fragsed_e5_2d_se", "P0_2b_step0_2d_se"),
         ("F6_Step0Plug_Transfer", "P0_2b_fragsed_e5_spherical_kmeans", "P0_2b_step0_spherical_kmeans"),
@@ -735,6 +766,19 @@ def main() -> None:
         ("F7_Robustness_Anon", "Q5_anon_blind_strict", "Step0_2DSE"),
         ("F7_Robustness_Anon", "Q5_anon_blind_balanced", "Q5_anon_blind"),
         ("F7_Robustness_Anon", "Q5_anon_blind_balanced", "Step0_2DSE"),
+        # F8: Full-37 BAAI/bge-m3 Encoder Upgrade
+        ("F8_BGEM3_Full37", "R2_bge_m3_cal_fragsed_q5", "Q5_optimal"),
+        ("F8_BGEM3_Full37", "R2_bge_m3_def_fragsed_q5", "Q5_optimal"),
+        ("F8_BGEM3_Full37", "R2_bge_m3_cal_fragsed_q5", "R2_bge_m3_cal_step0"),
+        ("F8_BGEM3_Full37", "R2_bge_m3_cal_fragsed_q5", "R2_bge_m3_cal_cosine_best"),
+        ("F8_BGEM3_Full37", "R2_bge_m3_cal_fragsed_q5", "R2_bge_m3_cal_fragsed_e5"),
+        ("F8_BGEM3_Full37", "R2_bge_m3_cal_fragsed_q5", "R2_bge_m3_def_fragsed_q5"),
+        ("F8_BGEM3_Full37", "R2_bge_m3_cal_fragsed_e5", "E5_reranker"),
+        ("F8_BGEM3_Full37", "R2_bge_m3_cal_fragsed_e5", "Q5_optimal"),
+        ("F8_BGEM3_Full37", "R2_bge_m3_def_fragsed_e5", "E5_reranker"),
+        ("F8_BGEM3_Full37", "R2_bge_m3_cal_fragsed_e5", "R2_bge_m3_cal_step0"),
+        ("F8_BGEM3_Full37", "R2_bge_m3_cal_fragsed_e5", "R2_bge_m3_cal_cosine_best"),
+        ("F8_BGEM3_Full37", "R2_bge_m3_cal_fragsed_e5", "R2_bge_m3_def_fragsed_e5"),
     ]
     sig_rows: List[Dict[str, Any]] = []
     for family, a_id, b_id in family_pair_specs:
@@ -786,6 +830,8 @@ def main() -> None:
         "Q5_post_pair_B20000", "Q5_post_pair_B10000", "Q5_post_pair_B5000",
         "Q5_post_pair_dsu_B20000", "Q5_post_pair_dsu_B10000", "Q5_post_pair_dsu_B5000",
         "R2_stress_coarse_kmeans_q5_full", "R2_stress_noisy_2dse_q5_full",
+        "R2_bge_m3_cal_fragsed_q5", "R2_bge_m3_def_fragsed_q5",
+        "R2_bge_m3_cal_fragsed_e5", "R2_bge_m3_def_fragsed_e5",
         "E5_reranker", "E3_reranker_med3", "A1_reranker_def",
         "P0_2b_fragsed_e5_spherical_kmeans", "P0_2b_fragsed_e5_hdbscan",
         "P0_4b_post_pair_e5_B20000", "P0_4b_post_pair_e5_B10000", "P0_4b_post_pair_e5_B5000",
@@ -1500,21 +1546,22 @@ def main() -> None:
             md.append("")
         if r2_section.get("step0_grid_rows"):
             md.extend([
-                "### 8.5 Step-0 图构超参 11 点敏感性网格（Full-37）",
+                "### 8.5 Step-0 图构超参 11 点敏感性网格（Full-37：`Step-0` vs `+ Q5` vs `+ E5`）",
                 "",
-                "| `(k_knn, tau_knn, alpha)` | Step-0 `Event2012` | Step-0 `Event2018` | Step-0 `P27 HO` | `+ Q5` `Event2012` | `+ Q5` `Event2018` | **`+ Q5` `P27 HO`** | `+ Q5` `P37 Full` | Calls / Tokens |",
-                "| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+                "| `(k_knn, tau_knn, alpha)` | Step-0 `Event2012` | Step-0 `Event2018` | Step-0 `P27 HO` | `+ Q5` `P27 HO` | `+ Q5` `P37 Full` | `Q5` Calls / Tokens | **`+ E5` `P27 HO`** | `+ E5` `P37 Full` | `E5` Calls / Tokens |",
+                "| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
             ])
             for g in r2_section["step0_grid_rows"]:
-                s0, q5 = g["step0"], g.get("q5")
-                q_en = _fmt3(q5["en_full"]) if q5 else "—"
-                q_fr = _fmt3(q5["fr_full"]) if q5 else "—"
+                s0, q5, e5 = g["step0"], g.get("q5"), g.get("e5")
                 q_ho = _fmt3(q5["p27_macro"]) if q5 else "—"
                 q_p37 = _fmt3(q5["p37_macro"]) if q5 else "—"
                 q_ct = f"{q5['calls']:,} / {q5['tokens']:,}" if q5 else "—"
+                e_ho = _fmt3(e5["p27_macro"]) if e5 else "—"
+                e_p37 = _fmt3(e5["p37_macro"]) if e5 else "—"
+                e_ct = f"{e5['calls']:,} / {e5['tokens']:,}" if e5 else "—"
                 md.append(
                     f"| `({g['knn_k']}, {g['tau_knn']:.2f}, {g['attr_alpha']:.2f})` | {_fmt3(s0['en_full'])} | {_fmt3(s0['fr_full'])} | "
-                    f"{_fmt3(s0['p27_macro'])} | {q_en} | {q_fr} | {q_ho} | {q_p37} | {q_ct} |"
+                    f"{_fmt3(s0['p27_macro'])} | {q_ho} | {q_p37} | {q_ct} | {e_ho} | {e_p37} | {e_ct} |"
                 )
             md.append("")
         if r2_section.get("anon_leakfree_rows"):
@@ -1576,6 +1623,34 @@ def main() -> None:
                     f"| {r['regime']} | `{r['exp_id']}` | {r['p27_ami']:.2f} / {r['p27_nmi']:.2f} / {r['p27_ari']:.2f} | "
                     f"{r['p37_ami']:.2f} / {r['p37_ari']:.2f} | {r['total_calls']:,} ({r['sp_calls']}/{r['mg_calls']}) | {r['total_tokens']:,} | {r['note']} |"
                 )
+            md.append("")
+        if r2_section.get("bge_m3_full37_rows"):
+            md.extend([
+                "### 8.9 Full-37 强多语言嵌入升级对比（`BAAI/bge-m3`: `Step-0` / `Cosine-Best` / `FRAG-SED × E5` / `FRAG-SED × Q5`）",
+                "",
+                "| Regime | Stage (`sys_id`) | $\\tau_{\\text{knn}}$ | `Event2012` Full | `Event2018` Full | **`P27 HO` Macro** | `P27 HO` Micro | `P37 Full` Macro | Calls / Tokens | Net FM (`EN` / `FR`) |",
+                "| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+            ])
+            for r in r2_section["bge_m3_full37_rows"]:
+                md.append(
+                    f"| `{r['regime']}` | {r['stage_label']} (`{r['sys_id']}`) | {r['tau_knn']:.2f} | {_fmt3(r['en_full'])} | {_fmt3(r['fr_full'])} | "
+                    f"**{_fmt3(r['p27_macro'])}** | {_fmt3(r['p27_micro'])} | {_fmt3(r['p37_macro'])} | {r['calls']:,} / {r['tokens']:,} | "
+                    f"{r['en_net_fm']:+,} / {r['fr_net_fm']:+,} |"
+                )
+            f8_rows = [s for s in sig_rows if s["family"] == "F8_BGEM3_Full37" and s["scope"] == "Pooled-27 HO"]
+            if f8_rows:
+                md.extend([
+                    "",
+                    "**`F8_BGEM3_Full37` 配对显著性校验（`Pooled-27 HO`）：**",
+                    "",
+                    "| `A vs B` | Metric | Mean A | Mean B | Diff | 95% CI | Raw `p` | **`p_holm`** | W/T/L |",
+                    "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+                ])
+                for s in f8_rows:
+                    md.append(
+                        f"| `{s['pair']}` | {s['metric']} | {s['mean_a']:.2f} | {s['mean_b']:.2f} | {s['mean_diff']:+.2f} | "
+                        f"`[{s['ci95_low']:+.2f}, {s['ci95_high']:+.2f}]` | {_fmt_p(s['wilcoxon_p'])} | **{_fmt_p(s['p_holm'])}** | {s['win_tie_loss']} |"
+                    )
             md.append("")
 
     REPORT_MD.write_text("\n".join(md) + "\n", encoding="utf-8")
@@ -1785,6 +1860,40 @@ def _build_r2_audit_sections(
             s0_grid_rows.append(row)
     r2["step0_grid_rows"] = s0_grid_rows
 
+    # 5B. Full-37 BAAI/bge-m3 Encoder Upgrade Table
+    cal_s0_meta = systems.get("R2_bge_m3_cal_step0", {}).get("meta_en", {}) or {}
+    cal_tau_default = float((cal_s0_meta.get("extra_meta") or {}).get("tau_knn", 0.60))
+    bge_specs = [
+        ("def", "Step-0 (`2D-SE`, def)", "R2_bge_m3_def_step0"),
+        ("def", "Cosine-Best (def)", "R2_bge_m3_def_cosine_best"),
+        ("def", "`FRAG-SED × E5` (def)", "R2_bge_m3_def_fragsed_e5"),
+        ("def", "`FRAG-SED × Q5` (def)", "R2_bge_m3_def_fragsed_q5"),
+        ("cal", "Step-0 (`2D-SE`, Dev-5 cal)", "R2_bge_m3_cal_step0"),
+        ("cal", "Cosine-Best (Dev-5 cal)", "R2_bge_m3_cal_cosine_best"),
+        ("cal", "`FRAG-SED × E5` (Dev-5 cal)", "R2_bge_m3_cal_fragsed_e5"),
+        ("cal", "`FRAG-SED × Q5` (Dev-5 cal)", "R2_bge_m3_cal_fragsed_q5"),
+    ]
+    bge_rows: List[Dict[str, Any]] = []
+    for reg, st_lbl, sid in bge_specs:
+        if sid not in systems:
+            continue
+        sd = systems[sid]
+        me_em = (sd["meta_en"].get("extra_meta") or {})
+        tk = me_em.get("tau_knn")
+        if tk is None:
+            tk = 0.50 if reg == "def" else cal_tau_default
+        en_fm = sum(int(r.get("audit", {}).get("error_transition", {}).get("net_false_merge_reduction", 0)) for r in sd["meta_en"].get("per_block", {}).values())
+        fr_fm = sum(int(r.get("audit", {}).get("error_transition", {}).get("net_false_merge_reduction", 0)) for r in sd["meta_fr"].get("per_block", {}).values())
+        bge_rows.append({
+            "regime": reg,
+            "stage_label": st_lbl,
+            "tau_knn": float(tk),
+            "en_net_fm": en_fm,
+            "fr_net_fm": fr_fm,
+            **_sys_row_metrics(sid, systems, weighted_dict),
+        })
+    r2["bge_m3_full37_rows"] = bge_rows
+
     # 6. Leak-Free Dev-10 Full-37 Anonymization Table
     anon_lf = r2_sum.get("anon_dev10_leakfree_selection") or {}
     anon_rows: List[Dict[str, Any]] = []
@@ -1887,7 +1996,7 @@ def _build_r2_audit_sections(
     # 8. Win/Loss/Failure & Budget Non-Monotonicity Diagnostics
     wl_rows: List[Dict[str, Any]] = []
     if "Q5_optimal" in systems:
-        for cmp_id in ("Step0_2DSE", "HISEvent", "RPLM_SED_d", "IB_cosine_best", "E5_reranker"):
+        for cmp_id in ("Step0_2DSE", "HISEvent", "RPLM_SED_d", "RagSEDE", "IB_cosine_best", "E5_reranker"):
             if cmp_id not in systems:
                 continue
             for m in ("ami", "ari"):
@@ -1982,7 +2091,7 @@ def _write_canonical_paper_tables(
     r2_section: Optional[Dict[str, Any]] = None,
     dev_audit: Optional[Dict[str, Any]] = None,
 ) -> None:
-    """Emit frozen single-precision canonical paper Tables 1-9 into `docs/PAPER_TABLES_CANONICAL.md`."""
+    """Emit frozen single-precision canonical paper Tables 1-12 into `docs/PAPER_TABLES_CANONICAL.md`."""
     cost_by_id = {c["sys_id"]: c for c in cost_rows}
     sig_lookup = {(r["scope"], r["pair"], r["metric"]): r for r in sig_rows}
     r2 = r2_section or {}
@@ -2025,33 +2134,41 @@ def _write_canonical_paper_tables(
     lines: List[str] = [
         "# FRAG-SED Canonical Frozen Paper Tables (Single-Precision Source of Truth)",
         "",
-        "> 自动生成自 [run_p0_statistical_audit.py](../scripts/run_p0_statistical_audit.py)（基于逐块原始精度指标与 [p0_p1_audit.json](results/p0_p1_audit/p0_p1_audit.json) 单次四舍五入至两位小数）。论文正文与全部同步文档的引用数值均以本文件为唯一权威口径。",
+        "> 自动生成自 [run_p0_statistical_audit.py](../scripts/run_p0_statistical_audit.py)（Pass-6：基于逐块原始精度指标、[p0_p1_audit.json](results/p0_p1_audit/p0_p1_audit.json) 与 [paper_diagnostics/](results/paper_diagnostics/) 单次四舍五入至两位小数）。论文正文与全部同步文档的引用数值均以本文件为唯一权威口径。",
         "",
-        "## Table 1: Main Benchmark Comparison (Published External Baselines, Dev-0 Defaults, Track A Dev-10 & Internal Baselines)",
+        "## Table 1: Main Benchmark Comparison (Published External Baselines incl. LHG & RagSEDE, Dev-0 Defaults, Track A Dev-10 & Internal Baselines)",
         "",
-        "> 注：(1) 外部基线前 9 项取自 `HISEvent` (`arXiv:2312.11891`) 与 `RPLM-SED` (`arXiv:2404.08263`) 同切分论文主表精确算均值；`HISEvent`、`RPLM_SED^d` 与所有 `FRAG-SED` / 内部基线行均由逐块归档统一核算；(2) `Dev-0 Default` 表示零任何开发块标签调参；`Track A` 表示零 $M_0$ 事件训练、仅在隔离前缀 `Dev-10 (M_01..M_05)` 自动校准后单次盲测 `Pooled-27 HO (M_06+)`。",
+        "> 注：(1) 外部基线：前代图/LM/熵方法取自 `HISEvent` (`AAAI '24`, `arXiv:2312.11891`) 与 `RPLM-SED` (`TOIS '24`, `arXiv:2404.08263`) 同切分论文主表精确算均值；`GraphHAM*`、`HyperSED`、`LLM_pseudo` 与 `LHG` (`Qwen3-8B` / `Llama3.1-8B`) 逐字引自 Qiu et al. (`WWW '26`, Tables 2, 3, 10, 11)，原论文按 `(ARI | AMI)` 顺序汇报且未报告 `NMI`，此处统一映射为 `AMI / — / ARI`；`CP-Tuning*`、`PromptSED*`、`RagSEDE`、`HISEvent`、`RPLM_SED^d` 与全部 `FRAG-SED` / 内部基线行均由 37 块逐块归档统一核算（`*` 表示按 `RagSEDE` Tables 1–2 使用真实标签或已知类数 $K_t^*$）；(2) `Dev-0 Default` 表示零任何开发块标签调参；`Track A` 表示零 $M_0$ 事件训练、仅在隔离前缀 `Dev-10 (M_01..M_05)` 自动校准后单次盲测 `Pooled-27 HO (M_06+)`。",
         "",
         "| System | Supervision / Calibration | Known $K_t^*$? | `Event2012` Full | `Event2018` Full | **`Pooled-27 HO` Macro** | `P27 HO` Micro-Weighted | `Pooled-37 Full` Macro | Total USD |",
         "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
 
     ext_static = [
-        ("`EventX` (`arXiv:2312.11891`)", "Unsupervised", "No", "17.33 / 60.24 / 9.33", "16.38 / 44.94 / 6.31", "17.33 / 55.37 / 7.67", "—", "16.92 / 53.62 / 8.03", "—"),
-        ("`PP-GCN` (`arXiv:2404.08263`)", "$M_0$ supervised", "Yes", "44.19 / 47.71 / 34.71", "53.56 / 55.12 / 33.94", "48.70 / 51.74 / 34.96", "—", "48.24 / 50.92 / 34.38", "—"),
-        ("`BERT*` (`arXiv:2312.11891`)", "Pretrained + $K$-means", "Yes", "61.00 / 64.52 / 29.86", "47.06 / 48.69 / 22.31", "55.52 / 58.48 / 26.26", "—", "54.97 / 57.68 / 26.59", "—"),
-        ("`KPGNN*` (`arXiv:2312.11891`)", "$M_0$ GNN", "Yes", "67.10 / 69.76 / 44.76", "55.94 / 56.69 / 20.56", "63.11 / 65.30 / 35.70", "—", "62.27 / 64.11 / 34.30", "—"),
-        ("`QSGNN*` (`arXiv:2312.11891`)", "$M_0$ GNN", "Yes", "68.52 / 71.05 / 45.05", "57.50 / 59.12 / 21.75", "64.30 / 66.63 / 36.26", "—", "63.76 / 65.89 / 34.97", "—"),
-        ("`FinEvent^k` (`arXiv:2404.08263`)", "$M_0$ RL-GNN + $K$-means", "Yes", "70.19 / 72.33 / 40.76", "58.81 / 59.56 / 39.19", "66.11 / 68.11 / 40.04", "—", "65.27 / 66.81 / 40.08", "—"),
-        ("`FinEvent^d` (`arXiv:2404.08263`)", "$M_0$ RL-GNN + DBSCAN", "No", "77.67 / 78.76 / 64.52", "63.25 / 67.94 / 50.31", "70.22 / 73.56 / 56.81", "—", "71.43 / 74.08 / 58.38", "—"),
-        ("`SBERT*` (`arXiv:2312.11891`)", "Pretrained + $K$-means", "Yes", "77.29 / 79.24 / 44.62", "67.69 / 68.69 / 35.12", "74.48 / 76.19 / 40.93", "—", "73.14 / 74.68 / 40.51", "—"),
-        ("`RPLM_SED^k` (`arXiv:2404.08263`)", "$M_0$ Pairwise LM + $K$-means", "Yes", "79.57 / 81.29 / 53.52", "72.94 / 73.88 / 60.44", "77.15 / 78.63 / 54.67", "—", "76.70 / 78.08 / 56.51", "—"),
+        ("`EventX` (`TKDD '20`, via `HISEvent`)", "Unsupervised", "No", "17.33 / 60.24 / 9.33", "16.38 / 44.94 / 6.31", "17.33 / 55.37 / 7.67", "—", "16.92 / 53.62 / 8.03", "—"),
+        ("`PP-GCN` (`IJCAI '19`, via `RPLM-SED`)", "$M_0$ supervised", "Yes", "44.19 / 47.71 / 34.71", "53.56 / 55.12 / 33.94", "48.70 / 51.74 / 34.96", "—", "48.24 / 50.92 / 34.38", "—"),
+        ("`BERT*` (`NAACL '19`, via `HISEvent`)", "Pretrained + $K$-means", "Yes", "61.00 / 64.52 / 29.86", "47.06 / 48.69 / 22.31", "55.52 / 58.48 / 26.26", "—", "54.97 / 57.68 / 26.59", "—"),
+        ("`KPGNN*` (`WWW '21`, via `HISEvent`)", "$M_0$ GNN", "Yes", "67.10 / 69.76 / 44.76", "55.94 / 56.69 / 20.56", "63.11 / 65.30 / 35.70", "—", "62.27 / 64.11 / 34.30", "—"),
+        ("`QSGNN*` (`CIKM '22`, via `HISEvent`)", "$M_0$ GNN", "Yes", "68.52 / 71.05 / 45.05", "57.50 / 59.12 / 21.75", "64.30 / 66.63 / 36.26", "—", "63.76 / 65.89 / 34.97", "—"),
+        ("`GraphHAM*` (`WWW '24`, via `LHG`)", "$M_0$ Hyperbolic GNN", "Yes*", "62.00 / — / 51.00", "73.00 / — / 77.00", "—", "—", "—", "—"),
+        ("`FinEvent^k` (`TPAMI '22`, via `RPLM-SED`)", "$M_0$ RL-GNN + $K$-means", "Yes", "70.19 / 72.33 / 40.76", "58.81 / 59.56 / 39.19", "66.11 / 68.11 / 40.04", "—", "65.27 / 66.81 / 40.08", "—"),
+        ("`FinEvent^d` (`TPAMI '22`, via `RPLM-SED`)", "$M_0$ RL-GNN + DBSCAN", "No", "77.67 / 78.76 / 64.52", "63.25 / 67.94 / 50.31", "70.22 / 73.56 / 56.81", "—", "71.43 / 74.08 / 58.38", "—"),
+        ("`SBERT*` (`EMNLP '19`, via `HISEvent`)", "Pretrained + $K$-means", "Yes", "77.29 / 79.24 / 44.62", "67.69 / 68.69 / 35.12", "74.48 / 76.19 / 40.93", "—", "73.14 / 74.68 / 40.51", "—"),
+        ("`RPLM_SED^k` (`TOIS '24`, `arXiv:2404.08263`)", "$M_0$ Pairwise LM + $K$-means", "Yes", "79.57 / 81.29 / 53.52", "72.94 / 73.88 / 60.44", "77.15 / 78.63 / 54.67", "—", "76.70 / 78.08 / 56.51", "—"),
+        ("`HyperSED` (`AAAI '25`, via `LHG`)", "Unsupervised (Hyperbolic)", "No", "82.00 / — / 80.00", "74.00 / — / 73.00", "—", "—", "—", "—"),
+        ("`LLM_pseudo` (`LHG` Table 11, `Llama3.1-8B`)", "Unsup. 100%-Post LLM", "No", "80.00 / — / 68.00", "75.00 / — / 67.00", "—", "—", "—", "—"),
+        ("`LHG (Qwen3-8B)` (`WWW '26`, Table 10)", "Unsup. 100%-Post LLM + HGCN", "No", "79.35 / — / 69.26", "—", "—", "—", "—", "—"),
+        ("`LHG (Llama3.1-8B)` (`WWW '26`, Tables 2–3)", "Unsup. 100%-Post LLM + HGCN", "No", "83.79 / — / 74.83", "81.29 / — / 76.07", "—", "—", "—", "—"),
     ]
     for row in ext_static:
         lines.append(f"| {row[0]} | {row[1]} | {row[2]} | {row[3]} | {row[4]} | {row[5]} | {row[6]} | {row[7]} | {row[8]} |")
 
     table1_dynamic = [
-        ("HISEvent", "`HISEvent` (`arXiv:2312.11891`)", "Unsupervised (`distiluse` + multi-2DSE)", "No", "—"),
-        ("RPLM_SED_d", "`RPLM_SED^d` (`arXiv:2404.08263`)", "$M_0$ Pairwise LM + DBSCAN", "No", "—"),
+        ("CP_Tuning", "`CP-Tuning*` (`WSDM '23`, via `RagSEDE`)", "$M_0$ Continual Prompt", "Yes*", "—"),
+        ("PromptSED", "`PromptSED*` (`NN '25`, via `RagSEDE`)", "$M_0$ Topic Prompt", "Yes*", "—"),
+        ("HISEvent", "`HISEvent` (`AAAI '24`, `arXiv:2312.11891`)", "Unsupervised (`distiluse` + multi-2DSE)", "No", "—"),
+        ("RPLM_SED_d", "`RPLM_SED^d` (`TOIS '24`, `arXiv:2404.08263`)", "$M_0$ Pairwise LM + DBSCAN", "No", "—"),
+        ("RagSEDE", "`RagSEDE` (`WWW '26`, `deepseek-r1:32b`)", "Unsup. KMS + 32B RAG-LLM", "No", "—"),
         ("Step0_2DSE", "`FRAG-SED` Step-0 Only (`2D-SE`, $B=0$)", "Zero-Label / Zero-Dev", "No", "`$0.000` (CPU)"),
         ("IB_cosine_best", "`IB_cosine_nosplit_t0p70` (Internal Baseline)", "Zero-$M_0$ + Dev-10 ($\\tau_{\\cos}=0.70$)", "No", "`$0.000` (CPU)"),
         ("Q_default", "`FRAG-SED × Qwen3-8B` (`Dev-0 Default`, `strict`)", "**Zero-Label / Zero-Dev**", "No", _usd_str("Q_default")),
@@ -2073,8 +2190,8 @@ def _write_canonical_paper_tables(
         )
     lines.extend([
         "",
-        f"- **Zero-Dev Baseline Significance (`Pooled-27 HO`, Wilcoxon `p` / `p_holm` within `F2_ZeroDev_Defaults`)**: `Q_default vs HISEvent` `{_sig_diff('Q_default vs HISEvent', 'AMI')} AMI` (95% CI {_sig_ci('Q_default vs HISEvent', 'AMI')}, `p={_sig_p('Q_default vs HISEvent', 'AMI')}`, `p_holm={_sig_ph('Q_default vs HISEvent', 'AMI')}`; NMI `{_sig_diff('Q_default vs HISEvent', 'NMI')}`), `Q_default vs RPLM_SED^d` `{_sig_diff('Q_default vs RPLM_SED_d', 'AMI')} AMI` (`p={_sig_p('Q_default vs RPLM_SED_d', 'AMI')}`, `p_holm={_sig_ph('Q_default vs RPLM_SED_d', 'AMI')}`, **ARI `{_sig_diff('Q_default vs RPLM_SED_d', 'ARI')}` `p={_sig_p('Q_default vs RPLM_SED_d', 'ARI')}` non-sig prior to Dev-10 calibration**); `A1_reranker_def vs HISEvent` `{_sig_diff('A1_reranker_def vs HISEvent', 'AMI')} AMI` (`p={_sig_p('A1_reranker_def vs HISEvent', 'AMI')}`, `p_holm={_sig_ph('A1_reranker_def vs HISEvent', 'AMI')}`), `A1_reranker_def vs RPLM_SED^d` `{_sig_diff('A1_reranker_def vs RPLM_SED_d', 'AMI')} AMI` (`p={_sig_p('A1_reranker_def vs RPLM_SED_d', 'AMI')}`, `p_holm={_sig_ph('A1_reranker_def vs RPLM_SED_d', 'AMI')}`, **ARI `{_sig_diff('A1_reranker_def vs RPLM_SED_d', 'ARI')}` `p={_sig_p('A1_reranker_def vs RPLM_SED_d', 'ARI')}`**).",
-        f"- **Track A Peak Significance (`Pooled-27 HO`, `F1_Main_External`)**: `Q5_optimal vs Step0_2DSE` `p_holm={_sig_ph('Q5_optimal vs Step0_2DSE', 'AMI')}`, `vs HISEvent` `p_holm={_sig_ph('Q5_optimal vs HISEvent', 'AMI')}`, `vs RPLM_SED_d` `p_holm={_sig_ph('Q5_optimal vs RPLM_SED_d', 'AMI')}`, `vs IB_cosine_best` `{_sig_diff('Q5_optimal vs IB_cosine_best', 'AMI')} AMI / {_sig_diff('Q5_optimal vs IB_cosine_best', 'ARI')} ARI` (`p={_sig_p('Q5_optimal vs IB_cosine_best', 'AMI')}` / `p_holm={_sig_ph('Q5_optimal vs IB_cosine_best', 'AMI')}`), `vs E5_reranker` `p_holm={_sig_ph('Q5_optimal vs E5_reranker', 'AMI')}`; note `E5_reranker vs IB_cosine_best` macro diff `{_sig_diff('E5_reranker vs IB_cosine_best', 'AMI')} AMI` (`p={_sig_p('E5_reranker vs IB_cosine_best', 'AMI')}`) while Micro-Weighted ARI is **`77.87` vs `70.25`**.",
+        f"- **Zero-Dev Baseline Significance (`Pooled-27 HO`, Wilcoxon `p` / `p_holm` within `F2_ZeroDev_Defaults`)**: `Q_default vs HISEvent` `{_sig_diff('Q_default vs HISEvent', 'AMI')} AMI` (95% CI {_sig_ci('Q_default vs HISEvent', 'AMI')}, `p={_sig_p('Q_default vs HISEvent', 'AMI')}`, `p_holm={_sig_ph('Q_default vs HISEvent', 'AMI')}`; NMI `{_sig_diff('Q_default vs HISEvent', 'NMI')}`), `Q_default vs RPLM_SED^d` `{_sig_diff('Q_default vs RPLM_SED_d', 'AMI')} AMI` (`p={_sig_p('Q_default vs RPLM_SED_d', 'AMI')}`, `p_holm={_sig_ph('Q_default vs RPLM_SED_d', 'AMI')}`, **ARI `{_sig_diff('Q_default vs RPLM_SED_d', 'ARI')}` `p={_sig_p('Q_default vs RPLM_SED_d', 'ARI')}` non-sig prior to Dev-10 calibration**), `Q_default vs RagSEDE` `{_sig_diff('Q_default vs RagSEDE', 'AMI')} AMI` (`p={_sig_p('Q_default vs RagSEDE', 'AMI')}`, `p_holm={_sig_ph('Q_default vs RagSEDE', 'AMI')}`, NMI `{_sig_diff('Q_default vs RagSEDE', 'NMI')}`); `A1_reranker_def vs HISEvent` `{_sig_diff('A1_reranker_def vs HISEvent', 'AMI')} AMI` (`p={_sig_p('A1_reranker_def vs HISEvent', 'AMI')}`, `p_holm={_sig_ph('A1_reranker_def vs HISEvent', 'AMI')}`), `A1_reranker_def vs RPLM_SED^d` `{_sig_diff('A1_reranker_def vs RPLM_SED_d', 'AMI')} AMI` (`p={_sig_p('A1_reranker_def vs RPLM_SED_d', 'AMI')}`, `p_holm={_sig_ph('A1_reranker_def vs RPLM_SED_d', 'AMI')}`, ARI `{_sig_diff('A1_reranker_def vs RPLM_SED_d', 'ARI')}` `p={_sig_p('A1_reranker_def vs RPLM_SED_d', 'ARI')}`), `A1_reranker_def vs RagSEDE` `{_sig_diff('A1_reranker_def vs RagSEDE', 'AMI')} AMI / {_sig_diff('A1_reranker_def vs RagSEDE', 'ARI')} ARI` (`p={_sig_p('A1_reranker_def vs RagSEDE', 'AMI')}`, `p_holm={_sig_ph('A1_reranker_def vs RagSEDE', 'AMI')}`).",
+        f"- **Track A Peak Significance (`Pooled-27 HO`, `F1_Main_External`)**: `Q5_optimal vs Step0_2DSE` `p_holm={_sig_ph('Q5_optimal vs Step0_2DSE', 'AMI')}`, `vs HISEvent` `p_holm={_sig_ph('Q5_optimal vs HISEvent', 'AMI')}`, `vs RPLM_SED_d` `p_holm={_sig_ph('Q5_optimal vs RPLM_SED_d', 'AMI')}`, `vs RagSEDE` `{_sig_diff('Q5_optimal vs RagSEDE', 'AMI')} AMI / {_sig_diff('Q5_optimal vs RagSEDE', 'ARI')} ARI` (95% CI {_sig_ci('Q5_optimal vs RagSEDE', 'AMI')}, `p={_sig_p('Q5_optimal vs RagSEDE', 'AMI')}`, `p_holm={_sig_ph('Q5_optimal vs RagSEDE', 'AMI')}`; ARI `p_holm={_sig_ph('Q5_optimal vs RagSEDE', 'ARI')}`), `Q5_B5k vs RagSEDE` `{_sig_diff('Q5_B5k vs RagSEDE', 'AMI')} AMI / {_sig_diff('Q5_B5k vs RagSEDE', 'ARI')} ARI` (`p_holm={_sig_ph('Q5_B5k vs RagSEDE', 'AMI')} / {_sig_ph('Q5_B5k vs RagSEDE', 'ARI')}`), `E5_reranker vs RagSEDE` `{_sig_diff('E5_reranker vs RagSEDE', 'AMI')} AMI / {_sig_diff('E5_reranker vs RagSEDE', 'ARI')} ARI` (`p_holm={_sig_ph('E5_reranker vs RagSEDE', 'AMI')} / {_sig_ph('E5_reranker vs RagSEDE', 'ARI')}`), `Q5_optimal vs IB_cosine_best` `{_sig_diff('Q5_optimal vs IB_cosine_best', 'AMI')} AMI / {_sig_diff('Q5_optimal vs IB_cosine_best', 'ARI')} ARI` (`p={_sig_p('Q5_optimal vs IB_cosine_best', 'AMI')}` / `p_holm={_sig_ph('Q5_optimal vs IB_cosine_best', 'AMI')}`), `vs E5_reranker` `p_holm={_sig_ph('Q5_optimal vs E5_reranker', 'AMI')}`; note `E5_reranker vs IB_cosine_best` macro diff `{_sig_diff('E5_reranker vs IB_cosine_best', 'AMI')} AMI` (`p={_sig_p('E5_reranker vs IB_cosine_best', 'AMI')}`) while Micro-Weighted ARI is **`77.87` vs `70.25`**.",
         "",
     ])
 
@@ -2288,6 +2405,38 @@ def _write_canonical_paper_tables(
         )
     lines.append("")
 
+    if r2.get("bge_m3_full37_rows"):
+        lines.extend([
+            "### 4C. Full-37 Strong Multilingual Encoder Upgrade (`BAAI/bge-m3`: `Step-0` / `Cosine-Best` / `FRAG-SED × E5` / `FRAG-SED × Q5`)",
+            "",
+            "| Regime | Stage (`sys_id`) | $\\tau_{\\text{knn}}$ | `Event2012` Full | `Event2018` Full | **`P27 HO` Macro** | `P27 HO` Micro | `P37 Full` Macro | Calls / Tokens | Net FM (`EN` / `FR`) | `F8` `p_holm` (`HO` AMI vs Ref) |",
+            "| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |",
+        ])
+        for r in r2["bge_m3_full37_rows"]:
+            sid = r["sys_id"]
+            if sid == "R2_bge_m3_cal_fragsed_e5":
+                p1, p2 = "R2_bge_m3_cal_fragsed_e5 vs E5_reranker", "R2_bge_m3_cal_fragsed_e5 vs Q5_optimal"
+                p3 = "R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_cosine_best"
+                cmp_s = f"`{_sig_diff(p1)}`/`{_sig_ph(p1)}` vs `E5`; `{_sig_diff(p2)}`/`{_sig_ph(p2)}` vs `Q5`; `{_sig_diff(p3)}`/`{_sig_ph(p3)}` vs `Cos`"
+            elif sid == "R2_bge_m3_def_fragsed_e5":
+                p1 = "R2_bge_m3_def_fragsed_e5 vs E5_reranker"
+                cmp_s = f"`{_sig_diff(p1)}` AMI / `{_sig_diff(p1, 'ARI')}` ARI vs `E5` (`p_holm={_sig_ph(p1)}`)"
+            elif sid == "R2_bge_m3_cal_fragsed_q5":
+                p1, p2 = "R2_bge_m3_cal_fragsed_q5 vs Q5_optimal", "R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_cal_fragsed_e5"
+                p3 = "R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_cal_step0"
+                cmp_s = f"`{_sig_diff(p1)}`/`{_sig_ph(p1)}` vs `Q5`; `{_sig_diff(p2)}`/`{_sig_ph(p2)}` vs `bge-E5`; `{_sig_diff(p3)}`/`{_sig_ph(p3)}` vs `S0`"
+            elif sid == "R2_bge_m3_def_fragsed_q5":
+                p1 = "R2_bge_m3_def_fragsed_q5 vs Q5_optimal"
+                cmp_s = f"`{_sig_diff(p1)}` AMI (`p_holm={_sig_ph(p1)}`) vs `Q5_opt`"
+            else:
+                cmp_s = "Base / Heuristic Ref"
+            lines.append(
+                f"| `{r['regime']}` | {r['stage_label']} (`{sid}`) | {r['tau_knn']:.2f} | {_fmt3(r['en_full'])} | {_fmt3(r['fr_full'])} | "
+                f"**{_fmt3(r['p27_macro'])}** | {_fmt3(r['p27_micro'])} | {_fmt3(r['p37_macro'])} | {r['calls']:,} / {r['tokens']:,} | "
+                f"{r['en_net_fm']:+,} / {r['fr_net_fm']:+,} | {cmp_s} |"
+            )
+        lines.append("")
+
     # Table 5: Robustness (Repeats, Native French Prompt, Anonymization x Rubric)
     lines.extend([
         "## Table 5: Reproducibility, Native French Prompt & 100% Anonymization × Rubric Interaction (`Qwen3-8B`)",
@@ -2498,13 +2647,24 @@ def _write_canonical_paper_tables(
         ])
         for r in r2["coarse_stress_rows"]:
             base, vtag, sid = r["base"], r["variant"], r["sys_id"]
-            if vtag in ("q5_wo_split", "q5_wo_cl", "q5bal_wo_split", "q5bal_wo_cl"):
-                pfx = "q5" if vtag.startswith("q5_") else "q5bal"
+            if vtag in ("q5_wo_split", "q5_wo_cl", "q5bal_wo_split", "q5bal_wo_cl", "e5_wo_split", "e5_wo_cl", "a1_wo_split"):
+                pfx = vtag.split("_wo_", 1)[0]
                 pk = f"R2_stress_{base}_{pfx}_full vs {sid}"
                 sa = sig_lookup.get(("Pooled-27 HO", pk, "AMI"))
                 sr = sig_lookup.get(("Pooled-27 HO", pk, "ARI"))
                 cmp_s = f"`{-sa['mean_diff']:+.2f}` / `{-sr['mean_diff']:+.2f}` (`p_holm={_sig_ph(pk, 'AMI')}`)" if sa and sr else "—"
-            elif vtag in ("q5_full", "q5bal_full"):
+            elif vtag == "e5_hyst":
+                pk = f"{sid} vs R2_stress_{base}_e5_wo_split"
+                pk_f = f"{sid} vs R2_stress_{base}_e5_full"
+                sa = sig_lookup.get(("Pooled-27 HO", pk, "AMI"))
+                sr = sig_lookup.get(("Pooled-27 HO", pk, "ARI"))
+                sf = sig_lookup.get(("Pooled-27 HO", pk_f, "AMI"))
+                if sa and sr:
+                    sf_s = f"; `{sf['mean_diff']:+.2f}` vs `e5_full`" if sf else ""
+                    cmp_s = f"`{sa['mean_diff']:+.2f}` / `{sr['mean_diff']:+.2f}` vs `wo_split` (`p_holm={_sig_ph(pk, 'AMI')}`{sf_s})"
+                else:
+                    cmp_s = "—"
+            elif vtag in ("q5_full", "q5bal_full", "e5_full", "a1_full"):
                 pk = f"{sid} vs R2_stress_{base}_step0"
                 sa = sig_lookup.get(("Pooled-27 HO", pk, "AMI"))
                 cmp_s = f"Anchor (`{sa['mean_diff']:+.2f}` vs `step0`, `p_holm={_sig_ph(pk, 'AMI')}`)" if sa else "Anchor"
@@ -2521,16 +2681,20 @@ def _write_canonical_paper_tables(
         lines.extend([
             "## Table 9: 11-Point Step-0 Graph Sensitivity Grid & Failure / Budget Non-Monotonicity Diagnostics",
             "",
-            "| `(k_knn, tau_knn, alpha)` | Step-0 `Event2012` | Step-0 `Event2018` | Step-0 `P27 HO` | `+ Q5` `Event2012` | `+ Q5` `Event2018` | **`+ Q5` `P27 HO`** | `+ Q5` `P37 Full` | Calls / Tokens |",
-            "| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+            "| `(k_knn, tau_knn, alpha)` | Step-0 `Event2012` | Step-0 `Event2018` | Step-0 `P27 HO` | `+ Q5` `P27 HO` | `+ Q5` `P37 Full` | `Q5` Calls / Tok | **`+ E5` `P27 HO`** | `+ E5` `P37 Full` | `E5` Calls / Tok |",
+            "| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
         ])
         for g in r2["step0_grid_rows"]:
-            s0, q5 = g["step0"], g.get("q5")
+            s0, q5, e5 = g["step0"], g.get("q5"), g.get("e5")
+            q_ho = _fmt3(q5["p27_macro"]) if q5 else "—"
+            q_p37 = _fmt3(q5["p37_macro"]) if q5 else "—"
             q_ct = f"{q5['calls']:,} / {q5['tokens']:,}" if q5 else "—"
+            e_ho = _fmt3(e5["p27_macro"]) if e5 else "—"
+            e_p37 = _fmt3(e5["p37_macro"]) if e5 else "—"
+            e_ct = f"{e5['calls']:,} / {e5['tokens']:,}" if e5 else "—"
             lines.append(
                 f"| `({g['knn_k']}, {g['tau_knn']:.2f}, {g['attr_alpha']:.2f})` | {_fmt3(s0['en_full'])} | {_fmt3(s0['fr_full'])} | "
-                f"{_fmt3(s0['p27_macro'])} | {_fmt3(q5['en_full']) if q5 else '—'} | {_fmt3(q5['fr_full']) if q5 else '—'} | "
-                f"{_fmt3(q5['p27_macro']) if q5 else '—'} | {_fmt3(q5['p37_macro']) if q5 else '—'} | {q_ct} |"
+                f"{_fmt3(s0['p27_macro'])} | {q_ho} | {q_p37} | {q_ct} | {e_ho} | {e_p37} | {e_ct} |"
             )
         lines.append("")
     wld = r2.get("win_loss_diag") or {}
@@ -2555,6 +2719,186 @@ def _write_canonical_paper_tables(
             lines.append(
                 f"| {r['regime']} | `{r['exp_id']}` | {r['p27_ami']:.2f} / {r['p27_nmi']:.2f} / {r['p27_ari']:.2f} | "
                 f"{r['p37_ami']:.2f} / {r['p37_ari']:.2f} | {r['total_calls']:,} ({r['sp_calls']}/{r['mg_calls']}) | {r['total_tokens']:,} | {r['note']} |"
+            )
+        lines.append("")
+
+    # Table 10: Complete Per-Block Open-Set Benchmark Comparison (Event2012 M_01..M_21 & Event2018 M_01..M_16)
+    pb_cols = [
+        ("HISEvent", "`HISEvent`"),
+        ("RPLM_SED_d", "`RPLM_SED^d`"),
+        ("RagSEDE", "`RagSEDE`"),
+        ("Step0_2DSE", "`Step-0`"),
+        ("IB_cosine_best", "`Cosine`"),
+        ("E5_reranker", "`E5 (0.6B)`"),
+        ("Q5_B5k", "`Q5_B5k`"),
+        ("Q5_optimal", "**`Q5_optimal`**"),
+    ]
+    pb_cols = [(sid, lbl) for sid, lbl in pb_cols if sid in systems]
+    if pb_cols:
+        lines.extend([
+            "## Table 10: Complete Per-Block Open-Set Benchmark Comparison (`Event2012 M_01..M_21` & `Event2018 M_01..M_16`, AMI / NMI / ARI)",
+            "",
+            "> 注：严格对齐 `RagSEDE` (WWW '26, Tables 1–2) 逐块汇报体例，统一为 **`AMI / NMI / ARI`**（%）。`Dev-5` 为 `M_01..M_05`，`HO` 为盲测留出集 `M_06+`。",
+            "",
+            "### 10A. `Event2012` Full 21 Open-Set Blocks (`M_01..M_21`)",
+            "",
+            "| Block (`N`) | " + " | ".join(lbl for _, lbl in pb_cols) + " |",
+            "| :--- | " + " | ".join(":---:" for _ in pb_cols) + " |",
+        ])
+        for bk in EN_FULL_KEYS:
+            n_p = EVENT2012_N_POSTS[bk]
+            vals = [_fmt3(systems[sid]["Event2012"][bk]) for sid, _ in pb_cols]
+            lines.append(f"| `{bk}` ({n_p:,}) | " + " | ".join(vals) + " |")
+        for sum_lbl, bks, is_micro in [
+            ("**Dev-5 Macro (`M_01..M_05`)**", [f"M_{b:02d}" for b in range(1, 6)], False),
+            ("**HO-16 Macro (`M_06..M_21`)**", EN_HO_KEYS, False),
+            ("**Full-21 Macro (`M_01..M_21`)**", EN_FULL_KEYS, False),
+            ("**Full-21 Micro-Weighted**", EN_FULL_KEYS, True),
+        ]:
+            vals = []
+            for sid, _ in pb_cols:
+                wa = weighted_block_average(systems[sid]["Event2012"], bks)
+                vals.append(_fmt3(wa["micro_weighted"] if is_micro else wa["macro"]))
+            lines.append(f"| {sum_lbl} | " + " | ".join(vals) + " |")
+        lines.extend([
+            "",
+            "### 10B. `Event2018` Full 16 Open-Set Blocks (`M_01..M_16`)",
+            "",
+            "| Block (`N`) | " + " | ".join(lbl for _, lbl in pb_cols) + " |",
+            "| :--- | " + " | ".join(":---:" for _ in pb_cols) + " |",
+        ])
+        for bk in FR_FULL_KEYS:
+            n_p = EVENT2018_N_POSTS[bk]
+            vals = [_fmt3(systems[sid]["Event2018"][bk]) for sid, _ in pb_cols]
+            lines.append(f"| `{bk}` ({n_p:,}) | " + " | ".join(vals) + " |")
+        for sum_lbl, bks, is_micro in [
+            ("**Dev-5 Macro (`M_01..M_05`)**", [f"M_{b:02d}" for b in range(1, 6)], False),
+            ("**HO-11 Macro (`M_06..M_16`)**", FR_HO_KEYS, False),
+            ("**Full-16 Macro (`M_01..M_16`)**", FR_FULL_KEYS, False),
+            ("**Full-16 Micro-Weighted**", FR_FULL_KEYS, True),
+        ]:
+            vals = []
+            for sid, _ in pb_cols:
+                wa = weighted_block_average(systems[sid]["Event2018"], bks)
+                vals.append(_fmt3(wa["micro_weighted"] if is_micro else wa["macro"]))
+            lines.append(f"| {sum_lbl} | " + " | ".join(vals) + " |")
+        lines.append("")
+
+    # Table 11: Cold-Cache End-to-End Runtime on 3 Largest Open-Set Blocks (RagSEDE Fig. 5 protocol)
+    eff_diag = _load_json(ROOT / "docs" / "results" / "paper_diagnostics" / "efficiency_largest_blocks.json")
+    e3_en = _load_json(ROOT / "docs" / "results" / "ablation_qwen3_reranker_0p6b" / "E3_nokw_t0p05_med3_event2012.json") or {}
+    e3_fr = _load_json(ROOT / "docs" / "results" / "ablation_qwen3_reranker_0p6b" / "E3_nokw_t0p05_med3_event2018.json") or {}
+    a1_en = _load_json(ROOT / "docs" / "results" / "event2012_frag_sed_qwen3_reranker_0p6b_unbounded_t0p5_ms8_d0p12_results.json") or {}
+    a1_fr = _load_json(ROOT / "docs" / "results" / "event2018_frag_sed_qwen3_reranker_0p6b_unbounded_t0p5_ms8_d0p12_results.json") or {}
+    if eff_diag or (e3_en and e3_fr):
+        lines.extend([
+            "## Table 11: Cold-Cache End-to-End Runtime & Speedup on 3 Largest Open-Set Blocks (`RagSEDE` Fig. 5 Protocol)",
+            "",
+            "| System & Hardware | `Event2012 M_01` (8,722) | `Event2018 M_01` (5,356) | `Event2012 M_07` (5,278) | Total 3-Block (s) | Speedup vs `RagSEDE` (`32B` / `4o-mini`) | Calls (`M01/FR01/M07`) |",
+            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+        ])
+        rag_32b_sum = 13680.0 + 5880.0 + 6000.0
+        rag_4om_sum = 1320.0 + 960.0 + 840.0
+
+        def _fmt_sec(v: float) -> str:
+            if v >= 3600.0:
+                h = int(v // 3600)
+                m = int(round((v - h * 3600) / 60.0))
+                return f"{v:,.0f}s ({h}h {m}m)"
+            if v >= 600.0:
+                return f"{v:,.0f}s ({v / 60.0:.1f}m)"
+            return f"{v:.2f}s"
+
+        def _spd_str(tot_s: float) -> str:
+            if tot_s <= 0:
+                return "—"
+            return f"{rag_32b_sum / tot_s:,.1f}× / {rag_4om_sum / tot_s:,.1f}×"
+
+        ext_time_rows = [
+            ("`RagSEDE w/o KMS` (`deepseek-r1:32b`, Fig. 5)", 108000.0, 92640.0, 86040.0, "—", ">108ks (`>30h`)", "92,640s (25h 44m)", "86,040s (23h 54m)"),
+            ("`HISEvent` (`RagSEDE` Fig. 5)", 15360.0, 6000.0, 3180.0, "0 / 0 / 0", "15,360s (4h 16m)", "6,000s (1h 40m)", "3,180s (53m)"),
+            ("`RagSEDE` (`deepseek-r1:32b`, 2×RTX 6000 Ada)", 13680.0, 5880.0, 6000.0, "KMS + RAG", "13,680s (3h 48m)", "5,880s (1h 38m)", "6,000s (1h 40m)"),
+            ("`RagSEDE` (`gpt-4o-mini` API, Fig. 5)", 1320.0, 960.0, 840.0, "KMS + RAG", "1,320s (22m)", "960s (16m)", "840s (14m)"),
+        ]
+        for nm, t1, t2, t3, cl_s, s1, s2, s3 in ext_time_rows:
+            tsum = t1 + t2 + t3
+            spd = "—" if "w/o KMS" in nm else ("1.0× / 0.12×" if "32b" in nm else ("8.2× / 1.0×" if "4o-mini" in nm else _spd_str(tsum)))
+            lines.append(f"| {nm} | {s1} | {s2} | {s3} | {tsum:,.0f}s | {spd} | {cl_s} |")
+
+        s0b = (eff_diag or {}).get("step0_blocks", {})
+        if s0b:
+            t_m01 = float(s0b["Event2012_M01"]["step0_total_sec"])
+            t_fr1 = float(s0b["Event2018_M01"]["step0_total_sec"])
+            t_m07 = float(s0b["Event2012_M07"]["step0_total_sec"])
+            s0_sum = t_m01 + t_fr1 + t_m07
+            lines.append(
+                f"| `FRAG-SED` Step-0 Only (GTX 1650 embed + CPU graph/2D-SE) | {t_m01:.2f}s | {t_fr1:.2f}s | {t_m07:.2f}s | {s0_sum:.2f}s | {_spd_str(s0_sum)} | 0 / 0 / 0 |"
+            )
+
+        e5l = (eff_diag or {}).get("e5_reranker_cold_local", {})
+        if "Event2012_M01" in e5l and "Event2018_M01" in e5l and "Event2012_M07" in e5l:
+            dev_nm = e5l["Event2012_M01"].get("device", "Local GPU")
+            t1, t2, t3 = float(e5l["Event2012_M01"]["e2e_total_sec"]), float(e5l["Event2018_M01"]["e2e_total_sec"]), float(e5l["Event2012_M07"]["e2e_total_sec"])
+            c1, c2, c3 = int(e5l["Event2012_M01"]["calls"]), int(e5l["Event2018_M01"]["calls"]), int(e5l["Event2012_M07"]["calls"])
+            lines.append(
+                f"| `FRAG-SED × E5_reranker` (0.6B FP16 cold @ {dev_nm} 4GB) | {_fmt_sec(t1)} | {_fmt_sec(t2)} | {_fmt_sec(t3)} | {t1+t2+t3:.2f}s | {_spd_str(t1+t2+t3)} | {c1} / {c2} / {c3} |"
+            )
+
+        if e3_en and e3_fr and s0b:
+            e3_v1 = float(e3_en["per_block"]["M_01"]["api_wall_sec"])
+            e3_v2 = float(e3_fr["per_block"]["M_01"]["api_wall_sec"])
+            e3_v3 = float(e3_en["per_block"]["M_07"]["api_wall_sec"])
+            t1 = float(s0b["Event2012_M01"]["step0_total_sec"]) + e3_v1
+            t2 = float(s0b["Event2018_M01"]["step0_total_sec"]) + e3_v2
+            t3 = float(s0b["Event2012_M07"]["step0_total_sec"]) + e3_v3
+            c1, c2, c3 = int(e3_en["per_block"]["M_01"]["calls"]), int(e3_fr["per_block"]["M_01"]["calls"]), int(e3_en["per_block"]["M_07"]["calls"])
+            lines.append(
+                f"| `FRAG-SED × E3_reranker` (0.6B T4 FP16 cold verif + GTX1650 Step-0) | {e3_v1:.2f}s + {s0b['Event2012_M01']['step0_total_sec']:.2f}s = **{t1:.2f}s** | "
+                f"{e3_v2:.2f}s + {s0b['Event2018_M01']['step0_total_sec']:.2f}s = **{t2:.2f}s** | "
+                f"{e3_v3:.2f}s + {s0b['Event2012_M07']['step0_total_sec']:.2f}s = **{t3:.2f}s** | {t1+t2+t3:.2f}s | {_spd_str(t1+t2+t3)} | {c1} / {c2} / {c3} |"
+            )
+
+        if a1_en and a1_fr and s0b:
+            a1_v1 = float(a1_en["per_block"]["M_01"]["api_wall_sec"])
+            a1_v2 = float(a1_fr["per_block"]["M_01"]["api_wall_sec"])
+            a1_v3 = float(a1_en["per_block"]["M_07"]["api_wall_sec"])
+            t1 = float(s0b["Event2012_M01"]["step0_total_sec"]) + a1_v1
+            t2 = float(s0b["Event2018_M01"]["step0_total_sec"]) + a1_v2
+            t3 = float(s0b["Event2012_M07"]["step0_total_sec"]) + a1_v3
+            c1, c2, c3 = int(a1_en["per_block"]["M_01"]["calls"]), int(a1_fr["per_block"]["M_01"]["calls"]), int(a1_en["per_block"]["M_07"]["calls"])
+            lines.append(
+                f"| `FRAG-SED × A1_reranker_def` (0.6B T4 FP16 cold verif + GTX1650 Step-0) | {t1:.2f}s | {t2:.2f}s | {t3:.2f}s | {t1+t2+t3:.2f}s | {_spd_str(t1+t2+t3)} | {c1} / {c2} / {c3} |"
+            )
+
+        for key_nm, lbl in [("q5_optimal_cold_api", "`FRAG-SED × Q5_optimal` (Qwen3-8B SiliconFlow API cold + Step-0)"), ("q5_b5k_cold_api", "`FRAG-SED × Q5_B5k` (Qwen3-8B SiliconFlow API cold + Step-0)")]:
+            qd = (eff_diag or {}).get(key_nm, {})
+            if "Event2012_M01" in qd and "Event2018_M01" in qd and "Event2012_M07" in qd:
+                t1, t2, t3 = float(qd["Event2012_M01"]["e2e_total_sec"]), float(qd["Event2018_M01"]["e2e_total_sec"]), float(qd["Event2012_M07"]["e2e_total_sec"])
+                c1, c2, c3 = int(qd["Event2012_M01"]["calls"]), int(qd["Event2018_M01"]["calls"]), int(qd["Event2012_M07"]["calls"])
+                lines.append(
+                    f"| {lbl} | {_fmt_sec(t1)} | {_fmt_sec(t2)} | {_fmt_sec(t3)} | {t1+t2+t3:.2f}s | {_spd_str(t1+t2+t3)} | {c1} / {c2} / {c3} |"
+                )
+        lines.append("")
+
+    # Table 12: Full-37 Post Exposure, Unqueried Propagation & Decision/Parse Error Audit
+    exp_diag = _load_json(ROOT / "docs" / "results" / "paper_diagnostics" / "exposure_propagation_error_audit.json")
+    if exp_diag and exp_diag.get("systems"):
+        lines.extend([
+            "## Table 12: Full-37 Post Exposure (`all_shown`), Unqueried Propagation (`ΔMicro-B³`) & Error-Taxonomy Audit (`98,775` Posts)",
+            "",
+            "| System (`sys_id`) | Shown / Total | Micro Shown % (`EN` / `FR`) | Macro % (`Min–Max`) | Unqueried Net Imp (`Imp / Deg`) | Mean Unq ΔMicro-B³ | Calls (`Sp_acc/cal`, `Mg_ops/cal`) | Parse Err (%) | Net FS Red. (`FS/Call`) | Net FM Red. |",
+            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        ])
+        for r in exp_diag["systems"]:
+            lines.append(
+                f"| `{r['sys_id']}` | {r['shown_posts_total']:,} / {r['total_posts']:,} | "
+                f"{r['shown_micro_pct']:.2f}% ({r['shown_en_micro_pct']:.2f}% / {r['shown_fr_micro_pct']:.2f}%) | "
+                f"{r['shown_macro_pct']:.2f}% ({r['shown_min_pct']:.2f}%–{r['shown_max_pct']:.2f}%) | "
+                f"{r['unqueried_net_improved_posts']:+,} ({r['unqueried_improved_posts']:,} / {r['unqueried_degraded_posts']:,}) | "
+                f"{r['mean_unqueried_delta_micro_b3']:+.2f} | "
+                f"{r['total_calls']:,} ({r['split_accepted']}/{r['split_calls']}, {r['merge_ops']}/{r['merge_calls']}) | "
+                f"{r['parse_errors']} ({r['parse_error_rate_pct']:.3f}%) | "
+                f"{r['net_fs_red']:+,} ({r['fs_per_call']:,}) | {r['net_fm_red']:+,} |"
             )
         lines.append("")
 

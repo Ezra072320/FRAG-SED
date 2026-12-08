@@ -6,15 +6,18 @@
 
 | Family | 对比组合 (`A vs B`) | 指标 | Mean A | Mean B | Diff | 95% CI | Raw `p` | **`p_holm`** | Rank-Biserial `r` | Cohen `dz` | W/T/L |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `F1_Main_External` | `Q5_optimal vs Step0_2DSE` | AMI | 89.08 | 80.76 | +8.32 | `[+5.95, +10.82]` | 4.92e-07 | **5.41e-06** | +0.952 | +1.284 | 25/0/2 |
-| `F1_Main_External` | `Q5_optimal vs Step0_2DSE` | NMI | 89.76 | 82.16 | +7.60 | `[+5.40, +9.93]` | 4.92e-07 | **5.41e-06** | +0.952 | +1.256 | 25/0/2 |
-| `F1_Main_External` | `Q5_optimal vs Step0_2DSE` | ARI | 85.86 | 55.35 | +30.50 | `[+22.55, +38.65]` | 2.09e-07 | **2.29e-06** | +0.968 | +1.418 | 25/0/2 |
+| `F1_Main_External` | `Q5_optimal vs Step0_2DSE` | AMI | 89.08 | 80.76 | +8.32 | `[+5.95, +10.82]` | 4.92e-07 | **6.88e-06** | +0.952 | +1.284 | 25/0/2 |
+| `F1_Main_External` | `Q5_optimal vs Step0_2DSE` | NMI | 89.76 | 82.16 | +7.60 | `[+5.40, +9.93]` | 4.92e-07 | **6.88e-06** | +0.952 | +1.256 | 25/0/2 |
+| `F1_Main_External` | `Q5_optimal vs Step0_2DSE` | ARI | 85.86 | 55.35 | +30.50 | `[+22.55, +38.65]` | 2.09e-07 | **2.92e-06** | +0.968 | +1.418 | 25/0/2 |
 | `F1_Main_External` | `Q5_optimal vs HISEvent` | AMI | 89.08 | 82.56 | +6.52 | `[+3.69, +9.41]` | 2.09e-04 | **0.0013** | +0.767 | +0.846 | 23/0/4 |
 | `F1_Main_External` | `Q5_optimal vs HISEvent` | NMI | 89.76 | 83.44 | +6.32 | `[+3.58, +9.05]` | 3.39e-04 | **0.0020** | +0.746 | +0.855 | 22/0/5 |
-| `F1_Main_External` | `Q5_optimal vs HISEvent` | ARI | 85.86 | 64.52 | +21.34 | `[+13.08, +29.86]` | 4.09e-05 | **3.27e-04** | +0.831 | +0.949 | 22/0/5 |
-| `F1_Main_External` | `Q5_optimal vs RPLM_SED_d` | AMI | 89.08 | 81.00 | +8.08 | `[+5.96, +10.19]` | 4.92e-07 | **5.41e-06** | +0.952 | +1.413 | 26/0/1 |
-| `F1_Main_External` | `Q5_optimal vs RPLM_SED_d` | NMI | 89.76 | 82.44 | +7.32 | `[+5.17, +9.44]` | 2.04e-06 | **1.84e-05** | +0.921 | +1.268 | 25/0/2 |
-| `F1_Main_External` | `Q5_optimal vs RPLM_SED_d` | ARI | 85.86 | 74.44 | +11.41 | `[+6.62, +16.23]` | 6.33e-05 | **4.43e-04** | +0.815 | +0.868 | 23/0/4 |
+| `F1_Main_External` | `Q5_optimal vs HISEvent` | ARI | 85.86 | 64.52 | +21.34 | `[+13.08, +29.86]` | 4.09e-05 | **4.50e-04** | +0.831 | +0.949 | 22/0/5 |
+| `F1_Main_External` | `Q5_optimal vs RPLM_SED_d` | AMI | 89.08 | 81.00 | +8.08 | `[+5.96, +10.19]` | 4.92e-07 | **6.88e-06** | +0.952 | +1.413 | 26/0/1 |
+| `F1_Main_External` | `Q5_optimal vs RPLM_SED_d` | NMI | 89.76 | 82.44 | +7.32 | `[+5.17, +9.44]` | 2.04e-06 | **2.45e-05** | +0.921 | +1.268 | 25/0/2 |
+| `F1_Main_External` | `Q5_optimal vs RPLM_SED_d` | ARI | 85.86 | 74.44 | +11.41 | `[+6.62, +16.23]` | 6.33e-05 | **6.33e-04** | +0.815 | +0.868 | 23/0/4 |
+| `F1_Main_External` | `Q5_optimal vs RagSEDE` | AMI | 89.08 | 82.63 | +6.45 | `[+4.07, +9.07]` | 3.02e-05 | **3.02e-04** | +0.841 | +0.950 | 22/0/5 |
+| `F1_Main_External` | `Q5_optimal vs RagSEDE` | NMI | 89.76 | 83.89 | +5.87 | `[+3.70, +8.30]` | 2.21e-05 | **2.21e-04** | +0.852 | +0.944 | 22/0/5 |
+| `F1_Main_External` | `Q5_optimal vs RagSEDE` | ARI | 85.86 | 70.48 | +15.38 | `[+9.07, +22.30]` | 1.84e-04 | **0.0017** | +0.772 | +0.848 | 20/0/7 |
 | `F1_Main_External` | `Q5_optimal vs IB_cosine_best` | AMI | 89.08 | 86.56 | +2.52 | `[+0.48, +4.74]` | 0.0174 | **0.0522** | +0.518 | +0.433 | 19/0/8 |
 | `F1_Main_External` | `Q5_optimal vs IB_cosine_best` | NMI | 89.76 | 87.37 | +2.39 | `[+0.45, +4.50]` | 0.0151 | **0.0452** | +0.529 | +0.431 | 19/0/8 |
 | `F1_Main_External` | `Q5_optimal vs IB_cosine_best` | ARI | 85.86 | 76.28 | +9.58 | `[+2.60, +16.62]` | 0.0151 | **0.0570** | +0.529 | +0.498 | 19/0/8 |
@@ -23,94 +26,133 @@
 | `F1_Main_External` | `Q5_optimal vs E5_reranker` | ARI | 85.86 | 79.97 | +5.88 | `[+1.87, +10.19]` | 0.0142 | **0.0570** | +0.550 | +0.516 | 19/1/7 |
 | `F1_Main_External` | `Q5_B5k vs HISEvent` | AMI | 88.57 | 82.56 | +6.01 | `[+3.26, +8.66]` | 3.39e-04 | **0.0017** | +0.746 | +0.822 | 23/0/4 |
 | `F1_Main_External` | `Q5_B5k vs HISEvent` | NMI | 89.30 | 83.44 | +5.85 | `[+3.21, +8.37]` | 4.27e-04 | **0.0021** | +0.735 | +0.836 | 23/0/4 |
-| `F1_Main_External` | `Q5_B5k vs HISEvent` | ARI | 85.11 | 64.52 | +20.59 | `[+13.86, +27.53]` | 1.59e-05 | **1.43e-04** | +0.862 | +1.111 | 22/0/5 |
-| `F1_Main_External` | `Q5_B5k vs RPLM_SED_d` | AMI | 88.57 | 81.00 | +7.57 | `[+5.19, +9.97]` | 3.77e-06 | **3.02e-05** | +0.905 | +1.164 | 25/0/2 |
-| `F1_Main_External` | `Q5_B5k vs RPLM_SED_d` | NMI | 89.30 | 82.44 | +6.85 | `[+4.51, +9.30]` | 1.14e-05 | **9.08e-05** | +0.873 | +1.056 | 23/0/4 |
-| `F1_Main_External` | `Q5_B5k vs RPLM_SED_d` | ARI | 85.11 | 74.44 | +10.66 | `[+5.31, +16.07]` | 0.0017 | **0.0084** | +0.667 | +0.725 | 21/0/6 |
-| `F1_Main_External` | `E5_reranker vs Step0_2DSE` | AMI | 87.51 | 80.76 | +6.75 | `[+4.99, +8.59]` | 4.47e-08 | **5.40e-07** | +0.989 | +1.415 | 26/0/1 |
-| `F1_Main_External` | `E5_reranker vs Step0_2DSE` | NMI | 88.33 | 82.16 | +6.17 | `[+4.53, +7.88]` | 7.45e-08 | **8.90e-07** | +0.984 | +1.391 | 25/0/2 |
-| `F1_Main_External` | `E5_reranker vs Step0_2DSE` | ARI | 79.97 | 55.35 | +24.62 | `[+18.17, +31.23]` | 1.49e-07 | **1.79e-06** | +0.974 | +1.411 | 25/0/2 |
+| `F1_Main_External` | `Q5_B5k vs HISEvent` | ARI | 85.11 | 64.52 | +20.59 | `[+13.86, +27.53]` | 1.59e-05 | **1.91e-04** | +0.862 | +1.111 | 22/0/5 |
+| `F1_Main_External` | `Q5_B5k vs RPLM_SED_d` | AMI | 88.57 | 81.00 | +7.57 | `[+5.19, +9.97]` | 3.77e-06 | **4.15e-05** | +0.905 | +1.164 | 25/0/2 |
+| `F1_Main_External` | `Q5_B5k vs RPLM_SED_d` | NMI | 89.30 | 82.44 | +6.85 | `[+4.51, +9.30]` | 1.14e-05 | **1.25e-04** | +0.873 | +1.056 | 23/0/4 |
+| `F1_Main_External` | `Q5_B5k vs RPLM_SED_d` | ARI | 85.11 | 74.44 | +10.66 | `[+5.31, +16.07]` | 0.0017 | **0.0101** | +0.667 | +0.725 | 21/0/6 |
+| `F1_Main_External` | `Q5_B5k vs RagSEDE` | AMI | 88.57 | 82.63 | +5.94 | `[+3.64, +8.45]` | 6.33e-05 | **5.07e-04** | +0.815 | +0.912 | 22/0/5 |
+| `F1_Main_External` | `Q5_B5k vs RagSEDE` | NMI | 89.30 | 83.89 | +5.41 | `[+3.30, +7.73]` | 7.29e-05 | **5.83e-04** | +0.809 | +0.901 | 21/0/6 |
+| `F1_Main_External` | `Q5_B5k vs RagSEDE` | ARI | 85.11 | 70.48 | +14.63 | `[+7.66, +21.67]` | 9.20e-04 | **0.0064** | +0.698 | +0.772 | 19/0/8 |
+| `F1_Main_External` | `E5_reranker vs Step0_2DSE` | AMI | 87.51 | 80.76 | +6.75 | `[+4.99, +8.59]` | 4.47e-08 | **6.70e-07** | +0.989 | +1.415 | 26/0/1 |
+| `F1_Main_External` | `E5_reranker vs Step0_2DSE` | NMI | 88.33 | 82.16 | +6.17 | `[+4.53, +7.88]` | 7.45e-08 | **1.12e-06** | +0.984 | +1.391 | 25/0/2 |
+| `F1_Main_External` | `E5_reranker vs Step0_2DSE` | ARI | 79.97 | 55.35 | +24.62 | `[+18.17, +31.23]` | 1.49e-07 | **2.24e-06** | +0.974 | +1.411 | 25/0/2 |
 | `F1_Main_External` | `E5_reranker vs HISEvent` | AMI | 87.51 | 82.56 | +4.95 | `[+2.43, +7.43]` | 5.36e-04 | **0.0021** | +0.725 | +0.733 | 23/0/4 |
 | `F1_Main_External` | `E5_reranker vs HISEvent` | NMI | 88.33 | 83.44 | +4.88 | `[+2.46, +7.25]` | 5.98e-04 | **0.0024** | +0.720 | +0.756 | 22/0/5 |
-| `F1_Main_External` | `E5_reranker vs HISEvent` | ARI | 79.97 | 64.52 | +15.46 | `[+8.59, +22.41]` | 3.39e-04 | **0.0020** | +0.746 | +0.842 | 21/0/6 |
-| `F1_Main_External` | `E5_reranker vs RPLM_SED_d` | AMI | 87.51 | 81.00 | +6.51 | `[+3.73, +9.08]` | 5.49e-05 | **3.84e-04** | +0.820 | +0.897 | 23/0/4 |
-| `F1_Main_External` | `E5_reranker vs RPLM_SED_d` | NMI | 88.33 | 82.44 | +5.88 | `[+3.22, +8.43]` | 5.49e-05 | **3.84e-04** | +0.820 | +0.841 | 23/0/4 |
+| `F1_Main_External` | `E5_reranker vs HISEvent` | ARI | 79.97 | 64.52 | +15.46 | `[+8.59, +22.41]` | 3.39e-04 | **0.0027** | +0.746 | +0.842 | 21/0/6 |
+| `F1_Main_External` | `E5_reranker vs RPLM_SED_d` | AMI | 87.51 | 81.00 | +6.51 | `[+3.73, +9.08]` | 5.49e-05 | **4.94e-04** | +0.820 | +0.897 | 23/0/4 |
+| `F1_Main_External` | `E5_reranker vs RPLM_SED_d` | NMI | 88.33 | 82.44 | +5.88 | `[+3.22, +8.43]` | 5.49e-05 | **4.94e-04** | +0.820 | +0.841 | 23/0/4 |
 | `F1_Main_External` | `E5_reranker vs RPLM_SED_d` | ARI | 79.97 | 74.44 | +5.53 | `[-0.96, +11.67]` | 0.0436 | **0.0871** | +0.444 | +0.321 | 20/0/7 |
+| `F1_Main_External` | `E5_reranker vs RagSEDE` | AMI | 87.51 | 82.63 | +4.88 | `[+2.81, +7.03]` | 1.84e-04 | **0.0013** | +0.772 | +0.859 | 21/0/6 |
+| `F1_Main_External` | `E5_reranker vs RagSEDE` | NMI | 88.33 | 83.89 | +4.44 | `[+2.51, +6.43]` | 1.43e-04 | **9.99e-04** | +0.783 | +0.849 | 22/0/5 |
+| `F1_Main_External` | `E5_reranker vs RagSEDE` | ARI | 79.97 | 70.48 | +9.49 | `[+3.71, +15.20]` | 0.0019 | **0.0101** | +0.661 | +0.612 | 20/0/7 |
 | `F1_Main_External` | `E5_reranker vs IB_cosine_best` | AMI | 87.51 | 86.56 | +0.95 | `[-0.82, +2.85]` | 0.5460 | **0.5460** | +0.138 | +0.189 | 13/0/14 |
 | `F1_Main_External` | `E5_reranker vs IB_cosine_best` | NMI | 88.33 | 87.37 | +0.95 | `[-0.73, +2.76]` | 0.5149 | **0.5149** | +0.148 | +0.199 | 13/0/14 |
 | `F1_Main_External` | `E5_reranker vs IB_cosine_best` | ARI | 79.97 | 76.28 | +3.69 | `[-2.98, +10.44]` | 0.5149 | **0.5149** | +0.148 | +0.201 | 14/0/13 |
-| `F1_Main_External` | `L5_hyst vs Step0_2DSE` | AMI | 83.29 | 80.76 | +2.53 | `[+1.59, +3.62]` | 2.52e-06 | **2.27e-05** | +0.915 | +0.912 | 23/0/4 |
-| `F1_Main_External` | `L5_hyst vs Step0_2DSE` | NMI | 84.45 | 82.16 | +2.29 | `[+1.45, +3.26]` | 1.64e-06 | **1.64e-05** | +0.926 | +0.929 | 23/0/4 |
-| `F1_Main_External` | `L5_hyst vs Step0_2DSE` | ARI | 64.64 | 55.35 | +9.29 | `[+5.33, +14.00]` | 1.04e-06 | **1.04e-05** | +0.936 | +0.771 | 24/0/3 |
-| `F1_Main_External` | `IB_oracle_upper vs Q5_optimal` | AMI | 91.62 | 89.08 | +2.54 | `[+1.59, +3.68]` | 2.98e-08 | **3.90e-07** | +0.995 | +0.891 | 26/0/1 |
-| `F1_Main_External` | `IB_oracle_upper vs Q5_optimal` | NMI | 92.12 | 89.76 | +2.36 | `[+1.47, +3.45]` | 2.98e-08 | **3.90e-07** | +0.995 | +0.880 | 26/0/1 |
-| `F1_Main_External` | `IB_oracle_upper vs Q5_optimal` | ARI | 91.99 | 85.86 | +6.13 | `[+3.16, +9.86]` | 2.98e-08 | **3.90e-07** | +0.995 | +0.669 | 26/0/1 |
-| `F2_ZeroDev_Defaults` | `Q_default vs HISEvent` | AMI | 84.68 | 82.56 | +2.12 | `[-0.13, +4.13]` | 0.0162 | **0.0420** | +0.524 | +0.368 | 21/0/6 |
-| `F2_ZeroDev_Defaults` | `Q_default vs HISEvent` | NMI | 85.84 | 83.44 | +2.40 | `[+0.17, +4.38]` | 0.0121 | **0.0311** | +0.545 | +0.424 | 21/0/6 |
-| `F2_ZeroDev_Defaults` | `Q_default vs HISEvent` | ARI | 71.63 | 64.52 | +7.11 | `[+2.15, +12.30]` | 0.0151 | **0.0603** | +0.529 | +0.523 | 19/0/8 |
-| `F2_ZeroDev_Defaults` | `Q_default vs RPLM_SED_d` | AMI | 84.68 | 81.00 | +3.68 | `[+0.14, +6.93]` | 0.0140 | **0.0420** | +0.534 | +0.399 | 20/0/7 |
-| `F2_ZeroDev_Defaults` | `Q_default vs RPLM_SED_d` | NMI | 85.84 | 82.44 | +3.40 | `[+0.11, +6.42]` | 0.0104 | **0.0311** | +0.556 | +0.400 | 20/0/7 |
-| `F2_ZeroDev_Defaults` | `Q_default vs RPLM_SED_d` | ARI | 71.63 | 74.44 | -2.82 | `[-12.51, +6.37]` | 0.9529 | **0.9529** | -0.016 | -0.110 | 16/0/11 |
-| `F2_ZeroDev_Defaults` | `A1_reranker_def vs HISEvent` | AMI | 86.18 | 82.56 | +3.63 | `[+1.21, +5.86]` | 0.0020 | **0.0082** | +0.656 | +0.575 | 22/0/5 |
-| `F2_ZeroDev_Defaults` | `A1_reranker_def vs HISEvent` | NMI | 87.22 | 83.44 | +3.78 | `[+1.42, +5.96]` | 0.0010 | **0.0051** | +0.693 | +0.618 | 22/0/5 |
-| `F2_ZeroDev_Defaults` | `A1_reranker_def vs HISEvent` | ARI | 77.36 | 64.52 | +12.84 | `[+7.42, +18.80]` | 6.33e-05 | **3.80e-04** | +0.815 | +0.837 | 23/0/4 |
-| `F2_ZeroDev_Defaults` | `A1_reranker_def vs RPLM_SED_d` | AMI | 86.18 | 81.00 | +5.18 | `[+2.11, +8.09]` | 0.0015 | **0.0076** | +0.672 | +0.636 | 22/0/5 |
-| `F2_ZeroDev_Defaults` | `A1_reranker_def vs RPLM_SED_d` | NMI | 87.22 | 82.44 | +4.78 | `[+1.87, +7.59]` | 0.0014 | **0.0055** | +0.677 | +0.624 | 22/0/5 |
-| `F2_ZeroDev_Defaults` | `A1_reranker_def vs RPLM_SED_d` | ARI | 77.36 | 74.44 | +2.91 | `[-5.47, +10.65]` | 0.2687 | **0.8060** | +0.249 | +0.134 | 18/0/9 |
-| `F2_ZeroDev_Defaults` | `Q5_optimal vs Q_default` | AMI | 89.08 | 84.68 | +4.40 | `[+2.43, +6.58]` | 1.10e-04 | **6.59e-04** | +0.794 | +0.788 | 24/0/3 |
-| `F2_ZeroDev_Defaults` | `Q5_optimal vs Q_default` | NMI | 89.76 | 85.84 | +3.92 | `[+2.06, +5.95]` | 2.36e-04 | **0.0014** | +0.762 | +0.750 | 23/0/4 |
-| `F2_ZeroDev_Defaults` | `Q5_optimal vs Q_default` | ARI | 85.86 | 71.63 | +14.23 | `[+7.35, +21.76]` | 3.39e-04 | **0.0017** | +0.746 | +0.737 | 23/0/4 |
-| `F2_ZeroDev_Defaults` | `E5_reranker vs A1_reranker_def` | AMI | 87.51 | 86.18 | +1.32 | `[+0.09, +2.78]` | 0.0362 | **0.0420** | +0.460 | +0.367 | 19/0/8 |
-| `F2_ZeroDev_Defaults` | `E5_reranker vs A1_reranker_def` | NMI | 88.33 | 87.22 | +1.10 | `[-0.04, +2.45]` | 0.0491 | **0.0491** | +0.434 | +0.330 | 19/0/8 |
-| `F2_ZeroDev_Defaults` | `E5_reranker vs A1_reranker_def` | ARI | 79.97 | 77.36 | +2.62 | `[-1.98, +7.76]` | 0.3361 | **0.8060** | +0.217 | +0.199 | 17/0/10 |
-| `F3_PostPair_CausalLadder` | `Q5_optimal vs Q5_post_pair_B20000` | AMI | 89.08 | 79.62 | +9.46 | `[+7.04, +12.01]` | 2.98e-08 | **4.20e-07** | +0.995 | +1.403 | 26/0/1 |
-| `F3_PostPair_CausalLadder` | `Q5_optimal vs Q5_post_pair_B20000` | NMI | 89.76 | 81.14 | +8.61 | `[+6.37, +11.00]` | 2.98e-08 | **4.50e-07** | +0.995 | +1.369 | 26/0/1 |
-| `F3_PostPair_CausalLadder` | `Q5_optimal vs Q5_post_pair_B20000` | ARI | 85.86 | 51.29 | +34.57 | `[+26.77, +42.50]` | 2.98e-08 | **4.80e-07** | +0.995 | +1.630 | 26/0/1 |
-| `F3_PostPair_CausalLadder` | `Q5_B20k_sr10 vs Q5_post_pair_B20000` | AMI | 89.05 | 79.62 | +9.43 | `[+7.02, +11.99]` | 4.47e-08 | **4.90e-07** | +0.989 | +1.401 | 26/0/1 |
-| `F3_PostPair_CausalLadder` | `Q5_B20k_sr10 vs Q5_post_pair_B20000` | NMI | 89.71 | 81.14 | +8.57 | `[+6.32, +10.98]` | 7.45e-08 | **7.50e-07** | +0.984 | +1.363 | 26/0/1 |
-| `F3_PostPair_CausalLadder` | `Q5_B20k_sr10 vs Q5_post_pair_B20000` | ARI | 85.83 | 51.29 | +34.54 | `[+26.76, +42.45]` | 4.47e-08 | **6.30e-07** | +0.989 | +1.625 | 26/0/1 |
-| `F3_PostPair_CausalLadder` | `Q5_B10k vs Q5_post_pair_B10000` | AMI | 88.96 | 80.20 | +8.76 | `[+6.39, +11.34]` | 2.98e-08 | **4.20e-07** | +0.995 | +1.320 | 26/0/1 |
-| `F3_PostPair_CausalLadder` | `Q5_B10k vs Q5_post_pair_B10000` | NMI | 89.65 | 81.67 | +7.98 | `[+5.78, +10.37]` | 1.04e-07 | **9.40e-07** | +0.979 | +1.293 | 26/0/1 |
-| `F3_PostPair_CausalLadder` | `Q5_B10k vs Q5_post_pair_B10000` | ARI | 85.71 | 53.76 | +31.95 | `[+24.27, +39.87]` | 7.45e-08 | **8.20e-07** | +0.984 | +1.530 | 26/0/1 |
-| `F3_PostPair_CausalLadder` | `Q5_B5k vs Q5_post_pair_B5000` | AMI | 88.57 | 80.52 | +8.05 | `[+6.06, +10.16]` | 7.45e-08 | **6.00e-07** | +0.984 | +1.461 | 26/0/1 |
-| `F3_PostPair_CausalLadder` | `Q5_B5k vs Q5_post_pair_B5000` | NMI | 89.30 | 81.94 | +7.36 | `[+5.50, +9.32]` | 1.04e-07 | **9.40e-07** | +0.979 | +1.436 | 26/0/1 |
-| `F3_PostPair_CausalLadder` | `Q5_B5k vs Q5_post_pair_B5000` | ARI | 85.11 | 54.79 | +30.32 | `[+23.55, +37.12]` | 1.04e-07 | **9.40e-07** | +0.979 | +1.656 | 25/0/2 |
-| `F3_PostPair_CausalLadder` | `Q5_B20k_sr10 vs Q5_post_pair_dsu_B20000` | AMI | 89.05 | 64.18 | +24.88 | `[+17.59, +32.27]` | 4.47e-08 | **4.90e-07** | +0.989 | +1.251 | 26/0/1 |
-| `F3_PostPair_CausalLadder` | `Q5_B20k_sr10 vs Q5_post_pair_dsu_B20000` | NMI | 89.71 | 65.36 | +24.35 | `[+17.09, +31.75]` | 4.47e-08 | **5.40e-07** | +0.989 | +1.229 | 26/0/1 |
-| `F3_PostPair_CausalLadder` | `Q5_B20k_sr10 vs Q5_post_pair_dsu_B20000` | ARI | 85.83 | 46.63 | +39.20 | `[+29.48, +48.86]` | 4.47e-08 | **6.30e-07** | +0.989 | +1.490 | 26/0/1 |
-| `F3_PostPair_CausalLadder` | `Q5_B10k vs Q5_post_pair_dsu_B10000` | AMI | 88.96 | 64.73 | +24.24 | `[+17.14, +31.49]` | 4.47e-08 | **4.90e-07** | +0.989 | +1.246 | 26/0/1 |
-| `F3_PostPair_CausalLadder` | `Q5_B10k vs Q5_post_pair_dsu_B10000` | NMI | 89.65 | 65.92 | +23.72 | `[+16.68, +30.97]` | 4.47e-08 | **5.40e-07** | +0.989 | +1.224 | 26/0/1 |
-| `F3_PostPair_CausalLadder` | `Q5_B10k vs Q5_post_pair_dsu_B10000` | ARI | 85.71 | 47.17 | +38.55 | `[+28.91, +48.08]` | 4.47e-08 | **6.30e-07** | +0.989 | +1.473 | 26/0/1 |
-| `F3_PostPair_CausalLadder` | `Q5_B5k vs Q5_post_pair_dsu_B5000` | AMI | 88.57 | 75.10 | +13.47 | `[+9.36, +17.87]` | 2.09e-07 | **1.46e-06** | +0.968 | +1.168 | 25/0/2 |
-| `F3_PostPair_CausalLadder` | `Q5_B5k vs Q5_post_pair_dsu_B5000` | NMI | 89.30 | 76.32 | +12.98 | `[+9.01, +17.25]` | 1.49e-07 | **1.04e-06** | +0.974 | +1.165 | 25/0/2 |
-| `F3_PostPair_CausalLadder` | `Q5_B5k vs Q5_post_pair_dsu_B5000` | ARI | 85.11 | 55.43 | +29.68 | `[+20.33, +39.12]` | 2.04e-06 | **1.43e-05** | +0.921 | +1.164 | 24/0/3 |
-| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B20000 vs Q5_post_pair_B20000` | AMI | 64.18 | 79.62 | -15.44 | `[-23.38, -7.74]` | 0.0032 | **0.0120** | -0.630 | -0.724 | 10/0/17 |
-| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B20000 vs Q5_post_pair_B20000` | NMI | 65.36 | 81.14 | -15.78 | `[-23.57, -8.23]` | 0.0015 | **0.0076** | -0.672 | -0.755 | 9/0/18 |
-| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B20000 vs Q5_post_pair_B20000` | ARI | 46.63 | 51.29 | -4.66 | `[-17.58, +8.85]` | 0.4410 | **0.8821** | -0.175 | -0.130 | 13/0/14 |
-| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B10000 vs Q5_post_pair_B10000` | AMI | 64.73 | 80.20 | -15.48 | `[-23.34, -7.78]` | 0.0027 | **0.0120** | -0.640 | -0.732 | 9/0/18 |
-| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B10000 vs Q5_post_pair_B10000` | NMI | 65.92 | 81.67 | -15.74 | `[-23.45, -8.20]` | 0.0020 | **0.0082** | -0.656 | -0.761 | 9/0/18 |
-| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B10000 vs Q5_post_pair_B10000` | ARI | 47.17 | 53.76 | -6.60 | `[-19.68, +7.29]` | 0.2687 | **0.8060** | -0.249 | -0.180 | 11/0/16 |
-| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B5000 vs Q5_post_pair_B5000` | AMI | 75.10 | 80.52 | -5.42 | `[-10.43, -0.46]` | 0.0859 | **0.1719** | -0.381 | -0.401 | 11/0/16 |
-| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B5000 vs Q5_post_pair_B5000` | NMI | 76.32 | 81.94 | -5.63 | `[-10.38, -0.98]` | 0.0585 | **0.1169** | -0.418 | -0.441 | 11/0/16 |
-| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B5000 vs Q5_post_pair_B5000` | ARI | 55.43 | 54.79 | +0.64 | `[-12.09, +13.74]` | 0.8779 | **0.8821** | -0.037 | +0.018 | 14/0/13 |
-| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B20000 vs Q5_post_pair_dsu_nocl_B20000` | AMI | 64.18 | 47.62 | +16.55 | `[+9.99, +23.88]` | 2.70e-05 | **1.62e-04** | +1.000 | +0.871 | 23/4/0 |
-| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B20000 vs Q5_post_pair_dsu_nocl_B20000` | NMI | 65.36 | 48.81 | +16.55 | `[+9.92, +23.91]` | 2.70e-05 | **1.62e-04** | +1.000 | +0.865 | 23/4/0 |
-| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B20000 vs Q5_post_pair_dsu_nocl_B20000` | ARI | 46.63 | 34.86 | +11.78 | `[+7.02, +17.44]` | 2.70e-05 | **1.62e-04** | +1.000 | +0.831 | 23/4/0 |
-| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B10000 vs Q5_post_pair_dsu_nocl_B10000` | AMI | 64.73 | 57.56 | +7.17 | `[+2.30, +12.40]` | 0.0024 | **0.0120** | +0.739 | +0.522 | 20/5/2 |
-| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B10000 vs Q5_post_pair_dsu_nocl_B10000` | NMI | 65.92 | 58.96 | +6.96 | `[+2.13, +12.12]` | 0.0027 | **0.0082** | +0.731 | +0.513 | 20/5/2 |
-| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B10000 vs Q5_post_pair_dsu_nocl_B10000` | ARI | 47.17 | 40.03 | +7.13 | `[+1.95, +12.65]` | 0.0050 | **0.0249** | +0.684 | +0.495 | 19/5/3 |
-| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B5000 vs Q5_post_pair_dsu_nocl_B5000` | AMI | 75.10 | 74.38 | +0.72 | `[-0.88, +2.43]` | 0.2322 | **0.2322** | +0.305 | +0.163 | 13/7/7 |
+| `F1_Main_External` | `L5_hyst vs Step0_2DSE` | AMI | 83.29 | 80.76 | +2.53 | `[+1.59, +3.62]` | 2.52e-06 | **3.02e-05** | +0.915 | +0.912 | 23/0/4 |
+| `F1_Main_External` | `L5_hyst vs Step0_2DSE` | NMI | 84.45 | 82.16 | +2.29 | `[+1.45, +3.26]` | 1.64e-06 | **2.13e-05** | +0.926 | +0.929 | 23/0/4 |
+| `F1_Main_External` | `L5_hyst vs Step0_2DSE` | ARI | 64.64 | 55.35 | +9.29 | `[+5.33, +14.00]` | 1.04e-06 | **1.36e-05** | +0.936 | +0.771 | 24/0/3 |
+| `F1_Main_External` | `IB_oracle_upper vs Q5_optimal` | AMI | 91.62 | 89.08 | +2.54 | `[+1.59, +3.68]` | 2.98e-08 | **4.80e-07** | +0.995 | +0.891 | 26/0/1 |
+| `F1_Main_External` | `IB_oracle_upper vs Q5_optimal` | NMI | 92.12 | 89.76 | +2.36 | `[+1.47, +3.45]` | 2.98e-08 | **4.80e-07** | +0.995 | +0.880 | 26/0/1 |
+| `F1_Main_External` | `IB_oracle_upper vs Q5_optimal` | ARI | 91.99 | 85.86 | +6.13 | `[+3.16, +9.86]` | 2.98e-08 | **4.80e-07** | +0.995 | +0.669 | 26/0/1 |
+| `F2_ZeroDev_Defaults` | `Q_default vs HISEvent` | AMI | 84.68 | 82.56 | +2.12 | `[-0.13, +4.13]` | 0.0162 | **0.0560** | +0.524 | +0.368 | 21/0/6 |
+| `F2_ZeroDev_Defaults` | `Q_default vs HISEvent` | NMI | 85.84 | 83.44 | +2.40 | `[+0.17, +4.38]` | 0.0121 | **0.0415** | +0.545 | +0.424 | 21/0/6 |
+| `F2_ZeroDev_Defaults` | `Q_default vs HISEvent` | ARI | 71.63 | 64.52 | +7.11 | `[+2.15, +12.30]` | 0.0151 | **0.0753** | +0.529 | +0.523 | 19/0/8 |
+| `F2_ZeroDev_Defaults` | `Q_default vs RPLM_SED_d` | AMI | 84.68 | 81.00 | +3.68 | `[+0.14, +6.93]` | 0.0140 | **0.0560** | +0.534 | +0.399 | 20/0/7 |
+| `F2_ZeroDev_Defaults` | `Q_default vs RPLM_SED_d` | NMI | 85.84 | 82.44 | +3.40 | `[+0.11, +6.42]` | 0.0104 | **0.0415** | +0.556 | +0.400 | 20/0/7 |
+| `F2_ZeroDev_Defaults` | `Q_default vs RPLM_SED_d` | ARI | 71.63 | 74.44 | -2.82 | `[-12.51, +6.37]` | 0.9529 | **1.0000** | -0.016 | -0.110 | 16/0/11 |
+| `F2_ZeroDev_Defaults` | `Q_default vs RagSEDE` | AMI | 84.68 | 82.63 | +2.05 | `[+0.06, +4.05]` | 0.0906 | **0.0906** | +0.376 | +0.379 | 15/0/12 |
+| `F2_ZeroDev_Defaults` | `Q_default vs RagSEDE` | NMI | 85.84 | 83.89 | +1.95 | `[+0.15, +3.77]` | 0.0731 | **0.0982** | +0.397 | +0.399 | 16/0/11 |
+| `F2_ZeroDev_Defaults` | `Q_default vs RagSEDE` | ARI | 71.63 | 70.48 | +1.15 | `[-4.22, +6.34]` | 0.3483 | **1.0000** | +0.212 | +0.080 | 16/0/11 |
+| `F2_ZeroDev_Defaults` | `A1_reranker_def vs HISEvent` | AMI | 86.18 | 82.56 | +3.63 | `[+1.21, +5.86]` | 0.0020 | **0.0123** | +0.656 | +0.575 | 22/0/5 |
+| `F2_ZeroDev_Defaults` | `A1_reranker_def vs HISEvent` | NMI | 87.22 | 83.44 | +3.78 | `[+1.42, +5.96]` | 0.0010 | **0.0071** | +0.693 | +0.618 | 22/0/5 |
+| `F2_ZeroDev_Defaults` | `A1_reranker_def vs HISEvent` | ARI | 77.36 | 64.52 | +12.84 | `[+7.42, +18.80]` | 6.33e-05 | **5.07e-04** | +0.815 | +0.837 | 23/0/4 |
+| `F2_ZeroDev_Defaults` | `A1_reranker_def vs RPLM_SED_d` | AMI | 86.18 | 81.00 | +5.18 | `[+2.11, +8.09]` | 0.0015 | **0.0107** | +0.672 | +0.636 | 22/0/5 |
+| `F2_ZeroDev_Defaults` | `A1_reranker_def vs RPLM_SED_d` | NMI | 87.22 | 82.44 | +4.78 | `[+1.87, +7.59]` | 0.0014 | **0.0083** | +0.677 | +0.624 | 22/0/5 |
+| `F2_ZeroDev_Defaults` | `A1_reranker_def vs RPLM_SED_d` | ARI | 77.36 | 74.44 | +2.91 | `[-5.47, +10.65]` | 0.2687 | **1.0000** | +0.249 | +0.134 | 18/0/9 |
+| `F2_ZeroDev_Defaults` | `A1_reranker_def vs RagSEDE` | AMI | 86.18 | 82.63 | +3.55 | `[+1.46, +5.78]` | 0.0027 | **0.0135** | +0.640 | +0.609 | 20/0/7 |
+| `F2_ZeroDev_Defaults` | `A1_reranker_def vs RagSEDE` | NMI | 87.22 | 83.89 | +3.33 | `[+1.41, +5.38]` | 0.0025 | **0.0123** | +0.645 | +0.623 | 20/0/7 |
+| `F2_ZeroDev_Defaults` | `A1_reranker_def vs RagSEDE` | ARI | 77.36 | 70.48 | +6.88 | `[+1.59, +11.85]` | 0.0055 | **0.0328** | +0.598 | +0.492 | 19/0/8 |
+| `F2_ZeroDev_Defaults` | `Q5_optimal vs Q_default` | AMI | 89.08 | 84.68 | +4.40 | `[+2.43, +6.58]` | 1.10e-04 | **8.78e-04** | +0.794 | +0.788 | 24/0/3 |
+| `F2_ZeroDev_Defaults` | `Q5_optimal vs Q_default` | NMI | 89.76 | 85.84 | +3.92 | `[+2.06, +5.95]` | 2.36e-04 | **0.0019** | +0.762 | +0.750 | 23/0/4 |
+| `F2_ZeroDev_Defaults` | `Q5_optimal vs Q_default` | ARI | 85.86 | 71.63 | +14.23 | `[+7.35, +21.76]` | 3.39e-04 | **0.0024** | +0.746 | +0.737 | 23/0/4 |
+| `F2_ZeroDev_Defaults` | `E5_reranker vs A1_reranker_def` | AMI | 87.51 | 86.18 | +1.32 | `[+0.09, +2.78]` | 0.0362 | **0.0724** | +0.460 | +0.367 | 19/0/8 |
+| `F2_ZeroDev_Defaults` | `E5_reranker vs A1_reranker_def` | NMI | 88.33 | 87.22 | +1.10 | `[-0.04, +2.45]` | 0.0491 | **0.0982** | +0.434 | +0.330 | 19/0/8 |
+| `F2_ZeroDev_Defaults` | `E5_reranker vs A1_reranker_def` | ARI | 79.97 | 77.36 | +2.62 | `[-1.98, +7.76]` | 0.3361 | **1.0000** | +0.217 | +0.199 | 17/0/10 |
+| `F3_PostPair_CausalLadder` | `Q5_optimal vs Q5_post_pair_B20000` | AMI | 89.08 | 79.62 | +9.46 | `[+7.04, +12.01]` | 2.98e-08 | **6.90e-07** | +0.995 | +1.403 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `Q5_optimal vs Q5_post_pair_B20000` | NMI | 89.76 | 81.14 | +8.61 | `[+6.37, +11.00]` | 2.98e-08 | **7.20e-07** | +0.995 | +1.369 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `Q5_optimal vs Q5_post_pair_B20000` | ARI | 85.86 | 51.29 | +34.57 | `[+26.77, +42.50]` | 2.98e-08 | **7.50e-07** | +0.995 | +1.630 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `Q5_B20k_sr10 vs Q5_post_pair_B20000` | AMI | 89.05 | 79.62 | +9.43 | `[+7.02, +11.99]` | 4.47e-08 | **8.90e-07** | +0.989 | +1.401 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `Q5_B20k_sr10 vs Q5_post_pair_B20000` | NMI | 89.71 | 81.14 | +8.57 | `[+6.32, +10.98]` | 7.45e-08 | **1.42e-06** | +0.984 | +1.363 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `Q5_B20k_sr10 vs Q5_post_pair_B20000` | ARI | 85.83 | 51.29 | +34.54 | `[+26.76, +42.45]` | 4.47e-08 | **1.03e-06** | +0.989 | +1.625 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `Q5_B10k vs Q5_post_pair_B10000` | AMI | 88.96 | 80.20 | +8.76 | `[+6.39, +11.34]` | 2.98e-08 | **6.90e-07** | +0.995 | +1.320 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `Q5_B10k vs Q5_post_pair_B10000` | NMI | 89.65 | 81.67 | +7.98 | `[+5.78, +10.37]` | 1.04e-07 | **1.88e-06** | +0.979 | +1.293 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `Q5_B10k vs Q5_post_pair_B10000` | ARI | 85.71 | 53.76 | +31.95 | `[+24.27, +39.87]` | 7.45e-08 | **1.49e-06** | +0.984 | +1.530 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `Q5_B5k vs Q5_post_pair_B5000` | AMI | 88.57 | 80.52 | +8.05 | `[+6.06, +10.16]` | 7.45e-08 | **1.27e-06** | +0.984 | +1.461 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `Q5_B5k vs Q5_post_pair_B5000` | NMI | 89.30 | 81.94 | +7.36 | `[+5.50, +9.32]` | 1.04e-07 | **1.88e-06** | +0.979 | +1.436 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `Q5_B5k vs Q5_post_pair_B5000` | ARI | 85.11 | 54.79 | +30.32 | `[+23.55, +37.12]` | 1.04e-07 | **1.88e-06** | +0.979 | +1.656 | 25/0/2 |
+| `F3_PostPair_CausalLadder` | `Q5_B20k_sr10 vs Q5_post_pair_dsu_B20000` | AMI | 89.05 | 64.18 | +24.88 | `[+17.59, +32.27]` | 4.47e-08 | **8.90e-07** | +0.989 | +1.251 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `Q5_B20k_sr10 vs Q5_post_pair_dsu_B20000` | NMI | 89.71 | 65.36 | +24.35 | `[+17.09, +31.75]` | 4.47e-08 | **9.40e-07** | +0.989 | +1.229 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `Q5_B20k_sr10 vs Q5_post_pair_dsu_B20000` | ARI | 85.83 | 46.63 | +39.20 | `[+29.48, +48.86]` | 4.47e-08 | **1.03e-06** | +0.989 | +1.490 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `Q5_B10k vs Q5_post_pair_dsu_B10000` | AMI | 88.96 | 64.73 | +24.24 | `[+17.14, +31.49]` | 4.47e-08 | **8.90e-07** | +0.989 | +1.246 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `Q5_B10k vs Q5_post_pair_dsu_B10000` | NMI | 89.65 | 65.92 | +23.72 | `[+16.68, +30.97]` | 4.47e-08 | **9.40e-07** | +0.989 | +1.224 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `Q5_B10k vs Q5_post_pair_dsu_B10000` | ARI | 85.71 | 47.17 | +38.55 | `[+28.91, +48.08]` | 4.47e-08 | **1.03e-06** | +0.989 | +1.473 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `Q5_B5k vs Q5_post_pair_dsu_B5000` | AMI | 88.57 | 75.10 | +13.47 | `[+9.36, +17.87]` | 2.09e-07 | **3.34e-06** | +0.968 | +1.168 | 25/0/2 |
+| `F3_PostPair_CausalLadder` | `Q5_B5k vs Q5_post_pair_dsu_B5000` | NMI | 89.30 | 76.32 | +12.98 | `[+9.01, +17.25]` | 1.49e-07 | **2.38e-06** | +0.974 | +1.165 | 25/0/2 |
+| `F3_PostPair_CausalLadder` | `Q5_B5k vs Q5_post_pair_dsu_B5000` | ARI | 85.11 | 55.43 | +29.68 | `[+20.33, +39.12]` | 2.04e-06 | **3.27e-05** | +0.921 | +1.164 | 24/0/3 |
+| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B20000 vs Q5_post_pair_B20000` | AMI | 64.18 | 79.62 | -15.44 | `[-23.38, -7.74]` | 0.0032 | **0.0227** | -0.630 | -0.724 | 10/0/17 |
+| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B20000 vs Q5_post_pair_B20000` | NMI | 65.36 | 81.14 | -15.78 | `[-23.57, -8.23]` | 0.0015 | **0.0138** | -0.672 | -0.755 | 9/0/18 |
+| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B20000 vs Q5_post_pair_B20000` | ARI | 46.63 | 51.29 | -4.66 | `[-17.58, +8.85]` | 0.4410 | **1.0000** | -0.175 | -0.130 | 13/0/14 |
+| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B10000 vs Q5_post_pair_B10000` | AMI | 64.73 | 80.20 | -15.48 | `[-23.34, -7.78]` | 0.0027 | **0.0217** | -0.640 | -0.732 | 9/0/18 |
+| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B10000 vs Q5_post_pair_B10000` | NMI | 65.92 | 81.67 | -15.74 | `[-23.45, -8.20]` | 0.0020 | **0.0164** | -0.656 | -0.761 | 9/0/18 |
+| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B10000 vs Q5_post_pair_B10000` | ARI | 47.17 | 53.76 | -6.60 | `[-19.68, +7.29]` | 0.2687 | **1.0000** | -0.249 | -0.180 | 11/0/16 |
+| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B5000 vs Q5_post_pair_B5000` | AMI | 75.10 | 80.52 | -5.42 | `[-10.43, -0.46]` | 0.0859 | **0.2578** | -0.381 | -0.401 | 11/0/16 |
+| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B5000 vs Q5_post_pair_B5000` | NMI | 76.32 | 81.94 | -5.63 | `[-10.38, -0.98]` | 0.0585 | **0.1473** | -0.418 | -0.441 | 11/0/16 |
+| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B5000 vs Q5_post_pair_B5000` | ARI | 55.43 | 54.79 | +0.64 | `[-12.09, +13.74]` | 0.8779 | **1.0000** | -0.037 | +0.018 | 14/0/13 |
+| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B20000 vs Q5_post_pair_dsu_nocl_B20000` | AMI | 64.18 | 47.62 | +16.55 | `[+9.99, +23.88]` | 2.70e-05 | **2.97e-04** | +1.000 | +0.871 | 23/4/0 |
+| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B20000 vs Q5_post_pair_dsu_nocl_B20000` | NMI | 65.36 | 48.81 | +16.55 | `[+9.92, +23.91]` | 2.70e-05 | **2.97e-04** | +1.000 | +0.865 | 23/4/0 |
+| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B20000 vs Q5_post_pair_dsu_nocl_B20000` | ARI | 46.63 | 34.86 | +11.78 | `[+7.02, +17.44]` | 2.70e-05 | **3.24e-04** | +1.000 | +0.831 | 23/4/0 |
+| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B10000 vs Q5_post_pair_dsu_nocl_B10000` | AMI | 64.73 | 57.56 | +7.17 | `[+2.30, +12.40]` | 0.0024 | **0.0216** | +0.739 | +0.522 | 20/5/2 |
+| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B10000 vs Q5_post_pair_dsu_nocl_B10000` | NMI | 65.92 | 58.96 | +6.96 | `[+2.13, +12.12]` | 0.0027 | **0.0187** | +0.731 | +0.513 | 20/5/2 |
+| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B10000 vs Q5_post_pair_dsu_nocl_B10000` | ARI | 47.17 | 40.03 | +7.13 | `[+1.95, +12.65]` | 0.0050 | **0.0448** | +0.684 | +0.495 | 19/5/3 |
+| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B5000 vs Q5_post_pair_dsu_nocl_B5000` | AMI | 75.10 | 74.38 | +0.72 | `[-0.88, +2.43]` | 0.2322 | **0.2578** | +0.305 | +0.163 | 13/7/7 |
 | `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B5000 vs Q5_post_pair_dsu_nocl_B5000` | NMI | 76.32 | 75.67 | +0.65 | `[-0.91, +2.29]` | 0.2180 | **0.2180** | +0.314 | +0.152 | 13/7/7 |
-| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B5000 vs Q5_post_pair_dsu_nocl_B5000` | ARI | 55.43 | 53.51 | +1.92 | `[-0.44, +4.55]` | 0.1259 | **0.5034** | +0.391 | +0.283 | 13/7/7 |
-| `F3_PostPair_CausalLadder` | `E5_reranker vs P0_4b_post_pair_e5_B20000` | AMI | 87.51 | 79.50 | +8.01 | `[+6.20, +9.91]` | 1.49e-08 | **2.40e-07** | +1.000 | +1.613 | 27/0/0 |
-| `F3_PostPair_CausalLadder` | `E5_reranker vs P0_4b_post_pair_e5_B20000` | NMI | 88.33 | 81.04 | +7.28 | `[+5.61, +9.05]` | 1.49e-08 | **2.40e-07** | +1.000 | +1.578 | 27/0/0 |
-| `F3_PostPair_CausalLadder` | `E5_reranker vs P0_4b_post_pair_e5_B20000` | ARI | 79.97 | 51.28 | +28.69 | `[+22.30, +35.04]` | 2.98e-08 | **4.80e-07** | +0.995 | +1.680 | 26/0/1 |
-| `F3_PostPair_CausalLadder` | `E5_reranker vs P0_4b_post_pair_e5_B10000` | AMI | 87.51 | 80.11 | +7.40 | `[+5.66, +9.25]` | 2.98e-08 | **4.20e-07** | +0.995 | +1.544 | 26/0/1 |
-| `F3_PostPair_CausalLadder` | `E5_reranker vs P0_4b_post_pair_e5_B10000` | NMI | 88.33 | 81.58 | +6.74 | `[+5.13, +8.46]` | 2.98e-08 | **4.50e-07** | +0.995 | +1.517 | 26/0/1 |
-| `F3_PostPair_CausalLadder` | `E5_reranker vs P0_4b_post_pair_e5_B10000` | ARI | 79.97 | 53.35 | +26.63 | `[+20.53, +32.75]` | 7.45e-08 | **8.20e-07** | +0.984 | +1.639 | 25/0/2 |
-| `F3_PostPair_CausalLadder` | `E5_reranker vs P0_4b_post_pair_e5_B5000` | AMI | 87.51 | 80.37 | +7.13 | `[+5.35, +9.05]` | 1.49e-08 | **2.40e-07** | +1.000 | +1.452 | 27/0/0 |
-| `F3_PostPair_CausalLadder` | `E5_reranker vs P0_4b_post_pair_e5_B5000` | NMI | 88.33 | 81.81 | +6.51 | `[+4.86, +8.29]` | 2.98e-08 | **4.50e-07** | +0.995 | +1.431 | 26/0/1 |
-| `F3_PostPair_CausalLadder` | `E5_reranker vs P0_4b_post_pair_e5_B5000` | ARI | 79.97 | 54.37 | +25.60 | `[+19.34, +31.90]` | 2.09e-07 | **1.67e-06** | +0.968 | +1.536 | 24/0/3 |
+| `F3_PostPair_CausalLadder` | `Q5_post_pair_dsu_B5000 vs Q5_post_pair_dsu_nocl_B5000` | ARI | 55.43 | 53.51 | +1.92 | `[-0.44, +4.55]` | 0.1259 | **0.8810** | +0.391 | +0.283 | 13/7/7 |
+| `F3_PostPair_CausalLadder` | `E5_reranker vs P0_4b_post_pair_e5_B20000` | AMI | 87.51 | 79.50 | +8.01 | `[+6.20, +9.91]` | 1.49e-08 | **3.70e-07** | +1.000 | +1.613 | 27/0/0 |
+| `F3_PostPair_CausalLadder` | `E5_reranker vs P0_4b_post_pair_e5_B20000` | NMI | 88.33 | 81.04 | +7.28 | `[+5.61, +9.05]` | 1.49e-08 | **3.70e-07** | +1.000 | +1.578 | 27/0/0 |
+| `F3_PostPair_CausalLadder` | `E5_reranker vs P0_4b_post_pair_e5_B20000` | ARI | 79.97 | 51.28 | +28.69 | `[+22.30, +35.04]` | 2.98e-08 | **7.50e-07** | +0.995 | +1.680 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `E5_reranker vs P0_4b_post_pair_e5_B10000` | AMI | 87.51 | 80.11 | +7.40 | `[+5.66, +9.25]` | 2.98e-08 | **6.90e-07** | +0.995 | +1.544 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `E5_reranker vs P0_4b_post_pair_e5_B10000` | NMI | 88.33 | 81.58 | +6.74 | `[+5.13, +8.46]` | 2.98e-08 | **7.20e-07** | +0.995 | +1.517 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `E5_reranker vs P0_4b_post_pair_e5_B10000` | ARI | 79.97 | 53.35 | +26.63 | `[+20.53, +32.75]` | 7.45e-08 | **1.49e-06** | +0.984 | +1.639 | 25/0/2 |
+| `F3_PostPair_CausalLadder` | `E5_reranker vs P0_4b_post_pair_e5_B5000` | AMI | 87.51 | 80.37 | +7.13 | `[+5.35, +9.05]` | 1.49e-08 | **3.70e-07** | +1.000 | +1.452 | 27/0/0 |
+| `F3_PostPair_CausalLadder` | `E5_reranker vs P0_4b_post_pair_e5_B5000` | NMI | 88.33 | 81.81 | +6.51 | `[+4.86, +8.29]` | 2.98e-08 | **7.20e-07** | +0.995 | +1.431 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `E5_reranker vs P0_4b_post_pair_e5_B5000` | ARI | 79.97 | 54.37 | +25.60 | `[+19.34, +31.90]` | 2.09e-07 | **3.55e-06** | +0.968 | +1.536 | 24/0/3 |
+| `F3_PostPair_CausalLadder` | `E5_reranker vs R2_pair_dsu_e5_B20000` | AMI | 87.51 | 68.63 | +18.88 | `[+13.05, +24.94]` | 2.83e-07 | **4.25e-06** | +0.963 | +1.184 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `E5_reranker vs R2_pair_dsu_e5_B20000` | NMI | 88.33 | 69.84 | +18.49 | `[+12.77, +24.47]` | 2.83e-07 | **4.25e-06** | +0.963 | +1.175 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `E5_reranker vs R2_pair_dsu_e5_B20000` | ARI | 79.97 | 49.84 | +30.13 | `[+19.16, +40.48]` | 2.21e-05 | **3.09e-04** | +0.852 | +1.052 | 23/0/4 |
+| `F3_PostPair_CausalLadder` | `E5_reranker vs R2_pair_dsu_e5_B10000` | AMI | 87.51 | 68.77 | +18.74 | `[+12.94, +24.77]` | 2.83e-07 | **4.25e-06** | +0.963 | +1.183 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `E5_reranker vs R2_pair_dsu_e5_B10000` | NMI | 88.33 | 70.00 | +18.33 | `[+12.65, +24.28]` | 2.83e-07 | **4.25e-06** | +0.963 | +1.174 | 26/0/1 |
+| `F3_PostPair_CausalLadder` | `E5_reranker vs R2_pair_dsu_e5_B10000` | ARI | 79.97 | 49.87 | +30.11 | `[+19.14, +40.44]` | 2.21e-05 | **3.09e-04** | +0.852 | +1.052 | 23/0/4 |
+| `F3_PostPair_CausalLadder` | `E5_reranker vs R2_pair_dsu_e5_B5000` | AMI | 87.51 | 74.53 | +12.98 | `[+8.61, +17.73]` | 1.64e-06 | **2.13e-05** | +0.926 | +1.040 | 25/0/2 |
+| `F3_PostPair_CausalLadder` | `E5_reranker vs R2_pair_dsu_e5_B5000` | NMI | 88.33 | 75.76 | +12.57 | `[+8.35, +17.18]` | 1.31e-06 | **1.71e-05** | +0.931 | +1.043 | 25/0/2 |
+| `F3_PostPair_CausalLadder` | `E5_reranker vs R2_pair_dsu_e5_B5000` | ARI | 79.97 | 55.55 | +24.43 | `[+14.13, +34.61]` | 1.62e-04 | **0.0018** | +0.778 | +0.876 | 22/0/5 |
+| `F3_PostPair_CausalLadder` | `R2_pair_dsu_e5_B20000 vs P0_4b_post_pair_e5_B20000` | AMI | 68.63 | 79.50 | -10.87 | `[-17.23, -4.62]` | 0.0059 | **0.0297** | -0.593 | -0.634 | 9/0/18 |
+| `F3_PostPair_CausalLadder` | `R2_pair_dsu_e5_B20000 vs P0_4b_post_pair_e5_B20000` | NMI | 69.84 | 81.04 | -11.20 | `[-17.37, -5.19]` | 0.0032 | **0.0195** | -0.630 | -0.676 | 9/0/18 |
+| `F3_PostPair_CausalLadder` | `R2_pair_dsu_e5_B20000 vs P0_4b_post_pair_e5_B20000` | ARI | 49.84 | 51.28 | -1.44 | `[-14.54, +12.22]` | 0.7676 | **1.0000** | -0.069 | -0.040 | 13/0/14 |
+| `F3_PostPair_CausalLadder` | `R2_pair_dsu_e5_B10000 vs P0_4b_post_pair_e5_B10000` | AMI | 68.77 | 80.11 | -11.34 | `[-17.62, -5.18]` | 0.0042 | **0.0254** | -0.614 | -0.671 | 9/0/18 |
+| `F3_PostPair_CausalLadder` | `R2_pair_dsu_e5_B10000 vs P0_4b_post_pair_e5_B10000` | NMI | 70.00 | 81.58 | -11.59 | `[-17.69, -5.65]` | 0.0032 | **0.0195** | -0.630 | -0.709 | 9/0/18 |
+| `F3_PostPair_CausalLadder` | `R2_pair_dsu_e5_B10000 vs P0_4b_post_pair_e5_B10000` | ARI | 49.87 | 53.35 | -3.48 | `[-16.32, +10.04]` | 0.5460 | **1.0000** | -0.138 | -0.099 | 12/0/15 |
+| `F3_PostPair_CausalLadder` | `R2_pair_dsu_e5_B5000 vs P0_4b_post_pair_e5_B5000` | AMI | 74.53 | 80.37 | -5.84 | `[-11.22, -0.58]` | 0.0906 | **0.2578** | -0.376 | -0.404 | 12/0/15 |
+| `F3_PostPair_CausalLadder` | `R2_pair_dsu_e5_B5000 vs P0_4b_post_pair_e5_B5000` | NMI | 75.76 | 81.81 | -6.06 | `[-11.14, -1.10]` | 0.0491 | **0.1473** | -0.434 | -0.442 | 10/0/17 |
+| `F3_PostPair_CausalLadder` | `R2_pair_dsu_e5_B5000 vs P0_4b_post_pair_e5_B5000` | ARI | 55.55 | 54.37 | +1.17 | `[-11.78, +14.86]` | 0.9341 | **1.0000** | -0.021 | +0.033 | 15/0/12 |
+| `F3_PostPair_CausalLadder` | `R2_pair_dsu_e5_B20000 vs R2_pair_dsu_nocl_e5_B20000` | AMI | 68.63 | 50.35 | +18.28 | `[+10.86, +26.34]` | 2.07e-05 | **2.48e-04** | +0.993 | +0.874 | 23/3/1 |
+| `F3_PostPair_CausalLadder` | `R2_pair_dsu_e5_B20000 vs R2_pair_dsu_nocl_e5_B20000` | NMI | 69.84 | 51.69 | +18.15 | `[+10.73, +26.24]` | 2.07e-05 | **2.48e-04** | +0.993 | +0.866 | 23/3/1 |
+| `F3_PostPair_CausalLadder` | `R2_pair_dsu_e5_B20000 vs R2_pair_dsu_nocl_e5_B20000` | ARI | 49.84 | 34.47 | +15.37 | `[+9.53, +22.35]` | 1.82e-05 | **2.73e-04** | +1.000 | +0.891 | 24/3/0 |
+| `F3_PostPair_CausalLadder` | `R2_pair_dsu_e5_B10000 vs R2_pair_dsu_nocl_e5_B10000` | AMI | 68.77 | 55.99 | +12.78 | `[+6.99, +19.13]` | 2.55e-04 | **0.0026** | +0.853 | +0.781 | 21/3/3 |
+| `F3_PostPair_CausalLadder` | `R2_pair_dsu_e5_B10000 vs R2_pair_dsu_nocl_e5_B10000` | NMI | 70.00 | 57.52 | +12.48 | `[+6.78, +18.75]` | 2.55e-04 | **0.0026** | +0.853 | +0.776 | 21/3/3 |
+| `F3_PostPair_CausalLadder` | `R2_pair_dsu_e5_B10000 vs R2_pair_dsu_nocl_e5_B10000` | ARI | 49.87 | 37.02 | +12.85 | `[+6.97, +19.27]` | 2.85e-04 | **0.0028** | +0.847 | +0.774 | 21/3/3 |
+| `F3_PostPair_CausalLadder` | `R2_pair_dsu_e5_B5000 vs R2_pair_dsu_nocl_e5_B5000` | AMI | 74.53 | 72.51 | +2.02 | `[+0.18, +3.79]` | 0.0099 | **0.0394** | +0.628 | +0.414 | 19/5/3 |
+| `F3_PostPair_CausalLadder` | `R2_pair_dsu_e5_B5000 vs R2_pair_dsu_nocl_e5_B5000` | NMI | 75.76 | 73.85 | +1.91 | `[+0.13, +3.61]` | 0.0108 | **0.0433** | +0.621 | +0.406 | 19/5/3 |
+| `F3_PostPair_CausalLadder` | `R2_pair_dsu_e5_B5000 vs R2_pair_dsu_nocl_e5_B5000` | ARI | 55.55 | 50.99 | +4.56 | `[+1.71, +7.62]` | 0.0061 | **0.0487** | +0.668 | +0.567 | 18/5/4 |
 | `F4_Component_Scheduling` | `Q5_optimal vs Q5_wo_split` | AMI | 89.08 | 89.03 | +0.05 | `[-0.10, +0.20]` | 0.3608 | **1.0000** | +0.206 | +0.131 | 15/0/12 |
 | `F4_Component_Scheduling` | `Q5_optimal vs Q5_wo_split` | NMI | 89.76 | 89.67 | +0.09 | `[-0.06, +0.23]` | 0.1937 | **1.0000** | +0.291 | +0.232 | 17/0/10 |
 | `F4_Component_Scheduling` | `Q5_optimal vs Q5_wo_split` | ARI | 85.86 | 85.90 | -0.04 | `[-0.23, +0.12]` | 0.2584 | **1.0000** | +0.254 | -0.086 | 18/0/9 |
@@ -168,42 +210,84 @@
 | `F4_Component_Scheduling` | `Q5_k4 vs Q5_k4_shuffle` | AMI | 88.44 | 87.42 | +1.02 | `[+0.06, +2.08]` | 0.0364 | **0.6186** | +0.547 | +0.367 | 14/8/5 |
 | `F4_Component_Scheduling` | `Q5_k4 vs Q5_k4_shuffle` | NMI | 89.20 | 88.24 | +0.96 | `[+0.06, +1.97]` | 0.0364 | **0.6094** | +0.547 | +0.365 | 14/8/5 |
 | `F4_Component_Scheduling` | `Q5_k4 vs Q5_k4_shuffle` | ARI | 82.96 | 79.49 | +3.47 | `[+0.02, +7.27]` | 0.0910 | **1.0000** | +0.442 | +0.352 | 11/8/8 |
-| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5_full vs R2_stress_coarse_kmeans_q5_wo_split` | AMI | 84.91 | 83.50 | +1.41 | `[+0.90, +1.98]` | 2.04e-06 | **1.63e-05** | +0.921 | +0.966 | 24/0/3 |
-| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5_full vs R2_stress_coarse_kmeans_q5_wo_split` | NMI | 85.61 | 84.16 | +1.45 | `[+0.94, +2.02]` | 8.20e-07 | **7.38e-06** | +0.942 | +0.999 | 24/0/3 |
-| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5_full vs R2_stress_coarse_kmeans_q5_wo_split` | ARI | 82.48 | 81.24 | +1.24 | `[+0.63, +1.97]` | 7.29e-05 | **5.83e-04** | +0.809 | +0.683 | 23/0/4 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5_full vs R2_stress_coarse_kmeans_q5_wo_split` | AMI | 84.91 | 83.50 | +1.41 | `[+0.90, +1.98]` | 2.04e-06 | **3.67e-05** | +0.921 | +0.966 | 24/0/3 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5_full vs R2_stress_coarse_kmeans_q5_wo_split` | NMI | 85.61 | 84.16 | +1.45 | `[+0.94, +2.02]` | 8.20e-07 | **1.56e-05** | +0.942 | +0.999 | 24/0/3 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5_full vs R2_stress_coarse_kmeans_q5_wo_split` | ARI | 82.48 | 81.24 | +1.24 | `[+0.63, +1.97]` | 7.29e-05 | **0.0012** | +0.809 | +0.683 | 23/0/4 |
 | `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5_full vs R2_stress_coarse_kmeans_q5_wo_cl` | AMI | 84.91 | 84.91 | +0.00 | `[+0.00, +0.00]` | 1.0000 | **1.0000** | +0.000 | +0.000 | 0/27/0 |
 | `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5_full vs R2_stress_coarse_kmeans_q5_wo_cl` | NMI | 85.61 | 85.61 | +0.00 | `[+0.00, +0.00]` | 1.0000 | **1.0000** | +0.000 | +0.000 | 0/27/0 |
 | `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5_full vs R2_stress_coarse_kmeans_q5_wo_cl` | ARI | 82.48 | 82.48 | +0.00 | `[+0.00, +0.00]` | 1.0000 | **1.0000** | +0.000 | +0.000 | 0/27/0 |
-| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5_full vs R2_stress_coarse_kmeans_step0` | AMI | 84.91 | 75.39 | +9.52 | `[+7.25, +11.90]` | 4.47e-08 | **4.90e-07** | +0.989 | +1.518 | 26/0/1 |
-| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5_full vs R2_stress_coarse_kmeans_step0` | NMI | 85.61 | 76.65 | +8.95 | `[+6.80, +11.21]` | 4.47e-08 | **5.40e-07** | +0.989 | +1.508 | 26/0/1 |
-| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5_full vs R2_stress_coarse_kmeans_step0` | ARI | 82.48 | 47.53 | +34.95 | `[+26.77, +42.99]` | 2.98e-08 | **3.30e-07** | +0.995 | +1.608 | 26/0/1 |
-| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5bal_full vs R2_stress_coarse_kmeans_q5bal_wo_split` | AMI | 83.93 | 83.23 | +0.70 | `[-0.23, +1.41]` | 0.0042 | **0.0254** | +0.614 | +0.307 | 23/0/4 |
-| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5bal_full vs R2_stress_coarse_kmeans_q5bal_wo_split` | NMI | 84.71 | 83.94 | +0.77 | `[-0.12, +1.46]` | 0.0020 | **0.0102** | +0.656 | +0.354 | 23/0/4 |
-| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5bal_full vs R2_stress_coarse_kmeans_q5bal_wo_split` | ARI | 79.34 | 79.40 | -0.06 | `[-2.56, +1.60]` | 0.0200 | **0.1200** | +0.508 | -0.010 | 22/0/5 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5_full vs R2_stress_coarse_kmeans_step0` | AMI | 84.91 | 75.39 | +9.52 | `[+7.25, +11.90]` | 4.47e-08 | **9.80e-07** | +0.989 | +1.518 | 26/0/1 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5_full vs R2_stress_coarse_kmeans_step0` | NMI | 85.61 | 76.65 | +8.95 | `[+6.80, +11.21]` | 4.47e-08 | **1.03e-06** | +0.989 | +1.508 | 26/0/1 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5_full vs R2_stress_coarse_kmeans_step0` | ARI | 82.48 | 47.53 | +34.95 | `[+26.77, +42.99]` | 2.98e-08 | **6.90e-07** | +0.995 | +1.608 | 26/0/1 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5bal_full vs R2_stress_coarse_kmeans_q5bal_wo_split` | AMI | 83.93 | 83.23 | +0.70 | `[-0.23, +1.41]` | 0.0042 | **0.0592** | +0.614 | +0.307 | 23/0/4 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5bal_full vs R2_stress_coarse_kmeans_q5bal_wo_split` | NMI | 84.71 | 83.94 | +0.77 | `[-0.12, +1.46]` | 0.0020 | **0.0266** | +0.656 | +0.354 | 23/0/4 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5bal_full vs R2_stress_coarse_kmeans_q5bal_wo_split` | ARI | 79.34 | 79.40 | -0.06 | `[-2.56, +1.60]` | 0.0200 | **0.3000** | +0.508 | -0.010 | 22/0/5 |
 | `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5bal_full vs R2_stress_coarse_kmeans_q5bal_wo_cl` | AMI | 83.93 | 83.93 | +0.00 | `[+0.00, +0.00]` | 1.0000 | **1.0000** | +0.000 | +0.000 | 0/27/0 |
 | `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5bal_full vs R2_stress_coarse_kmeans_q5bal_wo_cl` | NMI | 84.71 | 84.71 | +0.00 | `[+0.00, +0.00]` | 1.0000 | **1.0000** | +0.000 | +0.000 | 0/27/0 |
 | `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5bal_full vs R2_stress_coarse_kmeans_q5bal_wo_cl` | ARI | 79.34 | 79.34 | +0.00 | `[+0.00, +0.00]` | 1.0000 | **1.0000** | +0.000 | +0.000 | 0/27/0 |
-| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5bal_full vs R2_stress_coarse_kmeans_step0` | AMI | 83.93 | 75.39 | +8.54 | `[+6.46, +10.66]` | 2.98e-08 | **3.60e-07** | +0.995 | +1.511 | 26/0/1 |
-| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5bal_full vs R2_stress_coarse_kmeans_step0` | NMI | 84.71 | 76.65 | +8.06 | `[+6.10, +10.05]` | 4.47e-08 | **5.40e-07** | +0.989 | +1.513 | 26/0/1 |
-| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5bal_full vs R2_stress_coarse_kmeans_step0` | ARI | 79.34 | 47.53 | +31.81 | `[+24.20, +39.35]` | 1.49e-08 | **1.80e-07** | +1.000 | +1.570 | 27/0/0 |
-| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5_full vs R2_stress_noisy_2dse_q5_wo_split` | AMI | 89.23 | 88.62 | +0.61 | `[+0.30, +0.95]` | 1.84e-04 | **0.0013** | +0.772 | +0.699 | 24/0/3 |
-| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5_full vs R2_stress_noisy_2dse_q5_wo_split` | NMI | 89.80 | 89.18 | +0.63 | `[+0.33, +0.95]` | 1.25e-04 | **8.77e-04** | +0.788 | +0.742 | 24/0/3 |
-| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5_full vs R2_stress_noisy_2dse_q5_wo_split` | ARI | 86.72 | 85.78 | +0.94 | `[+0.04, +2.13]` | 0.0042 | **0.0296** | +0.614 | +0.329 | 22/0/5 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5bal_full vs R2_stress_coarse_kmeans_step0` | AMI | 83.93 | 75.39 | +8.54 | `[+6.46, +10.66]` | 2.98e-08 | **7.20e-07** | +0.995 | +1.511 | 26/0/1 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5bal_full vs R2_stress_coarse_kmeans_step0` | NMI | 84.71 | 76.65 | +8.06 | `[+6.10, +10.05]` | 4.47e-08 | **1.03e-06** | +0.989 | +1.513 | 26/0/1 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_q5bal_full vs R2_stress_coarse_kmeans_step0` | ARI | 79.34 | 47.53 | +31.81 | `[+24.20, +39.35]` | 1.49e-08 | **3.90e-07** | +1.000 | +1.570 | 27/0/0 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5_full vs R2_stress_noisy_2dse_q5_wo_split` | AMI | 89.23 | 88.62 | +0.61 | `[+0.30, +0.95]` | 1.84e-04 | **0.0029** | +0.772 | +0.699 | 24/0/3 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5_full vs R2_stress_noisy_2dse_q5_wo_split` | NMI | 89.80 | 89.18 | +0.63 | `[+0.33, +0.95]` | 1.25e-04 | **0.0020** | +0.788 | +0.742 | 24/0/3 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5_full vs R2_stress_noisy_2dse_q5_wo_split` | ARI | 86.72 | 85.78 | +0.94 | `[+0.04, +2.13]` | 0.0042 | **0.0677** | +0.614 | +0.329 | 22/0/5 |
 | `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5_full vs R2_stress_noisy_2dse_q5_wo_cl` | AMI | 89.23 | 89.24 | -0.01 | `[-0.03, +0.00]` | 0.3173 | **1.0000** | -1.000 | -0.193 | 0/26/1 |
 | `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5_full vs R2_stress_noisy_2dse_q5_wo_cl` | NMI | 89.80 | 89.81 | -0.01 | `[-0.03, +0.00]` | 0.3173 | **1.0000** | -1.000 | -0.193 | 0/26/1 |
 | `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5_full vs R2_stress_noisy_2dse_q5_wo_cl` | ARI | 86.72 | 86.73 | -0.00 | `[-0.01, +0.00]` | 0.3173 | **1.0000** | -1.000 | -0.193 | 0/26/1 |
-| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5_full vs R2_stress_noisy_2dse_step0` | AMI | 89.23 | 83.05 | +6.18 | `[+4.15, +8.37]` | 8.20e-07 | **7.38e-06** | +0.942 | +1.081 | 25/0/2 |
-| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5_full vs R2_stress_noisy_2dse_step0` | NMI | 89.80 | 84.01 | +5.79 | `[+3.87, +7.86]` | 1.04e-06 | **8.34e-06** | +0.936 | +1.071 | 25/0/2 |
-| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5_full vs R2_stress_noisy_2dse_step0` | ARI | 86.72 | 62.70 | +24.03 | `[+16.85, +31.61]` | 6.41e-07 | **5.77e-06** | +0.947 | +1.198 | 24/0/3 |
-| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5bal_full vs R2_stress_noisy_2dse_q5bal_wo_split` | AMI | 89.65 | 89.22 | +0.43 | `[+0.15, +0.74]` | 0.0070 | **0.0350** | +0.582 | +0.536 | 20/0/7 |
-| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5bal_full vs R2_stress_noisy_2dse_q5bal_wo_split` | NMI | 90.25 | 89.77 | +0.48 | `[+0.21, +0.77]` | 7.44e-04 | **0.0045** | +0.709 | +0.622 | 22/0/5 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5_full vs R2_stress_noisy_2dse_step0` | AMI | 89.23 | 83.05 | +6.18 | `[+4.15, +8.37]` | 8.20e-07 | **1.56e-05** | +0.942 | +1.081 | 25/0/2 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5_full vs R2_stress_noisy_2dse_step0` | NMI | 89.80 | 84.01 | +5.79 | `[+3.87, +7.86]` | 1.04e-06 | **1.88e-05** | +0.936 | +1.071 | 25/0/2 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5_full vs R2_stress_noisy_2dse_step0` | ARI | 86.72 | 62.70 | +24.03 | `[+16.85, +31.61]` | 6.41e-07 | **1.22e-05** | +0.947 | +1.198 | 24/0/3 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5bal_full vs R2_stress_noisy_2dse_q5bal_wo_split` | AMI | 89.65 | 89.22 | +0.43 | `[+0.15, +0.74]` | 0.0070 | **0.0910** | +0.582 | +0.536 | 20/0/7 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5bal_full vs R2_stress_noisy_2dse_q5bal_wo_split` | NMI | 90.25 | 89.77 | +0.48 | `[+0.21, +0.77]` | 7.44e-04 | **0.0112** | +0.709 | +0.622 | 22/0/5 |
 | `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5bal_full vs R2_stress_noisy_2dse_q5bal_wo_split` | ARI | 87.60 | 87.53 | +0.07 | `[-0.54, +0.64]` | 0.3361 | **1.0000** | +0.217 | +0.043 | 17/0/10 |
 | `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5bal_full vs R2_stress_noisy_2dse_q5bal_wo_cl` | AMI | 89.65 | 89.65 | +0.00 | `[+0.00, +0.00]` | 1.0000 | **1.0000** | +0.000 | +0.000 | 0/27/0 |
 | `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5bal_full vs R2_stress_noisy_2dse_q5bal_wo_cl` | NMI | 90.25 | 90.25 | +0.00 | `[+0.00, +0.00]` | 1.0000 | **1.0000** | +0.000 | +0.000 | 0/27/0 |
 | `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5bal_full vs R2_stress_noisy_2dse_q5bal_wo_cl` | ARI | 87.60 | 87.60 | +0.00 | `[+0.00, +0.00]` | 1.0000 | **1.0000** | +0.000 | +0.000 | 0/27/0 |
-| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5bal_full vs R2_stress_noisy_2dse_step0` | AMI | 89.65 | 83.05 | +6.59 | `[+4.64, +8.73]` | 4.92e-07 | **4.92e-06** | +0.952 | +1.191 | 24/0/3 |
-| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5bal_full vs R2_stress_noisy_2dse_step0` | NMI | 90.25 | 84.01 | +6.23 | `[+4.41, +8.24]` | 4.92e-07 | **4.92e-06** | +0.952 | +1.197 | 24/0/3 |
-| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5bal_full vs R2_stress_noisy_2dse_step0` | ARI | 87.60 | 62.70 | +24.90 | `[+17.90, +32.38]` | 4.92e-07 | **4.92e-06** | +0.952 | +1.270 | 24/0/3 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5bal_full vs R2_stress_noisy_2dse_step0` | AMI | 89.65 | 83.05 | +6.59 | `[+4.64, +8.73]` | 4.92e-07 | **9.83e-06** | +0.952 | +1.191 | 24/0/3 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5bal_full vs R2_stress_noisy_2dse_step0` | NMI | 90.25 | 84.01 | +6.23 | `[+4.41, +8.24]` | 4.92e-07 | **9.83e-06** | +0.952 | +1.197 | 24/0/3 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_q5bal_full vs R2_stress_noisy_2dse_step0` | ARI | 87.60 | 62.70 | +24.90 | `[+17.90, +32.38]` | 4.92e-07 | **9.83e-06** | +0.952 | +1.270 | 24/0/3 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_e5_full vs R2_stress_coarse_kmeans_e5_wo_split` | AMI | 83.53 | 82.71 | +0.82 | `[+0.32, +1.35]` | 0.0030 | **0.0445** | +0.635 | +0.582 | 20/0/7 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_e5_full vs R2_stress_coarse_kmeans_e5_wo_split` | NMI | 84.34 | 83.45 | +0.89 | `[+0.42, +1.40]` | 0.0010 | **0.0143** | +0.693 | +0.669 | 21/0/6 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_e5_full vs R2_stress_coarse_kmeans_e5_wo_split` | ARI | 77.35 | 76.94 | +0.40 | `[-0.93, +1.75]` | 0.3735 | **1.0000** | +0.201 | +0.112 | 14/0/13 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_e5_full vs R2_stress_coarse_kmeans_e5_wo_cl` | AMI | 83.53 | 83.75 | -0.22 | `[-0.58, +0.00]` | 0.1088 | **0.9793** | -1.000 | -0.272 | 0/24/3 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_e5_full vs R2_stress_coarse_kmeans_e5_wo_cl` | NMI | 84.34 | 84.55 | -0.21 | `[-0.56, +0.00]` | 0.1088 | **0.8705** | -1.000 | -0.269 | 0/24/3 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_e5_full vs R2_stress_coarse_kmeans_e5_wo_cl` | ARI | 77.35 | 77.98 | -0.64 | `[-1.57, +0.00]` | 0.1088 | **1.0000** | -1.000 | -0.286 | 0/24/3 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_e5_full vs R2_stress_coarse_kmeans_step0` | AMI | 83.53 | 75.39 | +8.14 | `[+6.57, +9.71]` | 1.49e-08 | **3.90e-07** | +1.000 | +1.943 | 27/0/0 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_e5_full vs R2_stress_coarse_kmeans_step0` | NMI | 84.34 | 76.65 | +7.69 | `[+6.21, +9.16]` | 1.49e-08 | **3.90e-07** | +1.000 | +1.950 | 27/0/0 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_e5_full vs R2_stress_coarse_kmeans_step0` | ARI | 77.35 | 47.53 | +29.82 | `[+23.63, +36.23]` | 1.49e-08 | **3.90e-07** | +1.000 | +1.761 | 27/0/0 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_e5_hyst vs R2_stress_coarse_kmeans_e5_wo_split` | AMI | 83.35 | 82.71 | +0.63 | `[+0.11, +1.18]` | 0.0299 | **0.3589** | +0.476 | +0.429 | 19/0/8 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_e5_hyst vs R2_stress_coarse_kmeans_e5_wo_split` | NMI | 84.18 | 83.45 | +0.74 | `[+0.24, +1.26]` | 0.0065 | **0.0710** | +0.587 | +0.529 | 20/0/7 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_e5_hyst vs R2_stress_coarse_kmeans_e5_wo_split` | ARI | 77.16 | 76.94 | +0.21 | `[-1.13, +1.57]` | 0.7496 | **1.0000** | +0.074 | +0.059 | 13/0/14 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_e5_hyst vs R2_stress_coarse_kmeans_e5_full` | AMI | 83.35 | 83.53 | -0.18 | `[-0.27, -0.12]` | 2.70e-05 | **4.59e-04** | -1.000 | -0.902 | 0/4/23 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_e5_hyst vs R2_stress_coarse_kmeans_e5_full` | NMI | 84.18 | 84.34 | -0.15 | `[-0.23, -0.10]` | 2.70e-05 | **4.59e-04** | -1.000 | -0.896 | 0/4/23 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_e5_hyst vs R2_stress_coarse_kmeans_e5_full` | ARI | 77.16 | 77.35 | -0.19 | `[-0.30, -0.11]` | 2.70e-05 | **4.86e-04** | -1.000 | -0.753 | 0/4/23 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_a1_full vs R2_stress_coarse_kmeans_a1_wo_split` | AMI | 82.07 | 81.46 | +0.61 | `[+0.06, +1.16]` | 0.0299 | **0.3589** | +0.476 | +0.413 | 17/0/10 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_a1_full vs R2_stress_coarse_kmeans_a1_wo_split` | NMI | 83.04 | 82.30 | +0.74 | `[+0.22, +1.28]` | 0.0055 | **0.0656** | +0.598 | +0.526 | 19/0/8 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_a1_full vs R2_stress_coarse_kmeans_a1_wo_split` | ARI | 72.55 | 72.30 | +0.25 | `[-1.32, +1.75]` | 0.3608 | **1.0000** | +0.206 | +0.060 | 17/0/10 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_a1_full vs R2_stress_coarse_kmeans_step0` | AMI | 82.07 | 75.39 | +6.68 | `[+5.05, +8.44]` | 1.49e-08 | **3.90e-07** | +1.000 | +1.451 | 27/0/0 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_a1_full vs R2_stress_coarse_kmeans_step0` | NMI | 83.04 | 76.65 | +6.39 | `[+4.86, +8.05]` | 1.49e-08 | **3.90e-07** | +1.000 | +1.479 | 27/0/0 |
+| `F5_CoarseStress_Safety` | `R2_stress_coarse_kmeans_a1_full vs R2_stress_coarse_kmeans_step0` | ARI | 72.55 | 47.53 | +25.02 | `[+18.39, +32.00]` | 1.49e-08 | **3.90e-07** | +1.000 | +1.353 | 27/0/0 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_e5_full vs R2_stress_noisy_2dse_e5_wo_split` | AMI | 88.59 | 88.51 | +0.08 | `[-0.44, +0.51]` | 0.1225 | **0.9803** | +0.344 | +0.058 | 18/0/9 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_e5_full vs R2_stress_noisy_2dse_e5_wo_split` | NMI | 89.24 | 89.08 | +0.16 | `[-0.32, +0.57]` | 0.0463 | **0.4626** | +0.439 | +0.129 | 19/0/8 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_e5_full vs R2_stress_noisy_2dse_e5_wo_split` | ARI | 83.55 | 84.24 | -0.69 | `[-2.38, +0.54]` | 0.1551 | **1.0000** | +0.318 | -0.169 | 17/0/10 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_e5_full vs R2_stress_noisy_2dse_e5_wo_cl` | AMI | 88.59 | 88.65 | -0.07 | `[-0.19, +0.00]` | 0.1797 | **1.0000** | -1.000 | -0.220 | 0/25/2 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_e5_full vs R2_stress_noisy_2dse_e5_wo_cl` | NMI | 89.24 | 89.30 | -0.06 | `[-0.18, +0.00]` | 0.1797 | **0.8986** | -1.000 | -0.217 | 0/25/2 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_e5_full vs R2_stress_noisy_2dse_e5_wo_cl` | ARI | 83.55 | 83.70 | -0.15 | `[-0.43, +0.00]` | 0.1797 | **1.0000** | -1.000 | -0.213 | 0/25/2 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_e5_full vs R2_stress_noisy_2dse_step0` | AMI | 88.59 | 83.05 | +5.54 | `[+4.19, +6.94]` | 2.98e-08 | **7.20e-07** | +0.995 | +1.514 | 26/0/1 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_e5_full vs R2_stress_noisy_2dse_step0` | NMI | 89.24 | 84.01 | +5.23 | `[+3.97, +6.53]` | 2.98e-08 | **7.20e-07** | +0.995 | +1.529 | 26/0/1 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_e5_full vs R2_stress_noisy_2dse_step0` | ARI | 83.55 | 62.70 | +20.85 | `[+15.76, +26.45]` | 4.47e-08 | **9.80e-07** | +0.989 | +1.467 | 26/0/1 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_e5_hyst vs R2_stress_noisy_2dse_e5_wo_split` | AMI | 88.57 | 88.51 | +0.05 | `[-0.51, +0.52]` | 0.1482 | **1.0000** | +0.323 | +0.037 | 17/0/10 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_e5_hyst vs R2_stress_noisy_2dse_e5_wo_split` | NMI | 89.23 | 89.08 | +0.15 | `[-0.37, +0.58]` | 0.0619 | **0.5571** | +0.413 | +0.112 | 18/0/9 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_e5_hyst vs R2_stress_noisy_2dse_e5_wo_split` | ARI | 83.64 | 84.24 | -0.60 | `[-2.38, +0.73]` | 0.2021 | **1.0000** | +0.286 | -0.140 | 17/0/10 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_e5_hyst vs R2_stress_noisy_2dse_e5_full` | AMI | 88.57 | 88.59 | -0.02 | `[-0.15, +0.16]` | 0.0582 | **0.5819** | -0.472 | -0.057 | 6/6/15 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_e5_hyst vs R2_stress_noisy_2dse_e5_full` | NMI | 89.23 | 89.24 | -0.01 | `[-0.12, +0.15]` | 0.1219 | **0.8705** | -0.385 | -0.027 | 6/6/15 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_e5_hyst vs R2_stress_noisy_2dse_e5_full` | ARI | 83.64 | 83.55 | +0.09 | `[-0.13, +0.45]` | 0.0680 | **0.9525** | -0.455 | +0.104 | 6/6/15 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_a1_full vs R2_stress_noisy_2dse_a1_wo_split` | AMI | 87.08 | 86.94 | +0.14 | `[-0.14, +0.43]` | 0.5149 | **1.0000** | +0.148 | +0.180 | 16/0/11 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_a1_full vs R2_stress_noisy_2dse_a1_wo_split` | NMI | 87.89 | 87.64 | +0.26 | `[+0.01, +0.53]` | 0.1349 | **0.8705** | +0.333 | +0.359 | 17/0/10 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_a1_full vs R2_stress_noisy_2dse_a1_wo_split` | ARI | 78.44 | 78.11 | +0.33 | `[-0.27, +1.22]` | 0.9341 | **1.0000** | -0.021 | +0.156 | 14/0/13 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_a1_full vs R2_stress_noisy_2dse_step0` | AMI | 87.08 | 83.05 | +4.03 | `[+2.79, +5.31]` | 3.73e-07 | **7.82e-06** | +0.958 | +1.180 | 25/0/2 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_a1_full vs R2_stress_noisy_2dse_step0` | NMI | 87.89 | 84.01 | +3.88 | `[+2.72, +5.07]` | 2.09e-07 | **4.38e-06** | +0.968 | +1.218 | 25/0/2 |
+| `F5_CoarseStress_Safety` | `R2_stress_noisy_2dse_a1_full vs R2_stress_noisy_2dse_step0` | ARI | 78.44 | 62.70 | +15.74 | `[+11.03, +20.69]` | 2.83e-07 | **5.95e-06** | +0.963 | +1.207 | 25/0/2 |
 | `F6_Step0Plug_Transfer` | `P0_2b_fragsed_e5_2d_se vs P0_2b_step0_2d_se` | AMI | 87.51 | 80.76 | +6.75 | `[+4.99, +8.59]` | 4.47e-08 | **1.80e-07** | +0.989 | +1.415 | 26/0/1 |
 | `F6_Step0Plug_Transfer` | `P0_2b_fragsed_e5_2d_se vs P0_2b_step0_2d_se` | NMI | 88.33 | 82.16 | +6.17 | `[+4.53, +7.88]` | 7.45e-08 | **3.00e-07** | +0.984 | +1.391 | 25/0/2 |
 | `F6_Step0Plug_Transfer` | `P0_2b_fragsed_e5_2d_se vs P0_2b_step0_2d_se` | ARI | 79.97 | 55.35 | +24.62 | `[+18.17, +31.23]` | 1.49e-07 | **7.50e-07** | +0.974 | +1.411 | 25/0/2 |
@@ -252,6 +336,42 @@
 | `F7_Robustness_Anon` | `Q5_anon_blind_balanced vs Step0_2DSE` | AMI | 82.34 | 80.76 | +1.58 | `[-1.58, +4.61]` | 0.2109 | **0.5094** | +0.280 | +0.187 | 16/0/11 |
 | `F7_Robustness_Anon` | `Q5_anon_blind_balanced vs Step0_2DSE` | NMI | 83.30 | 82.16 | +1.14 | `[-1.85, +4.01]` | 0.3126 | **0.6251** | +0.228 | +0.143 | 16/0/11 |
 | `F7_Robustness_Anon` | `Q5_anon_blind_balanced vs Step0_2DSE` | ARI | 71.45 | 55.35 | +16.10 | `[+6.81, +25.61]` | 0.0030 | **0.0089** | +0.635 | +0.639 | 21/0/6 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_q5 vs Q5_optimal` | AMI | 90.69 | 89.08 | +1.61 | `[+0.12, +3.08]` | 0.0772 | **0.3095** | +0.392 | +0.401 | 17/0/10 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_q5 vs Q5_optimal` | NMI | 91.24 | 89.76 | +1.48 | `[+0.06, +2.90]` | 0.1056 | **0.4225** | +0.360 | +0.381 | 17/0/10 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_q5 vs Q5_optimal` | ARI | 84.78 | 85.86 | -1.07 | `[-4.52, +2.10]` | 0.7676 | **1.0000** | -0.069 | -0.119 | 13/0/14 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_def_fragsed_q5 vs Q5_optimal` | AMI | 90.12 | 89.08 | +1.04 | `[-0.78, +2.84]` | 0.3997 | **0.8702** | +0.191 | +0.216 | 13/0/14 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_def_fragsed_q5 vs Q5_optimal` | NMI | 90.64 | 89.76 | +0.88 | `[-0.86, +2.63]` | 0.5303 | **1.0000** | +0.143 | +0.189 | 12/0/15 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_def_fragsed_q5 vs Q5_optimal` | ARI | 84.67 | 85.86 | -1.19 | `[-4.88, +2.15]` | 0.8040 | **1.0000** | -0.058 | -0.124 | 11/0/16 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_cal_step0` | AMI | 90.69 | 84.55 | +6.13 | `[+3.29, +9.10]` | 1.10e-04 | **0.0012** | +0.794 | +0.784 | 23/0/4 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_cal_step0` | NMI | 91.24 | 85.67 | +5.57 | `[+2.89, +8.36]` | 1.43e-04 | **0.0016** | +0.783 | +0.754 | 23/0/4 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_cal_step0` | ARI | 84.78 | 60.04 | +24.75 | `[+15.84, +34.02]` | 1.35e-05 | **1.48e-04** | +0.868 | +1.007 | 23/0/4 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_cal_cosine_best` | AMI | 90.69 | 90.40 | +0.28 | `[-1.72, +2.25]` | 0.7857 | **0.8702** | +0.064 | +0.053 | 16/0/11 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_cal_cosine_best` | NMI | 91.24 | 91.10 | +0.14 | `[-1.77, +2.01]` | 0.8779 | **1.0000** | +0.037 | +0.027 | 16/0/11 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_cal_cosine_best` | ARI | 84.78 | 83.27 | +1.51 | `[-4.20, +7.37]` | 0.5619 | **1.0000** | +0.132 | +0.097 | 17/0/10 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_cal_fragsed_e5` | AMI | 90.69 | 91.93 | -1.24 | `[-3.28, +0.70]` | 0.2901 | **0.8702** | -0.238 | -0.234 | 10/0/17 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_cal_fragsed_e5` | NMI | 91.24 | 92.51 | -1.28 | `[-3.23, +0.58]` | 0.2386 | **0.7157** | -0.265 | -0.251 | 10/0/17 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_cal_fragsed_e5` | ARI | 84.78 | 86.60 | -1.81 | `[-8.56, +5.03]` | 0.5303 | **1.0000** | -0.143 | -0.100 | 12/0/15 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_def_fragsed_q5` | AMI | 90.69 | 90.12 | +0.56 | `[-0.46, +1.57]` | 0.0436 | **0.3049** | +0.444 | +0.205 | 20/0/7 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_def_fragsed_q5` | NMI | 91.24 | 90.64 | +0.59 | `[-0.41, +1.58]` | 0.0340 | **0.2380** | +0.466 | +0.221 | 20/0/7 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_def_fragsed_q5` | ARI | 84.78 | 84.67 | +0.11 | `[-2.36, +1.99]` | 0.1225 | **0.8577** | +0.344 | +0.019 | 20/0/7 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_e5 vs E5_reranker` | AMI | 91.93 | 87.51 | +4.42 | `[+1.90, +7.09]` | 0.0070 | **0.0630** | +0.582 | +0.640 | 18/0/9 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_e5 vs E5_reranker` | NMI | 92.51 | 88.33 | +4.19 | `[+1.78, +6.75]` | 0.0070 | **0.0560** | +0.582 | +0.633 | 18/0/9 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_e5 vs E5_reranker` | ARI | 86.60 | 79.97 | +6.62 | `[+0.48, +12.74]` | 0.0463 | **0.4164** | +0.439 | +0.400 | 17/0/10 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_e5 vs Q5_optimal` | AMI | 91.93 | 89.08 | +2.85 | `[+0.52, +5.31]` | 0.0619 | **0.3095** | +0.413 | +0.439 | 16/0/11 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_e5 vs Q5_optimal` | NMI | 92.51 | 89.76 | +2.75 | `[+0.51, +5.12]` | 0.0731 | **0.3657** | +0.397 | +0.441 | 16/0/11 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_e5 vs Q5_optimal` | ARI | 86.60 | 85.86 | +0.74 | `[-5.27, +6.52]` | 0.2901 | **1.0000** | +0.238 | +0.047 | 17/0/10 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_def_fragsed_e5 vs E5_reranker` | AMI | 91.10 | 87.51 | +3.59 | `[+1.07, +6.25]` | 0.0491 | **0.3049** | +0.434 | +0.515 | 16/0/11 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_def_fragsed_e5 vs E5_reranker` | NMI | 91.67 | 88.33 | +3.34 | `[+0.90, +5.90]` | 0.0521 | **0.3125** | +0.429 | +0.497 | 16/0/11 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_def_fragsed_e5 vs E5_reranker` | ARI | 85.07 | 79.97 | +5.10 | `[-1.16, +11.25]` | 0.1004 | **0.8033** | +0.365 | +0.306 | 17/0/10 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_step0` | AMI | 91.93 | 84.55 | +7.37 | `[+5.23, +9.62]` | 1.64e-06 | **1.97e-05** | +0.926 | +1.248 | 24/0/3 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_step0` | NMI | 92.51 | 85.67 | +6.85 | `[+4.83, +8.96]` | 1.64e-06 | **1.97e-05** | +0.926 | +1.238 | 24/0/3 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_step0` | ARI | 86.60 | 60.04 | +26.56 | `[+19.33, +34.21]` | 2.83e-07 | **3.40e-06** | +0.963 | +1.320 | 25/0/2 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_cosine_best` | AMI | 91.93 | 90.40 | +1.52 | `[+0.16, +2.79]` | 0.0030 | **0.0297** | +0.635 | +0.431 | 22/0/5 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_cosine_best` | NMI | 92.51 | 91.10 | +1.41 | `[+0.13, +2.61]` | 0.0030 | **0.0297** | +0.635 | +0.423 | 22/0/5 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_cosine_best` | ARI | 86.60 | 83.27 | +3.33 | `[-1.88, +8.14]` | 0.0262 | **0.2623** | +0.487 | +0.247 | 19/0/8 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_def_fragsed_e5` | AMI | 91.93 | 91.10 | +0.82 | `[+0.24, +1.47]` | 0.0130 | **0.1041** | +0.540 | +0.497 | 19/0/8 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_def_fragsed_e5` | NMI | 92.51 | 91.67 | +0.85 | `[+0.31, +1.45]` | 0.0059 | **0.0535** | +0.593 | +0.549 | 20/0/7 |
+| `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_def_fragsed_e5` | ARI | 86.60 | 85.07 | +1.52 | `[-0.20, +3.62]` | 0.2901 | **1.0000** | +0.238 | +0.292 | 17/0/10 |
 
 ## 2. 按帖子数加权 Micro 平均 vs 按块等权 Macro 平均（`Pooled-27 HO` / `Pooled-37 Full`）
 
@@ -275,6 +395,9 @@
 | `C1_clef_wo_split` | Track_B | 84.32/85.37/68.92 | 82.16/83.20/65.40 | 82.08/65.47 | 77.23/57.66 |
 | `HISEvent` | External | 82.56/83.44/64.52 | 81.82/82.64/63.02 | 81.30/62.62 | 78.03/57.51 |
 | `RPLM_SED_d` | External | 81.00/82.44/74.44 | 78.59/80.12/70.72 | 81.59/75.76 | 80.56/74.88 |
+| `CP_Tuning` | External | 67.67/69.56/41.48 | 64.74/66.47/37.53 | 67.86/40.35 | 64.24/34.54 |
+| `PromptSED` | External | 71.59/73.37/45.19 | 68.70/70.42/41.06 | 71.49/44.41 | 67.72/38.63 |
+| `RagSEDE` | External | 82.63/83.89/70.48 | 79.95/81.26/65.86 | 81.68/69.84 | 77.27/63.02 |
 | `IB_cosine_best` | Internal_Baseline | 86.56/87.37/76.28 | 83.75/84.57/70.25 | 84.84/73.67 | 80.40/66.05 |
 | `IB_oracle_upper` | Internal_Baseline | 91.62/92.12/91.99 | 90.45/90.92/90.71 | 90.73/90.92 | 89.04/89.02 |
 | `IB_step0_2d_se` | Internal_Baseline | 80.76/82.16/55.35 | 78.73/80.07/52.28 | 78.59/52.93 | 73.60/45.93 |
@@ -337,6 +460,8 @@
 | `Q5_tau0p45` | R2_API | 89.06/89.72/85.68 | 87.59/88.20/83.80 | 88.20/84.19 | 86.23/82.18 |
 | `Q5_tau0p55` | R2_API | 88.85/89.57/85.09 | 87.43/88.09/83.28 | 88.14/83.92 | 86.35/82.16 |
 | `Q5_wo_merge` | R2_API | 80.85/82.30/55.38 | 78.80/80.19/52.28 | 78.65/52.93 | 73.66/45.93 |
+| `R2_bge_m3_cal_fragsed_q5` | R2_API | 90.69/91.24/84.78 | 89.78/90.28/82.42 | 90.30/84.24 | 88.53/79.86 |
+| `R2_bge_m3_def_fragsed_q5` | R2_API | 90.12/90.64/84.67 | 89.29/89.75/82.50 | 90.56/86.19 | 89.91/85.12 |
 | `R2_s0grid_k10_t0p40_a0p50_q5` | R2_API | 89.00/89.63/84.86 | 87.09/87.70/81.91 | 88.49/84.78 | 86.21/81.76 |
 | `R2_s0grid_k10_t0p40_a0p50_step0` | R2_CPU | 76.15/78.11/42.13 | 73.85/75.75/38.61 | 73.74/39.73 | 68.75/33.55 |
 | `R2_s0grid_k10_t0p50_a0p50_q5` | R2_API | 89.19/89.88/86.19 | 87.56/88.21/83.57 | 88.23/84.98 | 85.32/80.44 |
@@ -371,6 +496,42 @@
 | `R2_stress_noisy_2dse_q5bal_wo_cl` | R2_API | 89.65/90.25/87.60 | 88.42/88.97/86.08 | 88.39/85.17 | 86.14/82.10 |
 | `R2_stress_noisy_2dse_q5bal_wo_split` | R2_API | 89.22/89.77/87.53 | 87.91/88.42/85.90 | 88.04/84.89 | 85.89/81.79 |
 | `R2_stress_noisy_2dse_step0` | R2_CPU | 83.05/84.01/62.70 | 81.20/82.13/59.53 | 80.99/59.85 | 76.37/52.65 |
+| `R2_bge_m3_cal_cosine_best` | R2_GPU | 90.40/91.10/83.27 | 89.55/90.19/80.73 | 89.79/83.33 | 87.60/79.54 |
+| `R2_bge_m3_cal_fragsed_e5` | R2_GPU | 91.93/92.51/86.60 | 91.42/91.93/85.18 | 90.68/85.11 | 88.26/80.32 |
+| `R2_bge_m3_cal_step0` | R2_GPU | 84.55/85.67/60.04 | 83.33/84.37/57.13 | 82.51/57.61 | 78.35/50.75 |
+| `R2_bge_m3_def_cosine_best` | R2_GPU | 90.24/90.83/83.94 | 89.13/89.67/80.68 | 89.80/83.42 | 87.66/79.22 |
+| `R2_bge_m3_def_fragsed_e5` | R2_GPU | 91.10/91.67/85.07 | 90.84/91.33/84.28 | 90.21/83.56 | 88.37/79.31 |
+| `R2_bge_m3_def_step0` | R2_GPU | 84.38/85.37/61.45 | 83.32/84.25/58.52 | 82.35/58.59 | 78.30/51.58 |
+| `R2_pair_dsu_e5_B10000` | R2_GPU | 68.77/70.00/49.87 | 62.32/63.52/40.94 | 66.54/48.66 | 60.93/42.91 |
+| `R2_pair_dsu_e5_B20000` | R2_GPU | 68.63/69.84/49.84 | 62.10/63.27/40.90 | 66.14/48.31 | 59.92/41.79 |
+| `R2_pair_dsu_e5_B5000` | R2_GPU | 74.53/75.76/55.55 | 71.60/72.75/50.48 | 72.77/53.62 | 68.68/47.89 |
+| `R2_pair_dsu_nocl_e5_B10000` | R2_GPU | 55.99/57.52/37.02 | 49.63/51.08/29.92 | 54.24/36.92 | 49.19/33.09 |
+| `R2_pair_dsu_nocl_e5_B20000` | R2_GPU | 50.35/51.69/34.47 | 42.30/43.56/26.30 | 48.35/34.34 | 41.73/29.13 |
+| `R2_pair_dsu_nocl_e5_B5000` | R2_GPU | 72.51/73.85/50.99 | 69.23/70.50/45.40 | 70.73/49.49 | 66.49/43.62 |
+| `R2_s0grid_k10_t0p40_a0p50_e5` | R2_GPU | 88.05/88.82/82.07 | 86.45/87.20/79.70 | 86.35/79.78 | 83.18/74.77 |
+| `R2_s0grid_k10_t0p50_a0p50_e5` | R2_GPU | 87.78/88.63/82.44 | 86.13/86.96/79.78 | 86.19/79.23 | 83.20/74.04 |
+| `R2_s0grid_k10_t0p60_a0p50_e5` | R2_GPU | 87.35/88.38/81.64 | 86.06/87.03/80.16 | 85.81/79.77 | 82.38/74.76 |
+| `R2_s0grid_k15_t0p40_a0p50_e5` | R2_GPU | 88.17/88.89/82.03 | 86.56/87.26/79.81 | 86.75/80.18 | 83.58/75.21 |
+| `R2_s0grid_k15_t0p50_a0p00_e5` | R2_GPU | 87.85/88.67/82.86 | 86.41/87.17/81.01 | 86.26/80.47 | 82.85/74.58 |
+| `R2_s0grid_k15_t0p50_a0p50_e5` | R2_GPU | 87.51/88.33/79.97 | 85.99/86.77/77.87 | 86.52/79.76 | 83.73/75.89 |
+| `R2_s0grid_k15_t0p50_a0p50_step0` | R2_GPU | 80.76/82.16/55.35 | 78.73/80.07/52.28 | 78.62/53.08 | 73.62/46.04 |
+| `R2_s0grid_k15_t0p50_a1p00_e5` | R2_GPU | 87.79/88.59/81.25 | 86.06/86.85/78.33 | 86.45/79.43 | 83.30/74.47 |
+| `R2_s0grid_k15_t0p60_a0p50_e5` | R2_GPU | 87.80/88.76/82.96 | 86.32/87.25/80.73 | 86.40/81.31 | 83.06/76.06 |
+| `R2_s0grid_k25_t0p40_a0p50_e5` | R2_GPU | 88.00/88.66/82.95 | 86.34/86.96/80.34 | 86.61/80.82 | 83.07/74.75 |
+| `R2_s0grid_k25_t0p50_a0p50_e5` | R2_GPU | 87.67/88.42/81.41 | 85.63/86.36/77.49 | 86.64/80.41 | 83.14/74.42 |
+| `R2_s0grid_k25_t0p60_a0p50_e5` | R2_GPU | 87.61/88.58/82.54 | 85.91/86.84/79.63 | 86.29/81.20 | 83.14/76.41 |
+| `R2_stress_coarse_kmeans_a1_full` | R2_GPU | 82.07/83.04/72.55 | 79.47/80.44/67.69 | 80.08/69.63 | 75.22/61.58 |
+| `R2_stress_coarse_kmeans_a1_wo_split` | R2_GPU | 81.46/82.30/72.30 | 79.02/79.85/67.56 | 79.49/69.20 | 74.93/61.47 |
+| `R2_stress_coarse_kmeans_e5_full` | R2_GPU | 83.53/84.34/77.35 | 81.70/82.47/74.33 | 82.08/75.26 | 78.65/70.15 |
+| `R2_stress_coarse_kmeans_e5_hyst` | R2_GPU | 83.35/84.18/77.16 | 81.52/82.32/74.14 | 81.92/75.10 | 78.50/70.01 |
+| `R2_stress_coarse_kmeans_e5_wo_cl` | R2_GPU | 83.75/84.55/77.98 | 81.99/82.75/75.11 | 82.32/76.22 | 78.91/71.05 |
+| `R2_stress_coarse_kmeans_e5_wo_split` | R2_GPU | 82.71/83.45/76.94 | 81.17/81.85/74.48 | 81.30/74.83 | 78.22/70.35 |
+| `R2_stress_noisy_2dse_a1_full` | R2_GPU | 87.08/87.89/78.44 | 85.24/86.04/75.21 | 85.46/76.34 | 81.43/69.74 |
+| `R2_stress_noisy_2dse_a1_wo_split` | R2_GPU | 86.94/87.64/78.11 | 84.96/85.66/74.53 | 85.37/76.03 | 81.35/69.32 |
+| `R2_stress_noisy_2dse_e5_full` | R2_GPU | 88.59/89.24/83.55 | 87.10/87.73/80.97 | 87.32/82.07 | 84.01/76.53 |
+| `R2_stress_noisy_2dse_e5_hyst` | R2_GPU | 88.57/89.23/83.64 | 87.09/87.72/81.07 | 87.30/82.20 | 84.07/76.86 |
+| `R2_stress_noisy_2dse_e5_wo_cl` | R2_GPU | 88.65/89.30/83.70 | 87.21/87.83/81.21 | 87.36/82.17 | 84.08/76.69 |
+| `R2_stress_noisy_2dse_e5_wo_split` | R2_GPU | 88.51/89.08/84.24 | 87.06/87.60/81.83 | 87.32/82.89 | 84.11/77.60 |
 
 ## 3. 统一货币成本与冷缓存实测耗时核算（参考 SiliconFlow `$0.07/$0.28 per 1M`；T4 GPU `$0.35/hr`）
 
@@ -407,6 +568,10 @@
 | `Q5_post_pair_dsu_B5000` | API | `qwen3_bpe` | 177,917 | `$0.013` | — | — / `$0.000` | `$0.013` | True |
 | `R2_stress_coarse_kmeans_q5_full` | API | `qwen3_bpe` | 440,860 | `$0.033` | 546.8 | — / `$0.000` | `$0.033` | False |
 | `R2_stress_noisy_2dse_q5_full` | API | `qwen3_bpe` | 459,327 | `$0.034` | 817.6 | — / `$0.000` | `$0.034` | False |
+| `R2_bge_m3_cal_fragsed_q5` | API | `qwen3_bpe` | 1,661,024 | `$0.122` | 865.1 | — / `$0.000` | `$0.122` | False |
+| `R2_bge_m3_def_fragsed_q5` | API | `qwen3_bpe` | 3,141,831 | `$0.231` | 2006.0 | — / `$0.000` | `$0.231` | False |
+| `R2_bge_m3_cal_fragsed_e5` | T4_FP16 | `qwen3_bpe` | 2,014,295 | `$0.000` | 143.3 | 0.0398h / `$0.014` | `$0.014` | False |
+| `R2_bge_m3_def_fragsed_e5` | T4_FP16 | `qwen3_bpe` | 3,961,229 | `$0.000` | 341.5 | 0.0949h / `$0.033` | `$0.033` | False |
 | `E5_reranker` | T4_FP16 | `qwen3_bpe` | 671,756 | `$0.000` | — | — (cached) | — (cached) | True |
 | `E3_reranker_med3` | T4_FP16 | `qwen3_bpe` | 832,907 | `$0.000` | 140.8 | 0.0391h / `$0.014` | `$0.014` | False |
 | `A1_reranker_def` | T4_FP16 | `qwen3_bpe` | 1,018,829 | `$0.000` | 165.4 | 0.0459h / `$0.016` | `$0.016` | False |
@@ -891,7 +1056,7 @@
 | `P1_2_me5_large_cal_fragsed_e5 vs MiniLM_E5_Event2018` | ARI | 85.74 | 75.30 | +10.44 | `[+3.17, +18.49]` | 0.0244 |
 
 
-## 8. R2 审稿硬化实验全量审计（Colab GPU 状态：`pending_colab_execution`）
+## 8. R2 审稿硬化实验全量审计（Colab GPU 状态：`present`）
 
 ### 8.1 主模型 `Q5` 超参敏感性、关键词归因、位置偏置与 `sr0/no_rollover`（Full-37）
 
@@ -952,8 +1117,14 @@
 | `Qwen3-8B` | B=5k | Rung 2b: Post-Pair + Cluster DSU (CL) (`Q5_post_pair_dsu_B5000`) | 83.38 / 84.58 / 69.45 | 61.74 / 62.85 / 36.09 | 75.10 / 76.32 / 55.43 | 74.03 / 75.18 / 55.02 | 726 (858) / 177,917 |
 | `Qwen3-8B` | B=5k | Rung 3: FRAG-SED Fragment (`Q5_B5k`) (`Q5_B5k`) | 89.79 / 90.60 / 83.59 | 82.00 / 82.65 / 77.98 | 88.57 / 89.30 / 85.11 | 86.42 / 87.16 / 81.17 | 609 (0) / 182,871 |
 | `Reranker E5` | B=20k | Rung 1: Post-Pair Graph Re-solve (`P0_4b_post_pair_e5_B20000`) | 81.70 / 83.41 / 54.33 | 71.83 / 73.00 / 42.89 | 79.50 / 81.04 / 51.28 | 77.44 / 78.91 / 49.38 | 3,533 (0) / 744,051 |
+| `Reranker E5` | B=20k | Rung 2a: Post-Pair + Cluster DSU (noCL) (`R2_pair_dsu_nocl_e5_B20000`) | 77.79 / 79.26 / 59.08 | 9.71 / 10.52 / 1.86 | 50.35 / 51.69 / 34.47 | 48.35 / 49.54 / 34.34 | 1,990 (0) / 443,237 |
+| `Reranker E5` | B=20k | Rung 2b: Post-Pair + Cluster DSU (CL) (`R2_pair_dsu_e5_B20000`) | 81.13 / 82.43 / 65.38 | 46.48 / 47.38 / 25.90 | 68.63 / 69.84 / 49.84 | 66.14 / 67.27 / 48.31 | 1,256 (15327) / 276,501 |
 | `Reranker E5` | B=10k | Rung 1: Post-Pair Graph Re-solve (`P0_4b_post_pair_e5_B10000`) | 82.15 / 83.79 / 55.77 | 72.61 / 73.71 / 45.00 | 80.11 / 81.58 / 53.35 | 78.02 / 79.43 / 51.11 | 1,774 (0) / 374,120 |
+| `Reranker E5` | B=10k | Rung 2a: Post-Pair + Cluster DSU (noCL) (`R2_pair_dsu_nocl_e5_B10000`) | 79.26 / 80.68 / 61.12 | 21.42 / 22.74 / 5.15 | 55.99 / 57.52 / 37.02 | 54.24 / 55.63 / 36.92 | 1,418 (0) / 311,055 |
+| `Reranker E5` | B=10k | Rung 2b: Post-Pair + Cluster DSU (CL) (`R2_pair_dsu_e5_B10000`) | 81.57 / 82.86 / 65.98 | 46.80 / 47.74 / 25.93 | 68.77 / 70.00 / 49.87 | 66.54 / 67.67 / 48.66 | 1,168 (12693) / 256,719 |
 | `Reranker E5` | B=5k | Rung 1: Post-Pair Graph Re-solve (`P0_4b_post_pair_e5_B5000`) | 82.43 / 84.03 / 56.85 | 72.84 / 73.94 / 45.60 | 80.37 / 81.81 / 54.37 | 78.29 / 79.66 / 51.99 | 893 (0) / 188,281 |
+| `Reranker E5` | B=5k | Rung 2a: Post-Pair + Cluster DSU (noCL) (`R2_pair_dsu_nocl_e5_B5000`) | 81.04 / 82.38 / 64.90 | 57.20 / 58.39 / 29.27 | 72.51 / 73.85 / 50.99 | 70.73 / 72.01 / 49.49 | 857 (0) / 184,801 |
+| `Reranker E5` | B=5k | Rung 2b: Post-Pair + Cluster DSU (CL) (`R2_pair_dsu_e5_B5000`) | 81.88 / 83.16 / 66.17 | 60.81 / 61.87 / 37.15 | 74.53 / 75.76 / 55.55 | 72.77 / 73.96 / 53.62 | 792 (1922) / 170,981 |
 | `Reranker E5` | None | Rung 3: FRAG-SED Fragment (`E5_reranker`) (`E5_reranker`) | 90.41 / 91.24 / 83.79 | 81.42 / 82.11 / 74.48 | 87.51 / 88.33 / 79.97 | 86.52 / 87.29 / 79.76 | 1,437 (9) / 671,756 |
 
 ### 8.4 污染/粗粒度 Step-0 压力测试（`coarse_kmeans` & `noisy_2dse`, Step-1 & `cannot-link` 条件效用）
@@ -967,6 +1138,12 @@
 | `coarse_kmeans` | `R2_stress_coarse_kmeans_q5bal_full` | 87.55 / 88.32 / 83.05 | 76.64 / 77.34 / 70.29 | 83.93 / 84.71 / 79.34 | 82.83 / 83.57 / 77.53 | 1,520 (354) | 0 | 507,780 | +28,807,008 / -3,617,602 |
 | `coarse_kmeans` | `R2_stress_coarse_kmeans_q5bal_wo_split` | 86.25 / 86.99 / 81.67 | 76.62 / 77.18 / 71.63 | 83.23 / 83.94 / 79.40 | 82.09 / 82.75 / 77.33 | 814 (0) | 0 | 282,759 | +29,047,254 / -4,066,634 |
 | `coarse_kmeans` | `R2_stress_coarse_kmeans_q5bal_wo_cl` | 87.55 / 88.32 / 83.05 | 76.64 / 77.34 / 70.29 | 83.93 / 84.71 / 79.34 | 82.83 / 83.57 / 77.53 | 1,520 (354) | 0 | 507,780 | +28,807,008 / -3,617,602 |
+| `coarse_kmeans` | `R2_stress_coarse_kmeans_e5_full` | 86.46 / 87.28 / 80.22 | 76.32 / 77.04 / 68.75 | 83.53 / 84.34 / 77.35 | 82.08 / 82.85 / 75.26 | 1,000 (376) | 5 | 459,001 | +22,607,304 / -2,878,444 |
+| `coarse_kmeans` | `R2_stress_coarse_kmeans_e5_wo_split` | 85.52 / 86.28 / 79.93 | 75.76 / 76.37 / 68.14 | 82.71 / 83.45 / 76.94 | 81.30 / 81.99 / 74.83 | 333 (0) | 5 | 271,377 | +23,391,576 / -2,760,857 |
+| `coarse_kmeans` | `R2_stress_coarse_kmeans_e5_wo_cl` | 86.70 / 87.50 / 81.51 | 76.57 / 77.28 / 69.29 | 83.75 / 84.55 / 77.98 | 82.32 / 83.08 / 76.22 | 997 (376) | 0 | 454,842 | +23,011,206 / -3,120,012 |
+| `coarse_kmeans` | `R2_stress_coarse_kmeans_e5_hyst` | 86.31 / 87.15 / 80.07 | 76.15 / 76.90 / 68.59 | 83.35 / 84.18 / 77.16 | 81.92 / 82.72 / 75.10 | 1,004 (442) | 12 | 464,428 | +22,553,541 / -2,862,935 |
+| `coarse_kmeans` | `R2_stress_coarse_kmeans_a1_full` | 84.71 / 85.69 / 74.29 | 74.01 / 74.90 / 63.50 | 82.07 / 83.04 / 72.55 | 80.08 / 81.02 / 69.63 | 1,115 (530) | 7 | 641,864 | +9,648,916 / -1,098,977 |
+| `coarse_kmeans` | `R2_stress_coarse_kmeans_a1_wo_split` | 83.78 / 84.66 / 73.78 | 73.87 / 74.59 / 63.19 | 81.46 / 82.30 / 72.30 | 79.49 / 80.30 / 69.20 | 427 (0) | 1 | 407,801 | +10,320,049 / -1,217,733 |
 | `noisy_2dse` | `R2_stress_noisy_2dse_step0` | 84.84 / 85.90 / 64.13 | 75.95 / 76.70 / 54.24 | 83.05 / 84.01 / 62.70 | 80.99 / 81.92 / 59.85 | 0 (0) | 0 | 0 | +0 / +0 |
 | `noisy_2dse` | `R2_stress_noisy_2dse_q5_full` | 91.64 / 92.26 / 88.17 | 84.06 / 84.52 / 79.68 | 89.23 / 89.80 / 86.72 | 88.36 / 88.91 / 84.50 | 1,486 (324) | 0 | 459,327 | +30,425,796 / -3,961,998 |
 | `noisy_2dse` | `R2_stress_noisy_2dse_q5_wo_split` | 91.12 / 91.72 / 87.50 | 83.23 / 83.66 / 78.77 | 88.62 / 89.18 / 85.78 | 87.71 / 88.24 / 83.72 | 735 (0) | 0 | 240,585 | +28,455,949 / -4,064,837 |
@@ -974,22 +1151,28 @@
 | `noisy_2dse` | `R2_stress_noisy_2dse_q5bal_full` | 91.67 / 92.31 / 87.86 | 84.08 / 84.57 / 81.63 | 89.65 / 90.25 / 87.60 | 88.39 / 88.97 / 85.17 | 1,568 (417) | 0 | 522,386 | +26,968,460 / -2,091,304 |
 | `noisy_2dse` | `R2_stress_noisy_2dse_q5bal_wo_split` | 91.46 / 92.05 / 87.90 | 83.54 / 83.98 / 80.94 | 89.22 / 89.77 / 87.53 | 88.04 / 88.56 / 84.89 | 806 (0) | 0 | 284,006 | +27,781,357 / -2,848,332 |
 | `noisy_2dse` | `R2_stress_noisy_2dse_q5bal_wo_cl` | 91.67 / 92.31 / 87.86 | 84.08 / 84.57 / 81.63 | 89.65 / 90.25 / 87.60 | 88.39 / 88.97 / 85.17 | 1,568 (417) | 0 | 522,386 | +26,968,460 / -2,091,304 |
+| `noisy_2dse` | `R2_stress_noisy_2dse_e5_full` | 90.43 / 91.12 / 84.75 | 83.23 / 83.76 / 78.54 | 88.59 / 89.24 / 83.55 | 87.32 / 87.94 / 82.07 | 1,057 (435) | 2 | 473,608 | +17,351,605 / -1,998,350 |
+| `noisy_2dse` | `R2_stress_noisy_2dse_e5_wo_split` | 90.66 / 91.26 / 85.97 | 82.94 / 83.42 / 78.86 | 88.51 / 89.08 / 84.24 | 87.32 / 87.87 / 82.89 | 320 (0) | 2 | 260,067 | +17,916,568 / -1,715,823 |
+| `noisy_2dse` | `R2_stress_noisy_2dse_e5_wo_cl` | 90.44 / 91.13 / 84.77 | 83.33 / 83.86 / 78.77 | 88.65 / 89.30 / 83.70 | 87.36 / 87.99 / 82.17 | 1,057 (435) | 0 | 473,646 | +17,446,411 / -2,012,234 |
+| `noisy_2dse` | `R2_stress_noisy_2dse_e5_hyst` | 90.43 / 91.14 / 84.99 | 83.19 / 83.73 / 78.54 | 88.57 / 89.23 / 83.64 | 87.30 / 87.94 / 82.20 | 1,066 (504) | 4 | 480,673 | +18,230,892 / -1,946,933 |
+| `noisy_2dse` | `R2_stress_noisy_2dse_a1_full` | 88.18 / 89.09 / 76.99 | 81.89 / 82.50 / 75.49 | 87.08 / 87.89 / 78.44 | 85.46 / 86.24 / 76.34 | 1,149 (592) | 3 | 622,098 | +9,801,128 / -644,890 |
+| `noisy_2dse` | `R2_stress_noisy_2dse_a1_wo_split` | 88.36 / 89.13 / 77.23 | 81.45 / 81.98 / 74.44 | 86.94 / 87.64 / 78.11 | 85.37 / 86.04 / 76.03 | 394 (0) | 1 | 369,815 | +10,095,572 / -698,429 |
 
-### 8.5 Step-0 图构超参 11 点敏感性网格（Full-37）
+### 8.5 Step-0 图构超参 11 点敏感性网格（Full-37：`Step-0` vs `+ Q5` vs `+ E5`）
 
-| `(k_knn, tau_knn, alpha)` | Step-0 `Event2012` | Step-0 `Event2018` | Step-0 `P27 HO` | `+ Q5` `Event2012` | `+ Q5` `Event2018` | **`+ Q5` `P27 HO`** | `+ Q5` `P37 Full` | Calls / Tokens |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `(10, 0.40, 0.50)` | 78.41 / 80.53 / 45.40 | 67.60 / 69.27 / 32.29 | 76.15 / 78.11 / 42.13 | 91.99 / 92.62 / 88.49 | 83.89 / 84.40 / 79.91 | 89.00 / 89.63 / 84.86 | 88.49 / 89.07 / 84.78 | 3,093 / 956,051 |
-| `(10, 0.50, 0.50)` | 77.91 / 80.27 / 44.46 | 67.67 / 69.39 / 32.60 | 75.79 / 77.94 / 41.63 | 91.19 / 91.93 / 87.48 | 84.36 / 84.89 / 81.70 | 89.19 / 89.88 / 86.19 | 88.23 / 88.88 / 84.98 | 3,219 / 990,665 |
-| `(10, 0.60, 0.50)` | 76.13 / 79.09 / 42.69 | 67.26 / 69.42 / 32.17 | 74.54 / 77.24 / 40.22 | 91.37 / 92.20 / 89.33 | 84.33 / 84.97 / 79.96 | 89.26 / 90.03 / 86.52 | 88.33 / 89.07 / 85.28 | 4,383 / 1,331,718 |
-| `(15, 0.40, 0.50)` | 82.92 / 84.30 / 57.93 | 73.52 / 74.50 / 47.88 | 81.10 / 82.35 / 56.14 | 91.97 / 92.61 / 87.66 | 83.45 / 83.96 / 77.81 | 89.06 / 89.68 / 84.71 | 88.28 / 88.87 / 83.40 | 1,958 / 604,542 |
-| `(15, 0.50, 0.50)` | 82.77 / 84.32 / 57.78 | 73.17 / 74.23 / 46.90 | 80.76 / 82.16 / 55.35 | 91.96 / 92.69 / 88.60 | 83.42 / 83.96 / 78.84 | 89.08 / 89.76 / 85.86 | 88.27 / 88.91 / 84.38 | 2,041 / 628,306 |
-| `(15, 0.60, 0.50)` | 80.22 / 82.45 / 54.02 | 72.01 / 73.62 / 44.55 | 78.55 / 80.62 / 51.62 | 90.91 / 91.79 / 87.48 | 83.90 / 84.55 / 79.84 | 88.62 / 89.43 / 85.34 | 87.88 / 88.66 / 84.17 | 3,464 / 1,045,956 |
-| `(25, 0.40, 0.50)` | 85.13 / 86.17 / 65.84 | 75.45 / 76.16 / 55.44 | 82.83 / 83.77 / 63.86 | 91.48 / 92.12 / 87.71 | 81.20 / 81.70 / 73.63 | 87.72 / 88.34 / 83.08 | 87.03 / 87.62 / 81.62 | 1,291 / 397,631 |
-| `(25, 0.50, 0.50)` | 85.44 / 86.63 / 66.59 | 76.08 / 76.87 / 55.60 | 83.16 / 84.24 / 64.05 | 91.86 / 92.58 / 88.68 | 81.42 / 81.98 / 72.98 | 87.78 / 88.48 / 82.48 | 87.35 / 88.00 / 81.89 | 1,461 / 448,665 |
-| `(25, 0.60, 0.50)` | 83.12 / 84.91 / 63.59 | 74.32 / 75.76 / 53.48 | 81.37 / 83.07 / 61.61 | 90.63 / 91.52 / 87.01 | 82.29 / 83.00 / 75.68 | 87.94 / 88.78 / 83.68 | 87.02 / 87.84 / 82.11 | 3,219 / 977,423 |
-| `(15, 0.50, 0.00)` | 82.68 / 84.29 / 58.42 | 73.30 / 74.34 / 48.67 | 80.70 / 82.14 / 56.63 | 91.68 / 92.45 / 89.77 | 82.64 / 83.21 / 76.73 | 88.49 / 89.23 / 85.12 | 87.77 / 88.45 / 84.13 | 1,874 / 576,699 |
-| `(15, 0.50, 1.00)` | 82.35 / 83.96 / 56.50 | 73.11 / 74.20 / 45.17 | 80.52 / 81.96 / 54.05 | 91.54 / 92.29 / 87.40 | 83.45 / 83.99 / 77.80 | 88.88 / 89.57 / 84.52 | 88.04 / 88.70 / 83.25 | 2,127 / 654,461 |
+| `(k_knn, tau_knn, alpha)` | Step-0 `Event2012` | Step-0 `Event2018` | Step-0 `P27 HO` | `+ Q5` `P27 HO` | `+ Q5` `P37 Full` | `Q5` Calls / Tokens | **`+ E5` `P27 HO`** | `+ E5` `P37 Full` | `E5` Calls / Tokens |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `(10, 0.40, 0.50)` | 78.41 / 80.53 / 45.40 | 67.60 / 69.27 / 32.29 | 76.15 / 78.11 / 42.13 | 89.00 / 89.63 / 84.86 | 88.49 / 89.07 / 84.78 | 3,093 / 956,051 | 88.05 / 88.82 / 82.07 | 86.35 / 87.11 / 79.78 | 2,187 / 1,117,842 |
+| `(10, 0.50, 0.50)` | 77.91 / 80.27 / 44.46 | 67.67 / 69.39 / 32.60 | 75.79 / 77.94 / 41.63 | 89.19 / 89.88 / 86.19 | 88.23 / 88.88 / 84.98 | 3,219 / 990,665 | 87.78 / 88.63 / 82.44 | 86.19 / 87.02 / 79.23 | 2,292 / 1,178,822 |
+| `(10, 0.60, 0.50)` | 76.13 / 79.09 / 42.69 | 67.26 / 69.42 / 32.17 | 74.54 / 77.24 / 40.22 | 89.26 / 90.03 / 86.52 | 88.33 / 89.07 / 85.28 | 4,383 / 1,331,718 | 87.35 / 88.38 / 81.64 | 85.81 / 86.81 / 79.77 | 2,913 / 1,621,402 |
+| `(15, 0.40, 0.50)` | 82.92 / 84.30 / 57.93 | 73.52 / 74.50 / 47.88 | 81.10 / 82.35 / 56.14 | 89.06 / 89.68 / 84.71 | 88.28 / 88.87 / 83.40 | 1,958 / 604,542 | 88.17 / 88.89 / 82.03 | 86.75 / 87.43 / 80.18 | 1,417 / 675,895 |
+| `(15, 0.50, 0.50)` | 82.77 / 84.32 / 57.78 | 73.17 / 74.23 / 46.90 | 80.76 / 82.16 / 55.35 | 89.08 / 89.76 / 85.86 | 88.27 / 88.91 / 84.38 | 2,041 / 628,306 | 87.51 / 88.33 / 79.97 | 86.52 / 87.29 / 79.76 | 1,437 / 671,756 |
+| `(15, 0.60, 0.50)` | 80.22 / 82.45 / 54.02 | 72.01 / 73.62 / 44.55 | 78.55 / 80.62 / 51.62 | 88.62 / 89.43 / 85.34 | 87.88 / 88.66 / 84.17 | 3,464 / 1,045,956 | 87.80 / 88.76 / 82.96 | 86.40 / 87.33 / 81.31 | 2,254 / 1,247,801 |
+| `(25, 0.40, 0.50)` | 85.13 / 86.17 / 65.84 | 75.45 / 76.16 / 55.44 | 82.83 / 83.77 / 63.86 | 87.72 / 88.34 / 83.08 | 87.03 / 87.62 / 81.62 | 1,291 / 397,631 | 88.00 / 88.66 / 82.95 | 86.61 / 87.24 / 80.82 | 945 / 409,389 |
+| `(25, 0.50, 0.50)` | 85.44 / 86.63 / 66.59 | 76.08 / 76.87 / 55.60 | 83.16 / 84.24 / 64.05 | 87.78 / 88.48 / 82.48 | 87.35 / 88.00 / 81.89 | 1,461 / 448,665 | 87.67 / 88.42 / 81.41 | 86.64 / 87.35 / 80.41 | 1,063 / 454,574 |
+| `(25, 0.60, 0.50)` | 83.12 / 84.91 / 63.59 | 74.32 / 75.76 / 53.48 | 81.37 / 83.07 / 61.61 | 87.94 / 88.78 / 83.68 | 87.02 / 87.84 / 82.11 | 3,219 / 977,423 | 87.61 / 88.58 / 82.54 | 86.29 / 87.24 / 81.20 | 2,035 / 1,155,621 |
+| `(15, 0.50, 0.00)` | 82.68 / 84.29 / 58.42 | 73.30 / 74.34 / 48.67 | 80.70 / 82.14 / 56.63 | 88.49 / 89.23 / 85.12 | 87.77 / 88.45 / 84.13 | 1,874 / 576,699 | 87.85 / 88.67 / 82.86 | 86.26 / 87.04 / 80.47 | 1,326 / 613,558 |
+| `(15, 0.50, 1.00)` | 82.35 / 83.96 / 56.50 | 73.11 / 74.20 / 45.17 | 80.52 / 81.96 / 54.05 | 88.88 / 89.57 / 84.52 | 88.04 / 88.70 / 83.25 | 2,127 / 654,461 | 87.79 / 88.59 / 81.25 | 86.45 / 87.22 / 79.43 | 1,544 / 751,441 |
 
 ### 8.6 防泄漏 Dev-10 Full-37 匿名化对比（`Pseudonym` & `Blind`）
 
@@ -1022,6 +1205,8 @@
 | `Q5_optimal vs HISEvent` | ARI | 22 | 0 | 5 | EN_M_20(-3.55), FR_M_09(-23.66), FR_M_12(-0.04), FR_M_13(-6.65), FR_M_14(-11.65) |
 | `Q5_optimal vs RPLM_SED_d` | AMI | 26 | 0 | 1 | FR_M_16(-5.60) |
 | `Q5_optimal vs RPLM_SED_d` | ARI | 23 | 0 | 4 | EN_M_13(-0.89), EN_M_20(-9.55), FR_M_07(-2.02), FR_M_16(-4.41) |
+| `Q5_optimal vs RagSEDE` | AMI | 22 | 0 | 5 | EN_M_06(-0.80), EN_M_08(-0.56), EN_M_10(-0.17), EN_M_12(-0.66), EN_M_17(-2.54) |
+| `Q5_optimal vs RagSEDE` | ARI | 20 | 0 | 7 | EN_M_06(-0.81), EN_M_08(-4.75), EN_M_10(-0.41), EN_M_12(-0.70), EN_M_15(-8.12), EN_M_17(-5.77), EN_M_20(-1.55) |
 | `Q5_optimal vs IB_cosine_best` | AMI | 19 | 0 | 8 | EN_M_08(-1.22), EN_M_10(-0.03), EN_M_12(-2.62), EN_M_14(-0.25), EN_M_17(-5.06), EN_M_20(-1.06), FR_M_09(-8.80), FR_M_10(-1.00) |
 | `Q5_optimal vs IB_cosine_best` | ARI | 19 | 0 | 8 | EN_M_08(-5.95), EN_M_12(-7.81), EN_M_14(-1.30), EN_M_17(-8.58), EN_M_20(-5.61), FR_M_09(-32.56), FR_M_10(-0.84), FR_M_11(-0.10) |
 | `Q5_optimal vs E5_reranker` | AMI | 20 | 1 | 6 | EN_M_08(-0.24), EN_M_12(-1.79), EN_M_17(-4.45), EN_M_20(-3.03), FR_M_08(-0.69), FR_M_09(-2.26) |
@@ -1059,4 +1244,58 @@
 | Calibrated `E5` (`thr=0.05`) | `E4_opt_B10000` | 87.36 / 88.16 / 79.43 | 85.95 / 78.27 | 593 (297/296) | 314,695 | Monotonic 10k (`87.36`) |
 | Calibrated `E5` (`thr=0.05`) | `E4_opt_B20000` | 87.47 / 88.28 / 79.88 | 86.38 / 79.51 | 1,021 (589/432) | 501,387 | Monotonic 20k (`87.47`) |
 | Calibrated `E5` (`thr=0.05`) | `E5_optimal_combined` | 87.51 / 88.33 / 79.97 | 86.52 / 79.76 | 1,437 (880/557) | 671,756 | Monotonic Unbounded peak (`87.51`) |
+
+### 8.9 Full-37 强多语言嵌入升级对比（`BAAI/bge-m3`: `Step-0` / `Cosine-Best` / `FRAG-SED × E5` / `FRAG-SED × Q5`）
+
+| Regime | Stage (`sys_id`) | $\tau_{\text{knn}}$ | `Event2012` Full | `Event2018` Full | **`P27 HO` Macro** | `P27 HO` Micro | `P37 Full` Macro | Calls / Tokens | Net FM (`EN` / `FR`) |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `def` | Step-0 (`2D-SE`, def) (`R2_bge_m3_def_step0`) | 0.50 | 82.91 / 84.11 / 60.95 | 81.61 / 82.24 / 55.49 | **84.38 / 85.37 / 61.45** | 83.32 / 84.25 / 58.52 | 82.35 / 83.30 / 58.59 | 0 / 0 | +0 / +0 |
+| `def` | Cosine-Best (def) (`R2_bge_m3_def_cosine_best`) | 0.50 | 89.70 / 90.46 / 85.47 | 89.93 / 90.22 / 80.74 | **90.24 / 90.83 / 83.94** | 89.13 / 89.67 / 80.68 | 89.80 / 90.35 / 83.42 | 3,731 / 0 | -556,191 / -5,380,046 |
+| `def` | `FRAG-SED × E5` (def) (`R2_bge_m3_def_fragsed_e5`) | 0.50 | 89.20 / 89.92 / 80.42 | 91.53 / 91.80 / 87.68 | **91.10 / 91.67 / 85.07** | 90.84 / 91.33 / 84.28 | 90.21 / 90.73 / 83.56 | 4,471 / 3,961,229 | -444,577 / -362,369 |
+| `def` | `FRAG-SED × Q5` (def) (`R2_bge_m3_def_fragsed_q5`) | 0.50 | 90.39 / 91.02 / 86.91 | 90.78 / 91.03 / 85.26 | **90.12 / 90.64 / 84.67** | 89.29 / 89.75 / 82.50 | 90.56 / 91.03 / 86.19 | 10,268 / 3,141,831 | -1,307,870 / -4,072,235 |
+| `cal` | Step-0 (`2D-SE`, Dev-5 cal) (`R2_bge_m3_cal_step0`) | 0.60 | 83.44 / 84.77 / 60.09 | 81.30 / 82.05 / 54.36 | **84.55 / 85.67 / 60.04** | 83.33 / 84.37 / 57.13 | 82.51 / 83.59 / 57.61 | 0 / 0 | +0 / +0 |
+| `cal` | Cosine-Best (Dev-5 cal) (`R2_bge_m3_cal_cosine_best`) | 0.60 | 89.32 / 90.21 / 83.38 | 90.40 / 90.75 / 83.26 | **90.40 / 91.10 / 83.27** | 89.55 / 90.19 / 80.73 | 89.79 / 90.45 / 83.33 | 2,165 / 0 | -756,016 / -1,994,242 |
+| `cal` | `FRAG-SED × E5` (Dev-5 cal) (`R2_bge_m3_cal_fragsed_e5`) | 0.60 | 89.89 / 90.66 / 82.91 | 91.71 / 92.01 / 87.99 | **91.93 / 92.51 / 86.60** | 91.42 / 91.93 / 85.18 | 90.68 / 91.24 / 85.11 | 2,624 / 2,014,295 | -304,838 / -346,256 |
+| `cal` | `FRAG-SED × Q5` (Dev-5 cal) (`R2_bge_m3_cal_fragsed_q5`) | 0.60 | 90.79 / 91.45 / 86.47 | 89.67 / 90.00 / 81.31 | **90.69 / 91.24 / 84.78** | 89.78 / 90.28 / 82.42 | 90.30 / 90.82 / 84.24 | 5,360 / 1,661,024 | -979,781 / -5,228,587 |
+
+**`F8_BGEM3_Full37` 配对显著性校验（`Pooled-27 HO`）：**
+
+| `A vs B` | Metric | Mean A | Mean B | Diff | 95% CI | Raw `p` | **`p_holm`** | W/T/L |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `R2_bge_m3_cal_fragsed_q5 vs Q5_optimal` | AMI | 90.69 | 89.08 | +1.61 | `[+0.12, +3.08]` | 0.0772 | **0.3095** | 17/0/10 |
+| `R2_bge_m3_cal_fragsed_q5 vs Q5_optimal` | NMI | 91.24 | 89.76 | +1.48 | `[+0.06, +2.90]` | 0.1056 | **0.4225** | 17/0/10 |
+| `R2_bge_m3_cal_fragsed_q5 vs Q5_optimal` | ARI | 84.78 | 85.86 | -1.07 | `[-4.52, +2.10]` | 0.7676 | **1.0000** | 13/0/14 |
+| `R2_bge_m3_def_fragsed_q5 vs Q5_optimal` | AMI | 90.12 | 89.08 | +1.04 | `[-0.78, +2.84]` | 0.3997 | **0.8702** | 13/0/14 |
+| `R2_bge_m3_def_fragsed_q5 vs Q5_optimal` | NMI | 90.64 | 89.76 | +0.88 | `[-0.86, +2.63]` | 0.5303 | **1.0000** | 12/0/15 |
+| `R2_bge_m3_def_fragsed_q5 vs Q5_optimal` | ARI | 84.67 | 85.86 | -1.19 | `[-4.88, +2.15]` | 0.8040 | **1.0000** | 11/0/16 |
+| `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_cal_step0` | AMI | 90.69 | 84.55 | +6.13 | `[+3.29, +9.10]` | 1.10e-04 | **0.0012** | 23/0/4 |
+| `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_cal_step0` | NMI | 91.24 | 85.67 | +5.57 | `[+2.89, +8.36]` | 1.43e-04 | **0.0016** | 23/0/4 |
+| `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_cal_step0` | ARI | 84.78 | 60.04 | +24.75 | `[+15.84, +34.02]` | 1.35e-05 | **1.48e-04** | 23/0/4 |
+| `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_cal_cosine_best` | AMI | 90.69 | 90.40 | +0.28 | `[-1.72, +2.25]` | 0.7857 | **0.8702** | 16/0/11 |
+| `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_cal_cosine_best` | NMI | 91.24 | 91.10 | +0.14 | `[-1.77, +2.01]` | 0.8779 | **1.0000** | 16/0/11 |
+| `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_cal_cosine_best` | ARI | 84.78 | 83.27 | +1.51 | `[-4.20, +7.37]` | 0.5619 | **1.0000** | 17/0/10 |
+| `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_cal_fragsed_e5` | AMI | 90.69 | 91.93 | -1.24 | `[-3.28, +0.70]` | 0.2901 | **0.8702** | 10/0/17 |
+| `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_cal_fragsed_e5` | NMI | 91.24 | 92.51 | -1.28 | `[-3.23, +0.58]` | 0.2386 | **0.7157** | 10/0/17 |
+| `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_cal_fragsed_e5` | ARI | 84.78 | 86.60 | -1.81 | `[-8.56, +5.03]` | 0.5303 | **1.0000** | 12/0/15 |
+| `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_def_fragsed_q5` | AMI | 90.69 | 90.12 | +0.56 | `[-0.46, +1.57]` | 0.0436 | **0.3049** | 20/0/7 |
+| `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_def_fragsed_q5` | NMI | 91.24 | 90.64 | +0.59 | `[-0.41, +1.58]` | 0.0340 | **0.2380** | 20/0/7 |
+| `R2_bge_m3_cal_fragsed_q5 vs R2_bge_m3_def_fragsed_q5` | ARI | 84.78 | 84.67 | +0.11 | `[-2.36, +1.99]` | 0.1225 | **0.8577** | 20/0/7 |
+| `R2_bge_m3_cal_fragsed_e5 vs E5_reranker` | AMI | 91.93 | 87.51 | +4.42 | `[+1.90, +7.09]` | 0.0070 | **0.0630** | 18/0/9 |
+| `R2_bge_m3_cal_fragsed_e5 vs E5_reranker` | NMI | 92.51 | 88.33 | +4.19 | `[+1.78, +6.75]` | 0.0070 | **0.0560** | 18/0/9 |
+| `R2_bge_m3_cal_fragsed_e5 vs E5_reranker` | ARI | 86.60 | 79.97 | +6.62 | `[+0.48, +12.74]` | 0.0463 | **0.4164** | 17/0/10 |
+| `R2_bge_m3_cal_fragsed_e5 vs Q5_optimal` | AMI | 91.93 | 89.08 | +2.85 | `[+0.52, +5.31]` | 0.0619 | **0.3095** | 16/0/11 |
+| `R2_bge_m3_cal_fragsed_e5 vs Q5_optimal` | NMI | 92.51 | 89.76 | +2.75 | `[+0.51, +5.12]` | 0.0731 | **0.3657** | 16/0/11 |
+| `R2_bge_m3_cal_fragsed_e5 vs Q5_optimal` | ARI | 86.60 | 85.86 | +0.74 | `[-5.27, +6.52]` | 0.2901 | **1.0000** | 17/0/10 |
+| `R2_bge_m3_def_fragsed_e5 vs E5_reranker` | AMI | 91.10 | 87.51 | +3.59 | `[+1.07, +6.25]` | 0.0491 | **0.3049** | 16/0/11 |
+| `R2_bge_m3_def_fragsed_e5 vs E5_reranker` | NMI | 91.67 | 88.33 | +3.34 | `[+0.90, +5.90]` | 0.0521 | **0.3125** | 16/0/11 |
+| `R2_bge_m3_def_fragsed_e5 vs E5_reranker` | ARI | 85.07 | 79.97 | +5.10 | `[-1.16, +11.25]` | 0.1004 | **0.8033** | 17/0/10 |
+| `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_step0` | AMI | 91.93 | 84.55 | +7.37 | `[+5.23, +9.62]` | 1.64e-06 | **1.97e-05** | 24/0/3 |
+| `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_step0` | NMI | 92.51 | 85.67 | +6.85 | `[+4.83, +8.96]` | 1.64e-06 | **1.97e-05** | 24/0/3 |
+| `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_step0` | ARI | 86.60 | 60.04 | +26.56 | `[+19.33, +34.21]` | 2.83e-07 | **3.40e-06** | 25/0/2 |
+| `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_cosine_best` | AMI | 91.93 | 90.40 | +1.52 | `[+0.16, +2.79]` | 0.0030 | **0.0297** | 22/0/5 |
+| `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_cosine_best` | NMI | 92.51 | 91.10 | +1.41 | `[+0.13, +2.61]` | 0.0030 | **0.0297** | 22/0/5 |
+| `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_cosine_best` | ARI | 86.60 | 83.27 | +3.33 | `[-1.88, +8.14]` | 0.0262 | **0.2623** | 19/0/8 |
+| `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_def_fragsed_e5` | AMI | 91.93 | 91.10 | +0.82 | `[+0.24, +1.47]` | 0.0130 | **0.1041** | 19/0/8 |
+| `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_def_fragsed_e5` | NMI | 92.51 | 91.67 | +0.85 | `[+0.31, +1.45]` | 0.0059 | **0.0535** | 20/0/7 |
+| `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_def_fragsed_e5` | ARI | 86.60 | 85.07 | +1.52 | `[-0.20, +3.62]` | 0.2901 | **1.0000** | 17/0/10 |
 
