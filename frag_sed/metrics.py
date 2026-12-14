@@ -428,6 +428,114 @@ def paired_bootstrap_ci(
     }
 
 
+def moving_block_bootstrap_ci(
+    scores_a: Sequence[float],
+    scores_b: Sequence[float],
+    stream_lengths: Sequence[int] = (16, 11),
+    block_len: int = 3,
+    n_boot: int = 10000,
+    ci: float = 0.95,
+    seed: int = 42,
+) -> Dict[str, Any]:
+    """Within-stream circular moving-block bootstrap CI robust to adjacent-day autocorrelation."""
+    a = np.asarray(scores_a, dtype=np.float64)
+    b = np.asarray(scores_b, dtype=np.float64)
+    if a.ndim != 1 or b.ndim != 1 or len(a) != len(b) or len(a) == 0:
+        raise ValueError("scores_a and scores_b must be non-empty 1D sequences of equal length.")
+    if sum(int(L) for L in stream_lengths) != len(a) or any(int(L) < 1 for L in stream_lengths):
+        raise ValueError(f"stream_lengths={stream_lengths!r} must sum to len(scores)={len(a)}.")
+    if int(block_len) < 1:
+        raise ValueError(f"block_len must be >= 1, got {block_len!r}")
+    if not (0.0 < float(ci) < 1.0):
+        raise ValueError(f"ci must be in (0, 1), got {ci!r}")
+
+    diffs = a - b
+    n_b = max(1, int(n_boot))
+    rng = np.random.default_rng(int(seed))
+    boot_parts: List[np.ndarray] = []
+    offset = 0
+    for L_raw in stream_lengths:
+        L_s = int(L_raw)
+        seg = diffs[offset : offset + L_s]
+        offset += L_s
+        w = min(int(block_len), L_s)
+        blk_starts = np.arange(L_s)[:, None]
+        blk_offs = np.arange(w)[None, :]
+        blocks = seg[(blk_starts + blk_offs) % L_s]
+        n_pick = (L_s + w - 1) // w
+        pick = rng.integers(0, L_s, size=(n_b, n_pick))
+        sampled = blocks[pick].reshape(n_b, n_pick * w)[:, :L_s]
+        boot_parts.append(sampled)
+
+    pooled = np.concatenate(boot_parts, axis=1)
+    boot_means = pooled.mean(axis=1)
+    alpha = 0.5 * (1.0 - float(ci))
+    lo = float(np.quantile(boot_means, alpha))
+    hi = float(np.quantile(boot_means, 1.0 - alpha))
+    return {
+        "mean_diff": round(float(np.mean(diffs)), 4),
+        "ci_low": round(lo, 4),
+        "ci_high": round(hi, 4),
+        "ci_level": float(ci),
+        "block_len": int(block_len),
+        "stream_lengths": [int(L) for L in stream_lengths],
+        "n_boot": n_b,
+        "n_pairs": int(len(diffs)),
+        "excludes_zero": bool(lo > 0.0 or hi < 0.0),
+    }
+
+
+def leave_contiguous_window_out_sensitivity(
+    scores_a: Sequence[float],
+    scores_b: Sequence[float],
+    stream_lengths: Sequence[int] = (16, 11),
+    window_len: int = 3,
+) -> Dict[str, Any]:
+    """Leave every contiguous `window_len`-day slice out within each stream and re-run Wilcoxon."""
+    a = np.asarray(scores_a, dtype=np.float64)
+    b = np.asarray(scores_b, dtype=np.float64)
+    if a.ndim != 1 or b.ndim != 1 or len(a) != len(b) or len(a) == 0:
+        raise ValueError("scores_a and scores_b must be non-empty 1D sequences of equal length.")
+    if sum(int(L) for L in stream_lengths) != len(a) or any(int(L) < 1 for L in stream_lengths):
+        raise ValueError(f"stream_lengths={stream_lengths!r} must sum to len(scores)={len(a)}.")
+    if int(window_len) < 1:
+        raise ValueError(f"window_len must be >= 1, got {window_len!r}")
+
+    windows: List[Dict[str, Any]] = []
+    offset = 0
+    for s_idx, L_raw in enumerate(stream_lengths):
+        L_s = int(L_raw)
+        w = min(int(window_len), L_s)
+        for start in range(0, L_s - w + 1):
+            keep = np.ones(len(a), dtype=bool)
+            keep[offset + start : offset + start + w] = False
+            if not np.any(keep):
+                continue
+            wr = paired_wilcoxon_test(a[keep], b[keep])
+            windows.append({
+                "stream_index": int(s_idx),
+                "window_start_in_stream": int(start),
+                "window_len": int(w),
+                "n_kept": int(np.sum(keep)),
+                "mean_diff": float(wr["mean_diff"]),
+                "p_value": float(wr["p_value"]),
+            })
+        offset += L_s
+
+    worst_p = max(windows, key=lambda r: (r["p_value"], -r["mean_diff"]))
+    worst_diff = min(windows, key=lambda r: r["mean_diff"])
+    return {
+        "full_mean_diff": round(float(np.mean(a - b)), 4),
+        "n_windows_tested": len(windows),
+        "window_len": int(window_len),
+        "min_mean_diff": float(worst_diff["mean_diff"]),
+        "max_wilcoxon_p": float(worst_p["p_value"]),
+        "worst_window": worst_p,
+        "all_p_lt_0p05": bool(all(r["p_value"] < 0.05 for r in windows)),
+        "all_diff_positive": bool(all(r["mean_diff"] > 0.0 for r in windows)),
+    }
+
+
 def weighted_block_average(
     per_block: Dict[str, Dict[str, Any]],
     keys: Optional[Sequence[str]] = None,

@@ -252,6 +252,88 @@ def _rank_split_candidates(
     return candidates
 
 
+def estimate_strict_call_upper_bound(
+    sys_msg: str,
+    user_msg: str,
+    reserve_completion_tokens: int = 32,
+) -> int:
+    """Conservative UTF-8 byte heuristic pre-call token estimate for budget gating.
+
+    Note: Because server-side chat-template overhead and remote tokenizers are opaque and
+    upstream API calls may permit `max_tokens > reserve_completion_tokens`, this serves as
+    an empirical pre-call budget guard (0/37 recorded overshoots on real benchmarks) rather
+    than a provable mathematical worst-case bound under adversarial server outputs.
+    """
+    n_bytes = len((sys_msg + "\n" + user_msg).encode("utf-8"))
+    return math.ceil(n_bytes / 2.0) + 48 + max(0, int(reserve_completion_tokens))
+
+
+def _select_step2_evidence_views(
+    a_summ: ClusterSummary,
+    c_summs: Sequence[ClusterSummary],
+    evidence_mode: str,
+    emb: np.ndarray,
+    rng: np.random.Generator,
+    default_max_medoids: int,
+) -> Tuple[ClusterSummary, List[ClusterSummary], int]:
+    """Select Step-2 fragment or single-post evidence views while holding scheduler & DSU fixed."""
+    if evidence_mode == "medoid":
+        return a_summ, list(c_summs), default_max_medoids
+    if evidence_mode == "boundary_post":
+        a_mem = sorted(a_summ.members)
+        c0 = c_summs[0]
+        c_mem = sorted(c0.members)
+        sims = emb[np.asarray(a_mem, dtype=np.int64)] @ emb[np.asarray(c_mem, dtype=np.int64)].T
+        ia, ic = np.unravel_index(int(np.argmax(sims)), sims.shape)
+        u_star = int(a_mem[int(ia)])
+        v_star = int(c_mem[int(ic)])
+        a_view = ClusterSummary(
+            cluster_id=a_summ.cluster_id,
+            members=a_summ.members,
+            size=a_summ.size,
+            prototype=a_summ.prototype,
+            medoids=[u_star],
+            top_keywords=a_summ.top_keywords,
+            mean_timestamp=a_summ.mean_timestamp,
+        )
+        c_view = ClusterSummary(
+            cluster_id=c0.cluster_id,
+            members=c0.members,
+            size=c0.size,
+            prototype=c0.prototype,
+            medoids=[v_star],
+            top_keywords=c0.top_keywords,
+            mean_timestamp=c0.mean_timestamp,
+        )
+        return a_view, [c_view], 1
+    # "random_post": uniformly sample one post from anchor and each candidate fragment
+    u_r = int(a_summ.members[int(rng.integers(0, len(a_summ.members)))])
+    a_view = ClusterSummary(
+        cluster_id=a_summ.cluster_id,
+        members=a_summ.members,
+        size=a_summ.size,
+        prototype=a_summ.prototype,
+        medoids=[u_r],
+        top_keywords=a_summ.top_keywords,
+        mean_timestamp=a_summ.mean_timestamp,
+    )
+    c_views: List[ClusterSummary] = []
+    for cs in c_summs:
+        v_r = int(cs.members[int(rng.integers(0, len(cs.members)))])
+        c_views.append(
+            ClusterSummary(
+                cluster_id=cs.cluster_id,
+                members=cs.members,
+                size=cs.size,
+                prototype=cs.prototype,
+                medoids=[v_r],
+                top_keywords=cs.top_keywords,
+                mean_timestamp=cs.mean_timestamp,
+            )
+        )
+    return a_view, c_views, 1
+
+
 def run_frag_sed(
     block_id: int,
     ds: SocialDataset,
@@ -283,6 +365,9 @@ def run_frag_sed(
     prompt_builder: Optional[
         Callable[[str, str, ClusterSummary, Sequence[ClusterSummary], SocialDataset], Tuple[str, str]]
     ] = None,
+    strict_budget_cap: bool = False,
+    reserve_completion_tokens: int = 32,
+    evidence_mode: str = "medoid",
 ) -> Tuple[np.ndarray, np.ndarray, Dict[str, Any]]:
     """Run total-budget-driven (or unbounded when `total_budget=None`) 3-step FRAG-SED.
 
@@ -323,6 +408,12 @@ def run_frag_sed(
         raise ValueError(f"Unsupported split_order: {split_order!r}")
     if candidate_order not in {"sim_desc", "sim_asc", "shuffle"}:
         raise ValueError(f"Unsupported candidate_order: {candidate_order!r}")
+    if evidence_mode not in {"medoid", "boundary_post", "random_post"}:
+        raise ValueError(f"Unsupported evidence_mode: {evidence_mode!r}")
+    if evidence_mode == "boundary_post" and int(k) != 1:
+        raise ValueError("evidence_mode='boundary_post' requires k=1.")
+    if int(reserve_completion_tokens) < 0:
+        raise ValueError(f"reserve_completion_tokens must be >= 0, got {reserve_completion_tokens}")
 
     t0 = time.perf_counter()
     t_thread0 = time.thread_time()
@@ -377,6 +468,10 @@ def run_frag_sed(
             "use_idf_keywords": bool(use_idf_keywords),
             "rollover_unused_split": bool(rollover_unused_split),
             "candidate_order": candidate_order,
+            "budget_cap_mode": "strict_precall" if strict_budget_cap else "soft_postcall",
+            "reserve_completion_tokens": int(reserve_completion_tokens),
+            "evidence_mode": evidence_mode,
+            "budget_overshoot": 0,
             "total_calls": 0,
             "split_calls": 0,
             "split_accepted": 0,
@@ -461,6 +556,14 @@ def run_frag_sed(
             )
             req_id = f"fragsed_split_M{block_id:02d}_c{cid}"
             sys_msg, user_msg = _build_prompt(req_id, "frag_split", r_summ, [p_summ])
+            if strict_budget_cap and total_remaining is not None:
+                est_u = estimate_strict_call_upper_bound(
+                    sys_msg, user_msg, reserve_completion_tokens
+                )
+                if (split_remaining is not None and est_u > split_remaining) or est_u > total_remaining:
+                    if est_u > total_remaining:
+                        stopped_by_budget = True
+                    break
 
             t_api0 = time.perf_counter()
             res = client.call_json(
@@ -636,8 +739,18 @@ def run_frag_sed(
 
             a_summ = summs[best_a]
             c_summs = [summs[c] for c in best_pack]
+            a_view, c_views, view_med_cap = _select_step2_evidence_views(
+                a_summ, c_summs, evidence_mode, emb, rng, eff_max_medoids
+            )
             req_id = f"fragsed_merge_M{block_id:02d}_it{merge_calls}_a{best_a}"
-            sys_msg, user_msg = _build_prompt(req_id, "frag_merge", a_summ, c_summs)
+            sys_msg, user_msg = _build_prompt(req_id, "frag_merge", a_view, c_views)
+            if strict_budget_cap and merge_remaining is not None:
+                est_u = estimate_strict_call_upper_bound(
+                    sys_msg, user_msg, reserve_completion_tokens
+                )
+                if est_u > merge_remaining:
+                    stopped_by_budget = True
+                    break
             t_api0 = time.perf_counter()
             res = client.call_json(
                 request_id=req_id,
@@ -668,7 +781,7 @@ def run_frag_sed(
             if total_remaining is not None:
                 total_remaining -= spent
 
-            _mark_displayed_medoids(all_shown, a_summ, c_summs, max_medoids=eff_max_medoids)
+            _mark_displayed_medoids(all_shown, a_view, c_views, max_medoids=view_med_cap)
 
             matches = _validate_matches(parsed, n_cands=len(best_pack))
             if matches is None:
@@ -777,6 +890,12 @@ def run_frag_sed(
         "use_idf_keywords": bool(use_idf_keywords),
         "rollover_unused_split": bool(rollover_unused_split),
         "candidate_order": candidate_order,
+        "budget_cap_mode": "strict_precall" if strict_budget_cap else "soft_postcall",
+        "reserve_completion_tokens": int(reserve_completion_tokens),
+        "evidence_mode": evidence_mode,
+        "budget_overshoot": (
+            max(0, (pt_sum + ct_sum) - eff_total_budget) if eff_total_budget is not None else 0
+        ),
         "total_calls": calls,
         "split_calls": split_calls,
         "split_accepted": split_accepted,

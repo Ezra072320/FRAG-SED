@@ -2078,6 +2078,491 @@ def test_r2_hardening_extensions() -> None:
     assert wres["rank_biserial_r"] == 1.0 and wres["cohen_dz"] > 0.0
 
 
+def test_r3_strict_budget_evidence_modes_and_stats() -> None:
+    from frag_sed.algorithm import estimate_strict_call_upper_bound
+    from frag_sed.data import SocialDataset
+    from frag_sed.graph import build_message_graph
+    from frag_sed.metrics import (
+        leave_contiguous_window_out_sensitivity,
+        moving_block_bootstrap_ci,
+    )
+    from frag_sed.structural_entropy import solve_2d_se
+
+    ds, emb, labels_init = _make_synthetic_dataset()
+
+    # 1. Pre-call budget-estimation gate prevents per-block overshoot under bounded completion reserves
+    # (verifies pre-call gating behavior using bounded mock completion tokens, not server max_tokens clamping)
+    assert estimate_strict_call_upper_bound("sys", "usr", reserve_completion_tokens=32) > 80
+    for cap in (400, 650, 900, 1400):
+        y_s, m_s, st_s = run_frag_sed(
+            block_id=2,
+            ds=ds,
+            embeddings=emb,
+            labels_init=labels_init,
+            client=_MockClient(fixed_pt=120, fixed_ct=10),
+            total_budget=cap,
+            split_ratio=0.20,
+            k=1,
+            tau_lo=0.0,
+            strict_budget_cap=True,
+            reserve_completion_tokens=32,
+        )
+        assert st_s["budget_cap_mode"] == "strict_precall"
+        assert st_s["total_tokens"] <= cap
+        assert st_s["budget_overshoot"] == 0
+        assert len(y_s) == len(ds) and len(m_s) == len(ds)
+
+    # 2. Single-factor controlled evidence modes under fixed scheduler & DSU
+    mock_b = _MockClient(fixed_pt=50, fixed_ct=5)
+    y_bp, m_bp, st_bp = run_frag_sed(
+        block_id=3,
+        ds=ds,
+        embeddings=emb,
+        labels_init=labels_init,
+        client=mock_b,
+        total_budget=None,
+        enable_split=False,
+        k=1,
+        tau_lo=0.0,
+        evidence_mode="boundary_post",
+    )
+    assert st_bp["evidence_mode"] == "boundary_post"
+    assert st_bp["merge_calls"] >= 1 and int(m_bp.sum()) <= len(ds)
+    assert len(set(y_bp)) == 2  # all 3 Alpha fragments merge into 1; unsplit Beta+Gamma remains 1
+
+    # Explicit boundary_post vs medoid disambiguation check
+    bd_emb = np.array(
+        [
+            [1.0, 0.0, 0.0],    # C0 medoid (closest to C0 mean)
+            [1.0, 0.0, 0.0],    # C0 copy
+            [0.6, 0.8, 0.0],    # C0 boundary post closest to C1[0]
+            [0.6, 0.8, 0.0],    # C1 boundary post
+            [0.0, 0.0, 1.0],    # C1 medoid (closest to C1 mean)
+            [0.0, 0.0, 1.0],    # C1 copy
+        ],
+        dtype=np.float32,
+    )
+    bd_ds = SocialDataset(
+        name="bd",
+        tweet_ids=np.array([str(i) for i in range(6)], dtype=object),
+        texts=[f"BPOST_{i}" for i in range(6)],
+        labels=np.array([0] * 6, dtype=np.int64),
+        tokens_lemma=[["bpost"] for _ in range(6)],
+        entities=[[] for _ in range(6)],
+        hashtags=[[] for _ in range(6)],
+        user_ids=[f"u{i}" for i in range(6)],
+        mentioned_users=[[] for _ in range(6)],
+        timestamps=np.arange(6, dtype=np.float64),
+        dates=["2012-10-10"] * 6,
+    )
+    bd_init = np.array([0, 0, 0, 1, 1, 1], dtype=np.int64)
+    cli_med = _MockClient(fixed_pt=40, fixed_ct=5)
+    run_frag_sed(1, bd_ds, bd_emb, bd_init, cli_med, total_budget=None, enable_split=False, k=1, tau_lo=0.0, max_medoids=1, evidence_mode="medoid")
+    cli_bnd = _MockClient(fixed_pt=40, fixed_ct=5)
+    _, m_bnd, _ = run_frag_sed(1, bd_ds, bd_emb, bd_init, cli_bnd, total_budget=None, enable_split=False, k=1, tau_lo=0.0, max_medoids=1, evidence_mode="boundary_post")
+    assert "BPOST_2" in cli_bnd.requests[0][1] and "BPOST_3" in cli_bnd.requests[0][1]
+    assert "BPOST_2" not in cli_med.requests[0][1] and "BPOST_3" not in cli_med.requests[0][1]
+    assert bool(m_bnd[2]) and bool(m_bnd[3]) and not bool(m_bnd[0]) and not bool(m_bnd[4])
+
+    # random_post determinism under order_seed
+    y_r1, m_r1, st_r1 = run_frag_sed(
+        block_id=3,
+        ds=ds,
+        embeddings=emb,
+        labels_init=labels_init,
+        client=_MockClient(fixed_pt=50, fixed_ct=5),
+        total_budget=None,
+        enable_split=False,
+        k=1,
+        tau_lo=0.0,
+        evidence_mode="random_post",
+        order_seed=42,
+    )
+    y_r2, m_r2, st_r2 = run_frag_sed(
+        block_id=3,
+        ds=ds,
+        embeddings=emb,
+        labels_init=labels_init,
+        client=_MockClient(fixed_pt=50, fixed_ct=5),
+        total_budget=None,
+        enable_split=False,
+        k=1,
+        tau_lo=0.0,
+        evidence_mode="random_post",
+        order_seed=42,
+    )
+    assert np.array_equal(y_r1, y_r2) and np.array_equal(m_r1, m_r2) and st_r1["merge_calls"] == st_r2["merge_calls"]
+
+    # 3. Moving-block bootstrap and leave-contiguous-window-out sensitivity
+    va = [88.0, 90.0, 91.0, 89.0, 92.0, 93.0, 84.0, 85.0, 86.0, 87.0]
+    vb = [82.0, 83.0, 85.0, 84.0, 85.0, 87.0, 72.0, 74.0, 75.0, 76.0]
+    mbb = moving_block_bootstrap_ci(va, vb, stream_lengths=(6, 4), block_len=2, n_boot=500, seed=42)
+    lwo = leave_contiguous_window_out_sensitivity(va, vb, stream_lengths=(6, 4), window_len=2)
+    assert mbb["excludes_zero"] is True and mbb["ci_low"] < mbb["mean_diff"] < mbb["ci_high"]
+    assert lwo["n_windows_tested"] == (6 - 2 + 1) + (4 - 2 + 1)
+    assert lwo["all_diff_positive"] is True and lwo["all_p_lt_0p05"] is True
+
+    # 4. Worked 6-node toy graph verification for Appendix A1 reproducibility
+    # Nodes 0,1,2 form Event A; Nodes 3,4,5 form Event B, with directed top-k=1 asymmetry & multi-attribute overlap
+    toy_emb = np.array(
+        [
+            [1.00, 0.00, 0.00],  # n0: ent=E1, tag=T1, usr=U0
+            [0.80, 0.60, 0.00],  # n1: ent=E1, tag=T1, usr=U1 (nearest to n2=0.8485; n0 nearest is n1=0.80 -> unilateral (0,1))
+            [0.40, 0.916515, 0.00],  # n2: closest to n1
+            [0.00, 0.00, 1.00],  # n3: ent=E2, tag=T2, usr=U0 (shares U0 with n0, sim=0.0 < min_sem_sim=0.05!)
+            [0.00, 0.15, 0.988686],  # n4: closest to n5 (0.9799); shares E2 with n3 (sim=0.9887)
+            [0.00, 0.34, 0.940425],  # n5: closest to n4 (0.9799)
+        ],
+        dtype=np.float32,
+    )
+    toy_ds = SocialDataset(
+        name="toy6",
+        tweet_ids=np.array([str(i) for i in range(6)], dtype=object),
+        texts=[f"msg {i}" for i in range(6)],
+        labels=np.array([0, 0, 0, 1, 1, 1], dtype=np.int64),
+        tokens_lemma=[["msg"] for _ in range(6)],
+        entities=[["E1"], ["E1"], [], ["E2"], ["E2"], []],
+        hashtags=[["T1"], ["T1"], ["T1"], [], ["T2"], ["T2"]],
+        user_ids=["U0", "U1", "U2", "U0", "U4", "U5"],
+        mentioned_users=[[] for _ in range(6)],
+        timestamps=np.array([0.0, 60.0, 120.0, 180.0, 240.0, 300.0], dtype=np.float64),
+        dates=["2012-10-10"] * 6,
+    )
+    tg = build_message_graph(toy_ds, toy_emb, knn_k=1, knn_sim_threshold=0.50, attr_alpha=0.50, compute_non_entity_tfidf=False)
+    # Semantic edge (0,1) exists via directed top-k union max(A, A^T) despite n1 picking n2!
+    assert abs(float(tg.sem_adj[0, 1]) - 0.80) < 1e-4
+    # Cross-event shared user U0 between (0,3) is gated out because cos(0,3)=0.0 < min_sem_sim=0.05!
+    assert float(tg.attr_adj[0, 3]) == 0.0
+    # Attribute boost (0,1): E1(m=2 => 1.0/log2(4)=0.5)*0.80 + T1(m=3 => 1.2/log2(5))*0.80
+    exp_attr_01 = (1.0 / np.log2(4.0)) * 0.80 + (1.2 / np.log2(5.0)) * 0.80
+    assert abs(float(tg.attr_adj[0, 1]) - exp_attr_01) < 1e-4
+    assert abs(float(tg.adj[0, 1]) - (0.80 + 0.50 * exp_attr_01)) < 1e-4
+    toy_lbl, _ = solve_2d_se(tg.adj, refine_moves=True)
+    assert len(set(toy_lbl.tolist())) == 2 and toy_lbl[0] == toy_lbl[1] == toy_lbl[2] and toy_lbl[3] == toy_lbl[4] == toy_lbl[5]
+
+
+def test_ch5_peer_verifiers_and_runner() -> None:
+    import importlib.util
+    import json
+    import tempfile
+    from frag_sed.llm_client import _extract_json
+    from frag_sed.local_verifiers import (
+        DEFAULT_LLAMA31_MIRROR_MODEL,
+        DEFAULT_LLAMA31_OFFICIAL_MODEL,
+        BgeRerankerScorer,
+        LocalHFLLMClient,
+        MxbaiRerankV2Scorer,
+        OllamaLocalLLMClient,
+        resolve_llama31_model_id,
+    )
+
+    # 1. Reasoning-trace stripping in _extract_json
+    assert _extract_json('<think>{"bad": 99} wait...</think>\n{"matches": [1]}') == {"matches": [1]}
+    assert _extract_json('reasoning without opening tag...\n</think>\n```json\n{"matches": []}\n```') == {"matches": []}
+    assert _extract_json('{"matches": [2]}') == {"matches": [2]}
+
+    # 2. Llama-3.1 official vs ungated mirror resolution
+    m0, src0 = resolve_llama31_model_id(hf_token="")
+    assert m0 == DEFAULT_LLAMA31_MIRROR_MODEL and src0 == "ungated_mirror_fallback"
+    m1, src1 = resolve_llama31_model_id(hf_token="hf_ok", probe_fn=lambda _m, _t: True)
+    assert m1 == DEFAULT_LLAMA31_OFFICIAL_MODEL and src1 == "official_with_token"
+    m2, src2 = resolve_llama31_model_id(hf_token="hf_denied", probe_fn=lambda _m, _t: False)
+    assert m2 == DEFAULT_LLAMA31_MIRROR_MODEL and src2 == "ungated_mirror_fallback"
+
+    ds, emb, labels_init = _make_synthetic_dataset()
+
+    # 3. Mock LocalHFLLMClient + run_frag_sed integration
+    class _MockHFBackend:
+        gpu_name = "Mock-L4"
+        vram_gb = 24.0
+        precision_tag = "bf16"
+
+        def __init__(self) -> None:
+            self.calls: list[dict[str, Any]] = []
+
+        def generate(self, messages, max_new_tokens=64, temperature=0.0, assistant_prefill=""):
+            self.calls.append({"messages": messages, "max_new_tokens": max_new_tokens, "temperature": temperature, "prefill": assistant_prefill})
+            user_msg = messages[-1]["content"]
+            anchor_part, cand_part = user_msg.split("Candidate Fragments", 1) if "Candidate Fragments" in user_msg else (user_msg, "")
+            same_alpha = ("Alpha" in anchor_part) and ("Alpha" in cand_part)
+            return ('{"matches": [1]}' if same_alpha else '{"matches": []}'), 88, 7
+
+    hf_backend = _MockHFBackend()
+    hf_client = LocalHFLLMClient(model_id=DEFAULT_LLAMA31_MIRROR_MODEL, backend=hf_backend)
+    y_hf, _m_hf, st_hf = run_frag_sed(
+        block_id=1,
+        ds=ds,
+        embeddings=emb,
+        labels_init=labels_init,
+        client=hf_client,
+        k=1,
+        tau_lo=0.50,
+        m_split=8,
+        delta=0.12,
+        total_budget=None,
+    )
+    assert hf_client.pair_cache_hits == 0 and hf_client.live_calls == st_hf["total_calls"] > 0
+    assert st_hf["parse_errors"] == 0 and st_hf["prompt_tokens"] == 88 * st_hf["total_calls"]
+    assert st_hf["completion_tokens"] == 7 * st_hf["total_calls"]
+    assert len(set(y_hf.tolist())) == 3
+
+    # 4. Mock OllamaLocalLLMClient verifying plain no-think default + all request modes
+    ollama_requests: list[tuple[str, dict[str, Any]]] = []
+
+    def _mock_ollama_http(url: str, payload: dict[str, Any], timeout: float) -> dict[str, Any]:
+        _ = timeout
+        ollama_requests.append((url, payload))
+        if url.endswith("/api/generate"):
+            txt_in = payload["prompt"]
+            anchor_part, cand_part = txt_in.split("Candidate Fragments", 1) if "Candidate Fragments" in txt_in else (txt_in, "")
+        else:
+            user_msg = payload["messages"][-1]["content"]
+            anchor_part, cand_part = user_msg.split("Candidate Fragments", 1) if "Candidate Fragments" in user_msg else (user_msg, "")
+        same_pair = (
+            ("Alpha" in anchor_part and "Alpha" in cand_part)
+            or ("Chelsea" in anchor_part and "Arsenal" in cand_part)
+            or ("Nice" in anchor_part and "Nice" in cand_part)
+        )
+        ans = '{"matches": [1]}' if same_pair else '{"matches": []}'
+        if url.endswith("/api/generate"):
+            return {"response": ans, "thinking": "", "done": True, "done_reason": "stop", "prompt_eval_count": 72, "eval_count": 8}
+        return {"message": {"role": "assistant", "content": ans, "thinking": ""}, "done": True, "done_reason": "stop", "prompt_eval_count": 72, "eval_count": 8}
+
+    ol_client = OllamaLocalLLMClient(model="deepseek-r1:8b", enable_thinking=False, http_fn=_mock_ollama_http)
+    y_ol, _m_ol, st_ol = run_frag_sed(
+        block_id=2,
+        ds=ds,
+        embeddings=emb,
+        labels_init=labels_init,
+        client=ol_client,
+        k=1,
+        tau_lo=0.50,
+        m_split=8,
+        delta=0.12,
+        total_budget=None,
+    )
+    assert len(ollama_requests) == st_ol["total_calls"] > 0
+    for url, req_payload in ollama_requests:
+        assert url.endswith("/api/chat")
+        assert req_payload["think"] is False
+        assert "format" not in req_payload
+        assert req_payload["options"]["temperature"] == 0.0
+    assert ol_client.total_thinking_chars == 0 and st_ol["parse_errors"] == 0
+    assert np.array_equal(y_ol, y_hf)
+
+    # Verify generate_raw_prefill, chat_assistant_prefill, and chat_nothink_schema payloads
+    for mode_name in ("generate_raw_prefill", "chat_assistant_prefill", "chat_nothink_schema"):
+        mode_reqs: list[tuple[str, dict[str, Any]]] = []
+
+        def _cap_http(url: str, payload: dict[str, Any], timeout: float, _store=mode_reqs) -> dict[str, Any]:
+            _store.append((url, payload))
+            return _mock_ollama_http(url, payload, timeout)
+
+        mc = OllamaLocalLLMClient(model="deepseek-r1:8b", request_mode=mode_name, http_fn=_cap_http)
+        res_m = mc.call_json("r1", 0, "test", "frag_merge", "Sys", "Anchor Alpha Candidate Fragments [1] Alpha")
+        assert res_m is not None and res_m[4] == "OK"
+        u0, p0 = mode_reqs[0]
+        if mode_name == "generate_raw_prefill":
+            assert u0.endswith("/api/generate") and p0["raw"] is True
+            assert "<\uff5cUser\uff5c>" in p0["prompt"] and "<\uff5cAssistant\uff5c><think>\n\n</think>\n\n" in p0["prompt"]
+        elif mode_name == "chat_assistant_prefill":
+            assert u0.endswith("/api/chat") and "format" not in p0
+            assert p0["messages"][-1] == {"role": "assistant", "content": "<think>\n\n</think>\n\n"}
+        else:
+            assert u0.endswith("/api/chat") and isinstance(p0["format"], dict) and "matches" in p0["format"]["properties"]
+
+    # 5. Mock BgeRerankerScorer & MxbaiRerankV2Scorer wrapped in Qwen3RerankerClient + PairScoreCache
+    class _MockBgeBackend:
+        precision_tag = "fp16"
+
+        def score_pairs(self, pairs, max_length=1024):
+            _ = max_length
+            out = []
+            for a, c in pairs:
+                assert "Anchor Fragment" not in a and "Candidate [" not in c
+                if ("Alpha" in a and "Alpha" in c) or ("Chelsea" in a and "Chelsea" in c) or ("Nice" in a and "Nice" in c):
+                    out.append((0.92, 48, False))
+                else:
+                    out.append((0.18, 46, False))
+            return out
+
+    class _MockMxbaiBackend:
+        precision_tag = "fp16"
+
+        def score_texts(self, texts, max_length=2048):
+            _ = max_length
+            out = []
+            for txt in texts:
+                assert "instruction:" in txt and "\nquery:" in txt and "\ndocument:" in txt
+                q_part, d_part = txt.split("\ndocument:", 1)
+                if ("Alpha" in q_part and "Alpha" in d_part) or ("Chelsea" in q_part and "Chelsea" in d_part) or ("Nice" in q_part and "Nice" in d_part):
+                    out.append((0.88, 64, False))
+                else:
+                    out.append((0.12, 62, False))
+            return out
+
+    bge_scorer = BgeRerankerScorer(backend=_MockBgeBackend())
+    mxbai_scorer = MxbaiRerankV2Scorer(backend=_MockMxbaiBackend())
+    fmt = MxbaiRerankV2Scorer.format_pair(
+        "Anchor Fragment (size=2):\n  - Chelsea beat Arsenal",
+        "Candidate [1] (size=3, keywords: ):\n  - Stamford Bridge victory",
+        instruction="Same event?",
+    )
+    assert fmt == "instruction: Same event?\nquery: Chelsea beat Arsenal\ndocument: Stamford Bridge victory"
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp = Path(tmpdir)
+        for scorer_obj, instr_s, cname in ((bge_scorer, "", "bge.jsonl"), (mxbai_scorer, EVENT_INSTRUCT, "mxbai.jsonl")):
+            pc = PairScoreCache(tmp / cname)
+            cli = Qwen3RerankerClient(scorer=scorer_obj, pair_cache=pc, model_id=scorer_obj.model_id, instruction=instr_s, match_threshold=0.50)
+            lbl_r, _, st_r = run_frag_sed(block_id=1, ds=ds, embeddings=emb, labels_init=labels_init, client=cli, k=4, tau_lo=0.50)
+            assert st_r["parse_errors"] == 0 and len(set(lbl_r.tolist())) == 3
+            # Verify cache replay works at second threshold
+            cli2 = Qwen3RerankerClient(scorer=scorer_obj, pair_cache=pc, model_id=scorer_obj.model_id, instruction=instr_s, match_threshold=0.70)
+            _, _, _ = run_frag_sed(block_id=1, ds=ds, embeddings=emb, labels_init=labels_init, client=cli2, k=4, tau_lo=0.50)
+            assert cli2.pair_cache_hits > 0 and cli2.pair_cache_misses == 0
+
+        # 6. End-to-end runner test (`run_sanity_check`, `run_llm_peer_cold` + ckpt resume, `run_reranker_peer_suite`)
+        r_spec = importlib.util.spec_from_file_location(
+            "run_ch5_peer_models_colab_testmod",
+            str(ROOT / "scripts" / "run_ch5_peer_models_colab.py"),
+        )
+        assert r_spec is not None and r_spec.loader is not None
+        peer_mod = importlib.util.module_from_spec(r_spec)
+        r_spec.loader.exec_module(peer_mod)
+
+        peer_mod.DATASET_BLOCKS = {"Event2012": [1, 6]}
+        mock_ctx = {
+            "Event2012": {
+                "embed_model": "mock-emb",
+                "ds": {1: ds, 6: ds},
+                "emb": {1: emb, 6: emb},
+                "init_2dse": {1: labels_init, 6: labels_init},
+            }
+        }
+
+        sanity_llm = peer_mod.run_sanity_check("deepseek_r1_8b", client_override=OllamaLocalLLMClient(model="deepseek-r1:8b", enable_thinking=False, http_fn=_mock_ollama_http))
+        assert len(sanity_llm["cases"]) == 4 and all(c["ok_json"] for c in sanity_llm["cases"])
+        assert sanity_llm["cases"][0]["matches"] == [1] and sanity_llm["cases"][1]["matches"] == []
+        assert sanity_llm["cases"][2]["matches"] == [1] and sanity_llm["cases"][3]["matches"] == []
+
+        # Test auto-probing fallback when chat_nothink_plain breaks with empty content / leaked thinking
+        def _fallback_http(url: str, payload: dict[str, Any], timeout: float) -> dict[str, Any]:
+            if url.endswith("/api/chat") and payload.get("messages", [{}])[-1].get("role") != "assistant":
+                return {
+                    "message": {"role": "assistant", "content": "", "thinking": "long internal loop..."},
+                    "done": True,
+                    "done_reason": "length",
+                    "prompt_eval_count": 200,
+                    "eval_count": 128,
+                }
+            return _mock_ollama_http(url, payload, timeout)
+
+        auto_probe = peer_mod.run_sanity_check("deepseek_r1_8b", ollama_mode="auto", http_fn=_fallback_http)
+        assert auto_probe["selected_mode"] == "generate_raw_prefill"
+        assert auto_probe["probed_modes"] == ["chat_nothink_plain", "generate_raw_prefill"]
+        assert auto_probe["total_thinking_chars"] == 0
+
+        sanity_rer = peer_mod.run_sanity_check("bge_reranker_v2_m3", scorer_override=bge_scorer)
+        assert len(sanity_rer["cases"]) == 4 and sanity_rer["cases"][0]["prob"] > sanity_rer["cases"][1]["prob"]
+
+        # Test LLM cold run + atomic per-block checkpoint resume
+        out_llm = tmp / "peer_llm"
+        hf_fresh = LocalHFLLMClient(model_id=DEFAULT_LLAMA31_MIRROR_MODEL, backend=_MockHFBackend())
+        rep_llm = peer_mod.run_llm_peer_cold("llama31_8b", out_llm, ["Event2012"], ctx_map=mock_ctx, client_override=hf_fresh)
+        assert rep_llm["pooled"]["pair_cache_hits"] == 0
+        assert (out_llm / "Ch5_peer_llama31_8b_event2012.json").exists()
+        assert (out_llm / "Ch5_peer_llama31_8b_summary.md").exists()
+
+        # Simulate preemption after block 1 and verify resume skips block 1 cleanly
+        out_res = tmp / "peer_resume"
+        ckpt_file = out_res / "ckpt_llama31_8b_event2012.json"
+        npz_file = out_res / "labels_llama31_8b_event2012.npz"
+        full_ds_json = json.loads((out_llm / "Ch5_peer_llama31_8b_event2012.json").read_text(encoding="utf-8"))
+        peer_mod._write_json_atomic(ckpt_file, {"model_key": "llama31_8b", "dataset": "Event2012", "per_block": {"M_01": full_ds_json["per_block"]["M_01"]}})
+        peer_mod._save_npz_atomic(npz_file, {"M_01": labels_init.astype(np.int32)})
+        hf_resume = LocalHFLLMClient(model_id=DEFAULT_LLAMA31_MIRROR_MODEL, backend=_MockHFBackend())
+        peer_mod.run_llm_peer_cold("llama31_8b", out_res, ["Event2012"], ctx_map=mock_ctx, client_override=hf_resume)
+        assert hf_resume.live_calls == full_ds_json["per_block"]["M_06"]["calls"]
+
+        # Test Reranker 4-stage suite (thr=0.50, thr=0.05, Dev-10 sweep, optional cold devopt)
+        out_rer = tmp / "peer_reranker"
+        rep_rer = peer_mod.run_reranker_peer_suite(
+            "bge_reranker_v2_m3",
+            out_rer,
+            ["Event2012"],
+            ctx_map=mock_ctx,
+            scorer_override=bge_scorer,
+        )
+        assert set(rep_rer["variants"].keys()) == {"thr_0p50", "thr_0p05", "dev_optimal"}
+        assert len(rep_rer["dev10_sweep"]["curve"]) == len(peer_mod.RERANKER_DEV_THRESHOLDS)
+        assert (out_rer / "Ch5_peer_bge_reranker_v2_m3_summary.md").exists()
+        assert rep_rer["variants"]["thr_0p50"]["pooled"]["pair_cache_hits"] == 0
+
+        # Test Qwen3RerankerScorer mock + write_only_cache cold populate + warm reuse + qwen3_reranker_8b suite
+        from frag_sed.reranker import DEFAULT_RERANKER_8B_MODEL, Qwen3RerankerScorer
+
+        class _MockQwen8BBackend:
+            precision_tag = "nf4_bf16"
+            default_batch_size = 4
+
+            def __init__(self) -> None:
+                self.calls = 0
+
+            def score_pairs(self, pairs, instruction="", max_length=2048):
+                _ = (instruction, max_length)
+                self.calls += len(pairs)
+                out = []
+                for a, c in pairs:
+                    if ("Alpha" in a and "Alpha" in c) or ("Chelsea" in a and "Arsenal" in c) or ("Nice" in a and "Nice" in c):
+                        out.append((0.91, 72, False))
+                    else:
+                        out.append((0.14, 68, False))
+                return out
+
+        q8r_backend = _MockQwen8BBackend()
+        q8r_scorer = Qwen3RerankerScorer(model_id=DEFAULT_RERANKER_8B_MODEL, quantization="auto", backend=q8r_backend)
+        woc_pc = PairScoreCache(tmp / "write_only_q8r.jsonl")
+        cli_woc = Qwen3RerankerClient(
+            scorer=q8r_scorer,
+            pair_cache=None,
+            write_only_cache=woc_pc,
+            model_id=DEFAULT_RERANKER_8B_MODEL,
+            instruction=EVENT_INSTRUCT,
+            match_threshold=0.05,
+        )
+        run_frag_sed(block_id=1, ds=ds, embeddings=emb, labels_init=labels_init, client=cli_woc, k=4, tau_lo=0.50)
+        assert cli_woc.pair_cache_hits == 0 and len(woc_pc) > 0
+        calls_before_warm = q8r_backend.calls
+        cli_warm = Qwen3RerankerClient(
+            scorer=q8r_scorer,
+            pair_cache=woc_pc,
+            model_id=DEFAULT_RERANKER_8B_MODEL,
+            instruction=EVENT_INSTRUCT,
+            match_threshold=0.05,
+        )
+        run_frag_sed(block_id=1, ds=ds, embeddings=emb, labels_init=labels_init, client=cli_warm, k=4, tau_lo=0.50)
+        assert cli_warm.pair_cache_hits > 0 and cli_warm.pair_cache_misses == 0 and q8r_backend.calls == calls_before_warm
+
+        sanity_q8r = peer_mod.run_sanity_check("qwen3_reranker_8b", scorer_override=q8r_scorer)
+        assert len(sanity_q8r["cases"]) == 4 and sanity_q8r["cases"][0]["prob"] > sanity_q8r["cases"][1]["prob"]
+
+        out_q8r = tmp / "peer_q8r"
+        rep_q8r = peer_mod.run_reranker_peer_suite(
+            "qwen3_reranker_8b",
+            out_q8r,
+            ["Event2012"],
+            ctx_map=mock_ctx,
+            scorer_override=q8r_scorer,
+        )
+        assert rep_q8r["variants"]["thr_0p05"]["source"] == "cold_thr0p05"
+        assert rep_q8r["variants"]["thr_0p05"]["pooled"]["pair_cache_hits"] == 0
+        assert rep_q8r["variants"]["thr_0p50"]["source"] == "warm_thr0p50"
+        assert rep_q8r["variants"]["thr_0p50"]["pooled"]["pair_cache_hits"] > 0
+        assert (out_q8r / "pair_cache_qwen3_reranker_8b_nf4_bf16_event2012.jsonl").exists()
+        assert (out_q8r / "Ch5_peer_qwen3_reranker_8b_summary.md").exists()
+
+
 if __name__ == "__main__":
     test_clean_dsu_remapping_and_cl_priority()
     test_spherical_2means_deterministic()
@@ -2099,4 +2584,6 @@ if __name__ == "__main__":
     test_cross_day_deployable_flags_step0_manifest_and_dev_objective()
     test_post_pair_active_baseline()
     test_r2_hardening_extensions()
+    test_r3_strict_budget_evidence_modes_and_stats()
+    test_ch5_peer_verifiers_and_runner()
     print("ALL test_frag_sed.py CHECKS PASSED!")

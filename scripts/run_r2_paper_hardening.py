@@ -367,6 +367,9 @@ def run_spec_with_init(
             rollover_unused_split=spec.rollover_unused_split,
             candidate_order=spec.candidate_order,
             prompt_builder=prompt_builder,
+            strict_budget_cap=spec.strict_budget_cap,
+            reserve_completion_tokens=spec.reserve_completion_tokens,
+            evidence_mode=spec.evidence_mode,
         )
         au = full_partition_audit(sd.labels, lbl, y_before=lbl0, queried_mask=shown_mask)
         rec = _compact_block_record({

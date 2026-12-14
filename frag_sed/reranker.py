@@ -25,6 +25,8 @@ from frag_sed.ledger import TokenLedger, canonical_request_hash
 from frag_sed.summary import ClusterSummary
 
 DEFAULT_RERANKER_MODEL = "Qwen/Qwen3-Reranker-0.6B"
+DEFAULT_RERANKER_8B_MODEL = "Qwen/Qwen3-Reranker-8B"
+RERANKER_QUANTIZATION_MODES = ("none", "auto", "bf16", "4bit", "fp16", "fp32")
 
 PREFIX_TEXT = (
     "<|im_start|>system\n"
@@ -198,22 +200,111 @@ class Qwen3RerankerScorer:
         model_id: str = DEFAULT_RERANKER_MODEL,
         device: Optional[str] = None,
         dtype: Optional[Any] = None,
+        quantization: str = "none",
+        backend: Optional[Any] = None,
     ) -> None:
+        if quantization not in RERANKER_QUANTIZATION_MODES:
+            raise ValueError(
+                f"Unsupported quantization={quantization!r}; expected one of {RERANKER_QUANTIZATION_MODES}"
+            )
+        self.model_id = model_id
+        self.requested_quantization = quantization
+        self._backend = backend
+
+        if backend is not None:
+            self.device = device or "mock"
+            self.vram_gb = 0.0
+            self.gpu_name = "mock"
+            self.precision_tag = str(getattr(backend, "precision_tag", "mock"))
+            self.default_batch_size = int(getattr(backend, "default_batch_size", 4))
+            self.tokenizer = None
+            self.model = None
+            self.token_false_id = 0
+            self.token_true_id = 1
+            self.prefix_tokens = []
+            self.suffix_tokens = []
+            return
+
+        import gc
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
-
-        self.model_id = model_id
-        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-        self.dtype = dtype if dtype is not None else (torch.float16 if self.device == "cuda" else torch.float32)
 
         self.tokenizer = AutoTokenizer.from_pretrained(model_id, padding_side="left")
         if self.tokenizer.pad_token_id is None:
             self.tokenizer.pad_token = self.tokenizer.eos_token
 
-        try:
-            self.model = AutoModelForCausalLM.from_pretrained(model_id, dtype=self.dtype).to(self.device).eval()
-        except TypeError:
-            self.model = AutoModelForCausalLM.from_pretrained(model_id, torch_dtype=self.dtype).to(self.device).eval()
+        if quantization == "none":
+            self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+            self.dtype = dtype if dtype is not None else (torch.float16 if str(self.device).startswith("cuda") else torch.float32)
+            self.gpu_name = (
+                str(torch.cuda.get_device_name(torch.cuda.current_device()))
+                if str(self.device).startswith("cuda") and torch.cuda.is_available()
+                else "cpu"
+            )
+            self.vram_gb = (
+                round(float(torch.cuda.get_device_properties(torch.cuda.current_device()).total_memory) / 1e9, 2)
+                if str(self.device).startswith("cuda") and torch.cuda.is_available()
+                else 0.0
+            )
+            try:
+                self.model = AutoModelForCausalLM.from_pretrained(model_id, dtype=self.dtype).to(self.device).eval()
+            except TypeError:
+                self.model = AutoModelForCausalLM.from_pretrained(model_id, torch_dtype=self.dtype).to(self.device).eval()
+            self.precision_tag = "fp16" if self.dtype == torch.float16 else ("bf16" if self.dtype == torch.bfloat16 else "fp32")
+            self.default_batch_size = 16
+        else:
+            from frag_sed.local_verifiers import _resolve_device_and_precision
+
+            eff_dev, dev_idx, gpu_name, vram_gb, eff_quant, bf16_ok = _resolve_device_and_precision(
+                torch, device, quantization
+            )
+            self.device = eff_dev
+            self.gpu_name = gpu_name
+            self.vram_gb = vram_gb
+            load_kwargs: Dict[str, Any] = {"low_cpu_mem_usage": True}
+            if eff_quant == "4bit":
+                from transformers import BitsAndBytesConfig
+
+                compute_dtype = torch.bfloat16 if bf16_ok else torch.float16
+                load_kwargs["quantization_config"] = BitsAndBytesConfig(
+                    load_in_4bit=True,
+                    bnb_4bit_quant_type="nf4",
+                    bnb_4bit_use_double_quant=True,
+                    bnb_4bit_compute_dtype=compute_dtype,
+                )
+                load_kwargs["device_map"] = {"": dev_idx}
+                load_kwargs["attn_implementation"] = "sdpa"
+                load_kwargs["dtype"] = compute_dtype
+                self.precision_tag = "nf4_bf16" if compute_dtype == torch.bfloat16 else "nf4_fp16"
+                self.default_batch_size = 4
+            else:
+                if eff_quant == "bf16":
+                    dtype_val = torch.bfloat16
+                    self.default_batch_size = 16 if vram_gb >= 38.0 else 8
+                elif eff_quant == "fp16":
+                    dtype_val = torch.float16
+                    self.default_batch_size = 8 if str(eff_dev).startswith("cuda") else 4
+                else:
+                    dtype_val = torch.float32
+                    self.default_batch_size = 4
+                load_kwargs["dtype"] = dtype_val
+                if str(eff_dev).startswith("cuda"):
+                    load_kwargs["device_map"] = {"": dev_idx}
+                    load_kwargs["attn_implementation"] = "sdpa"
+                self.precision_tag = eff_quant
+
+            try:
+                self.model = AutoModelForCausalLM.from_pretrained(model_id, **load_kwargs)
+            except TypeError:
+                load_kwargs["torch_dtype"] = load_kwargs.pop("dtype")
+                self.model = AutoModelForCausalLM.from_pretrained(model_id, **load_kwargs)
+
+            if eff_quant != "4bit" and not str(eff_dev).startswith("cuda"):
+                self.model = self.model.to(eff_dev)
+            self.model.eval()
+            gc.collect()
+            if str(eff_dev).startswith("cuda") and torch.cuda.is_available():
+                torch.cuda.empty_cache()
 
         self.token_false_id = self.tokenizer.convert_tokens_to_ids("no")
         self.token_true_id = self.tokenizer.convert_tokens_to_ids("yes")
@@ -223,25 +314,46 @@ class Qwen3RerankerScorer:
         self.prefix_tokens: List[int] = self.tokenizer.encode(PREFIX_TEXT, add_special_tokens=False)
         self.suffix_tokens: List[int] = self.tokenizer.encode(SUFFIX_TEXT, add_special_tokens=False)
 
+    def _score_wrapped_batch(self, wrapped_ids: List[List[int]], target_dev: Any) -> List[float]:
+        import torch
+
+        inputs = self.tokenizer.pad({"input_ids": wrapped_ids}, padding=True, return_tensors="pt")
+        inputs = {k: v.to(target_dev) for k, v in inputs.items()}
+        logits = self.model(**inputs).logits[:, -1, :]
+        false_v = logits[:, self.token_false_id].float()
+        true_v = logits[:, self.token_true_id].float()
+        probs = torch.nn.functional.log_softmax(torch.stack([false_v, true_v], dim=1), dim=1)[:, 1].exp()
+        return [float(x) for x in probs.cpu().tolist()]
+
     def score_pairs_detailed(
         self,
         pairs: Sequence[Tuple[str, str]],
         instruction: str = EVENT_INSTRUCT,
         max_length: int = 2048,
-        batch_size: int = 16,
+        batch_size: Optional[int] = None,
     ) -> List[Tuple[float, int, bool]]:
         """Score pairs and return per-pair `(prob_yes, unpadded_input_tokens, was_truncated)`."""
-        import torch
-
         if not pairs:
             return []
 
+        if self._backend is not None:
+            return [
+                (float(p), int(toks), bool(tr))
+                for p, toks, tr in self._backend.score_pairs(
+                    list(pairs), instruction=instruction, max_length=int(max_length)
+                )
+            ]
+
+        import torch
+
+        eff_bs = max(1, int(batch_size if batch_size is not None else self.default_batch_size))
         max_body_len = max(64, int(max_length) - len(self.prefix_tokens) - len(self.suffix_tokens))
+        target_dev = next(self.model.parameters()).device
         results: List[Tuple[float, int, bool]] = []
 
         with torch.inference_mode():
-            for start in range(0, len(pairs), int(batch_size)):
-                chunk = pairs[start : start + int(batch_size)]
+            for start in range(0, len(pairs), eff_bs):
+                chunk = pairs[start : start + eff_bs]
                 texts = [format_rerank_pair(a, c, instruction=instruction) for a, c in chunk]
                 raw_ids = self.tokenizer(texts, padding=False, truncation=False, return_attention_mask=False)["input_ids"]
 
@@ -257,13 +369,16 @@ class Qwen3RerankerScorer:
                     pair_toks.append(len(full_ids))
                     pair_truncs.append(trunc)
 
-                inputs = self.tokenizer.pad({"input_ids": wrapped_ids}, padding=True, return_tensors="pt")
-                inputs = {k: v.to(self.model.device) for k, v in inputs.items()}
-                logits = self.model(**inputs).logits[:, -1, :]
-                false_v = logits[:, self.token_false_id].float()
-                true_v = logits[:, self.token_true_id].float()
-                probs = torch.nn.functional.log_softmax(torch.stack([false_v, true_v], dim=1), dim=1)[:, 1].exp()
-                for p, tok_len, tr in zip(probs.cpu().tolist(), pair_toks, pair_truncs):
+                try:
+                    batch_probs = self._score_wrapped_batch(wrapped_ids, target_dev)
+                except torch.OutOfMemoryError:
+                    if torch.cuda.is_available():
+                        torch.cuda.empty_cache()
+                    batch_probs = []
+                    for single_ids in wrapped_ids:
+                        batch_probs.extend(self._score_wrapped_batch([single_ids], target_dev))
+
+                for p, tok_len, tr in zip(batch_probs, pair_toks, pair_truncs):
                     results.append((float(p), int(tok_len), bool(tr)))
 
         return results
@@ -277,6 +392,7 @@ class Qwen3RerankerClient:
         scorer: Any,
         ledger: Optional[TokenLedger] = None,
         pair_cache: Optional[PairScoreCache] = None,
+        write_only_cache: Optional[PairScoreCache] = None,
         model_id: str = DEFAULT_RERANKER_MODEL,
         instruction: str = EVENT_INSTRUCT,
         match_threshold: float = 0.50,
@@ -289,6 +405,7 @@ class Qwen3RerankerClient:
         self.model_id = model_id
         self.ledger = ledger
         self.pair_cache = pair_cache
+        self.write_only_cache = write_only_cache
         self.instruction = instruction
         self.match_threshold = float(match_threshold)
         self.split_threshold: Optional[float] = float(split_threshold) if split_threshold is not None else None
@@ -357,6 +474,7 @@ class Qwen3RerankerClient:
             self.pair_cache_misses += len(pairs)
 
         t0 = time.perf_counter()
+        to_store: List[Tuple[str, float, int, bool]] = []
         if miss_indices:
             miss_pairs = [pairs[i] for i in miss_indices]
             scored_misses = self.scorer.score_pairs_detailed(
@@ -365,13 +483,15 @@ class Qwen3RerankerClient:
                 max_length=self.max_length,
                 batch_size=self.batch_size,
             )
-            to_store: List[Tuple[str, float, int, bool]] = []
             for idx_pos, (prob, tok_len, tr) in zip(miss_indices, scored_misses):
                 resolved[idx_pos] = (float(prob), int(tok_len), bool(tr))
                 to_store.append((pair_keys[idx_pos], float(prob), int(tok_len), bool(tr)))
+        latency = (time.perf_counter() - t0) if miss_indices else 0.0
+        if to_store:
             if self.pair_cache is not None:
                 self.pair_cache.put_many(to_store)
-        latency = (time.perf_counter() - t0) if miss_indices else 0.0
+            if self.write_only_cache is not None and self.write_only_cache is not self.pair_cache:
+                self.write_only_cache.put_many(to_store)
 
         eff_thr = (
             self.split_threshold

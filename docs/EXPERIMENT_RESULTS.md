@@ -1,6 +1,6 @@
 # FRAG-SED 主实验、外部基线直引与分区块结果报告（AMI / NMI / ARI）
 
-> **说明**：本文档汇总 `FRAG-SED` 与同行评审外部 SED 文献基线（`arXiv:2312.11891`、`arXiv:2404.08263` 及 WWW '26 `RagSEDE` / `LHG`）的对照结果、五类裁决后端按 **Track A（Dev-10 防泄漏选优 + 原生精度，以留出集 `Pooled-27 HO` 为主排行）**、**Track B（零样本继承 Laya 配方 + T4 4-bit 量化迁移研究）** 与 **事后 Full-37 敏感性配置点** 的分层总表，以及逐区块实测明细。所有聚类质量指标统一采用 **AMI / NMI / ARI**（百分制 %，按块宏平均）。完整 WWW '26 英文论文初稿见 [`FRAG_SED_PAPER_DRAFT.md`](FRAG_SED_PAPER_DRAFT.md)，中文审稿对照见 [`FRAG_SED_PAPER_REVIEW_GUIDE_ZH.md`](FRAG_SED_PAPER_REVIEW_GUIDE_ZH.md)；五模型归档见 [`CALIBRATION_RESULTS_QWEN3_8B.md`](CALIBRATION_RESULTS_QWEN3_8B.md)、[`ABLATION_RESULTS_QWEN3_RERANKER.md`](ABLATION_RESULTS_QWEN3_RERANKER.md)、[`RESULTS_KEV_9B.md`](RESULTS_KEV_9B.md)、[`RESULTS_CLEF_FLASH_9B.md`](RESULTS_CLEF_FLASH_9B.md) 与 [`CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md`](CALIBRATION_RESULTS_LAYA_MULTILINGUAL.md)；**唯一权威 Pass-6 冻结总表见 [`PAPER_TABLES_CANONICAL.md`](PAPER_TABLES_CANONICAL.md)（`Tables 1–12`）**，完整 R2 硬化与多重校正统计报告见 [`P0_P1_AUDIT_REPORT.md`](P0_P1_AUDIT_REPORT.md)，暴露/传播/定性/耗时诊断见 [`paper_diagnostics/`](results/paper_diagnostics/)；完整方法与实验协议见 [`FRAG_SED_Design.md`](FRAG_SED_Design.md)。
+> **说明**：本文档汇总 `FRAG-SED` 与同行评审外部 SED 文献基线（`arXiv:2312.11891`、`arXiv:2404.08263` 及 WWW '26 `RagSEDE` / `LHG`）的对照结果、五类裁决后端按 **Track A（Dev-10 校准 + 原生精度，以留出集 `Pooled-27 HO` 为主排行）**、**Track B（零样本继承 Laya 配方 + T4 4-bit 量化迁移研究）** 与 **R3 期刊修订增补实验（调用前保守估算限额 + 代表帖选取策略消融）** 的分层总表，以及逐区块实测明细。所有聚类质量指标统一采用 **AMI / NMI / ARI**（百分制 %，按块宏平均）。完整英文期刊修订稿见 [`FRAG_SED_PAPER_DRAFT.md`](FRAG_SED_PAPER_DRAFT.md)，中文审稿核查与二审修订总表见 [`FRAG_SED_PAPER_REVIEW_GUIDE_ZH.md`](FRAG_SED_PAPER_REVIEW_GUIDE_ZH.md)；**唯一权威冻结总表见 [`PAPER_TABLES_CANONICAL.md`](PAPER_TABLES_CANONICAL.md)（`Tables 1–13`）**，完整 R2/R3 统计审计（**`864 sig rows, 170 systems, Families F1–F9`**）见 [`P0_P1_AUDIT_REPORT.md`](P0_P1_AUDIT_REPORT.md)，暴露/传播/定性/耗时诊断见 [`paper_diagnostics/`](results/paper_diagnostics/)，R3 实跑归档见 [`r3_journal_revision/`](results/r3_journal_revision/)；完整方法与实验协议见 [`FRAG_SED_Design.md`](FRAG_SED_Design.md)。
 
 ---
 
@@ -11,8 +11,8 @@
   - **Track B（零样本 Laya 配方迁移，T4 4-bit `nf4_bf16`）**：`jaredpalmer/kev-9b` (`K2_laya_opt_unified` / `K3_laya_opt_hysteresis`, `T=2.1936`) 与 `Cloudflare/clef-flash` (`C2_laya_opt_unified` / `C3_laya_opt_hysteresis`, `max_length=16384`)；
   - **事后 Full-37 敏感性参考**：`E3_nokw_t0p05_med3`（Reranker `med=3`）、`E3_nokw_t0p05_k2`、`L4_opt_wo_split`、`K1_laya_opt_wo_split` 与 `C1_laya_opt_wo_split`（显式与主表防泄漏行隔离）。
 - **冻结句向量编码器**：
-  - `Event2018` (`M_01..M_16`, 16 blocks)：`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`
-  - `Event2012` (`M_01..M_21`, 21 blocks)：`sentence-transformers/all-MiniLM-L6-v2`
+  - `Event2018` (`M_01..M_16`, 16 blocks, **`50,188` posts** [`Dev-5: 17,027`, `HO-11: 33,161`]): `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`
+  - `Event2012` (`M_01..M_21`, 21 blocks, **`48,587` posts** [`Dev-5: 15,892`, `HO-16: 32,695`]): `sentence-transformers/all-MiniLM-L6-v2`
 - **归档结果文件**：
   - `Qwen/Qwen3-8B`（`Q5_optimal_full37`）与预算前沿：[Q5_optimal_full37 (`Event2018`)](results/calibration_qwen3_8b/Q5_optimal_full37_event2018.json)、[Q5_optimal_full37 (`Event2012`)](results/calibration_qwen3_8b/Q5_optimal_full37_event2012.json)、[Q5_opt_B20000_sr10 (`Event2018`)](results/calibration_qwen3_8b/Q5_opt_B20000_sr10_event2018.json)、[Q5_opt_B20000_sr10 (`Event2012`)](results/calibration_qwen3_8b/Q5_opt_B20000_sr10_event2012.json)、[Q5_opt_B10000 (`Event2018`)](results/calibration_qwen3_8b/Q5_opt_B10000_event2018.json)、[Q5_opt_B10000 (`Event2012`)](results/calibration_qwen3_8b/Q5_opt_B10000_event2012.json)、[Q5_opt_B5000 (`Event2018`)](results/calibration_qwen3_8b/Q5_opt_B5000_event2018.json)、[Q5_opt_B5000 (`Event2012`)](results/calibration_qwen3_8b/Q5_opt_B5000_event2012.json)
   - `Qwen/Qwen3-8B` 默认：[event2018_frag_sed_unbounded_t0p5_ms8_d0p12_results.json](results/event2018_frag_sed_unbounded_t0p5_ms8_d0p12_results.json)、[event2012_frag_sed_unbounded_t0p5_ms8_d0p12_results.json](results/event2012_frag_sed_unbounded_t0p5_ms8_d0p12_results.json)
@@ -29,7 +29,7 @@
 
 | 方法与文献来源 | $M_0$ 监督 / 已知 $K_t^*$ | `Event2012` Full | `Event2018` Full | **`Pooled-27 HO` (主)** | `Pooled-37 Full` |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| `EventX` (`arXiv:2312.11891`) | 无监督 / 未知 $K_t^*$ | 17.33 / 60.24 / 9.33 | 16.38 / 44.94 / 6.31 | 17.33 / 55.37 / 7.67 | 16.92 / 53.62 / 8.03 |
+| `EventX` (`arXiv:2312.11891`, unsup. adapt.) | 无监督适配 / 未知 $K_t^*$ | 17.33 / 60.24 / 9.33 | 16.38 / 44.94 / 6.31 | 17.33 / 55.37 / 7.67 | 16.92 / 53.62 / 8.03 |
 | `PP-GCN` (`arXiv:2404.08263`) | $M_0$ 监督 / 已知 $K_t^*$ | 44.19 / 47.71 / 34.71 | 53.56 / 55.12 / 33.94 | 48.70 / 51.74 / 34.96 | 48.24 / 50.92 / 34.38 |
 | `BERT*` (`arXiv:2312.11891`) | 预训练 / 已知 $K_t^*$ | 61.00 / 64.52 / 29.86 | 47.06 / 48.69 / 22.31 | 55.52 / 58.48 / 26.26 | 54.97 / 57.68 / 26.59 |
 | `KPGNN*` (`arXiv:2312.11891`) | $M_0$ 监督 / 已知 $K_t^*$ | 67.10 / 69.76 / 44.76 | 55.94 / 56.69 / 20.56 | 63.11 / 65.30 / 35.70 | 62.27 / 64.11 / 34.30 |
@@ -44,7 +44,8 @@
 | `FRAG-SED × Qwen3-8B` (`Dev-0 Default`, `strict`) | **零 $M_0$ 监督 + 零 Dev / 未知 $K_t^*$** | 86.36 / 87.63 / 72.49 | 78.38 / 79.29 / 66.67 | 84.68 / 85.84 / 71.63 | 82.91 / 84.02 / 69.97 |
 | `FRAG-SED × Qwen3-Reranker-0.6B` (`A1 Dev-0`, T4 FP16) | **零 $M_0$ 监督 + 零 Dev / 未知 $K_t^*$** | 87.49 / 88.64 / 76.35 | 79.33 / 80.18 / 69.86 | 86.18 / 87.22 / 77.36 | 83.96 / 84.98 / 73.54 |
 | **`FRAG-SED × Qwen3-Reranker-0.6B` (`E5`, T4 FP16)** | 零 $M_0$ 监督 + Dev-10 校准 / 未知 $K_t^*$ | 90.41 / 91.24 / 83.79 | 81.42 / 82.11 / 74.48 | 87.51 / 88.33 / 79.97 | 86.52 / 87.29 / 79.76 |
-| **`FRAG-SED × Qwen3-8B` (`Q5`, $B=5\text{k}$)** | 零 $M_0$ 监督 + Dev-10 校准 / 未知 $K_t^*$ | 89.79 / 90.60 / 83.59 | 82.00 / 82.65 / 77.98 | 88.57 / 89.30 / 85.11 | 86.42 / 87.16 / 81.17 |
+| **`FRAG-SED × Qwen3-8B` (`Pre-Call B=5k`, `0/37` Over)** | 零 $M_0$ 监督 + Dev-10 校准 / 未知 $K_t^*$ | 89.47 / 90.30 / 82.43 | 82.12 / 82.75 / 78.25 | 88.26 / 89.01 / 84.16 | 86.29 / 87.03 / 80.62 |
+| **`FRAG-SED × Qwen3-8B` (`Q5`, Soft $B=5\text{k}$)** | 零 $M_0$ 监督 + Dev-10 校准 / 未知 $K_t^*$ | 89.79 / 90.60 / 83.59 | 82.00 / 82.65 / 77.98 | 88.57 / 89.30 / 85.11 | 86.42 / 87.16 / 81.17 |
 | **`FRAG-SED × Qwen3-8B` (`Q5_optimal_full37`)** | **零 $M_0$ 监督 + Dev-10 校准 / 未知 $K_t^*$** | **91.96 / 92.69 / 88.60** | **83.42 / 83.96 / 78.84** | **89.08 / 89.76 / 85.86** | **88.27 / 88.91 / 84.38** |
 
 ### 1.2 双轨公平主表与事后敏感点分离（Track A / Track B / Sensitivity）
@@ -108,7 +109,7 @@
 | **Track B（零样本 4-bit 滞回收益迁移）** | `Cloudflare/clef-flash` (`C3_laya_opt_hysteresis`) | 84.33 / 85.42 / 68.95 | 82.12 / 83.17 / 65.56 | 779 / 246,924 | `C3`: 82.05 / 59.93 ; 88.79 / 51.21 (`C1`: 88.85 / 51.19) |
 | *零验证参考基线* | *Step 0 Only (`2D-SE`, `B=0`)* | 80.76 / 82.16 / 55.35 | 78.62 / 79.96 / 53.08 | 0 / 0 | 79.24 / 46.90 ; 86.29 / 39.43 |
 
-- **跨五类模型与 R2 硬化审稿结论（与 Pass-5 审计一致）**：
+- **跨五类模型与 R2/R3 硬化审稿结论（与 Pass-7 审计一致）**：
   1. **代表帖去关键词（`max_keywords = 0`）呈后端与校准依赖的词元节约优势**：在未校准后端、Reranker 与 System-1（`Laya/Kev/Clef`）上去除 IDF 关键词显著提效；而在已校准的 `Qwen3-8B Q5`（`med=2, k=1`）上，`kw=2`（HO `89.43 / 86.78`, `721,521` tok, `p_holm=1.000`）、`kw=5`（`89.28 / 85.64`, `751,296` tok, `p_holm=1.000`）与 `kw=0`（`89.08 / 85.86`, `628,306` tok；Full-37 AMI `88.27` 居首）在统计上打平，`kw=0` 作为节省 `-12.9%`–`-16.4%` 输入词元的稳健默认选择。
   2. **校准后模型全面压倒外部与内部基线；零校准 `Dev-0` 在 AMI/NMI 上已显著胜出**：Track A 中防泄漏校准的 `Qwen3-8B`（`Pooled-27 HO` `89.08 / 89.76 / 85.86`）经族内 `p_holm` 显著超越 `HISEvent`（`p_holm=0.0013`）、`RPLM_SED^d`（`p_holm=5.41e-06`）与 `Step0_2DSE`（`p_holm=5.41e-06`），并在 Micro HO ARI 上领先 `IB_cosine_best` `+13.87`（`84.12` vs `70.25`）。未经任何开发集调参的 **`Q_default`**（`84.68 / 85.84 / 71.63`）与 **`A1_reranker_def`**（`86.18 / 87.22 / 77.36`）在 **AMI/NMI** 上即已显著超越 `HISEvent` 与 `RPLM_SED^d`（`p_holm <= 0.0420`），而在 **ARI** 上与 $M_0$ 监督 `RPLM_SED^d`（`74.44`）相比分别持平/略低（`p=0.9529 / 0.2687`），清晰界定信息论零校准收益与提示/阈值校准的实体级 ARI 收益。
   3. **条件性拆分安全阀与效用调度机制**：Step 2 贡献默认 `2D-SE` 起点下的核心收益，而 R2 `coarse_stress` 压力测试证实 Step 1 在粗/噪初分起点上具有不可替代的统计显著挽救收益（`p_holm=1.63e-05 / 0.0013`）；在紧预算下，**效用优先序**（`utility/cosine/size_only`）显著击败 5 种子 `Random`（`+4.75 HO AMI / +17.67 HO ARI` at `B=5k`），而紧预算性能保持不依赖预算滚存本身。
@@ -225,9 +226,9 @@
 
 ---
 
-## 4. P0 / P1 与 R2 审稿硬化验证结果：内部基线、因果阶梯、压力测试与 Pass-5 统计审计
+## 4. P0 / P1、R2 与 R3 审稿硬化验证结果：内部基线、因果阶梯、压力测试与 Pass-7 统计审计
 
-> 本节汇总本地已完结的 40 组内部基线（[internal_baselines_summary.csv](results/internal_baselines/internal_baselines_summary.csv)）、`Qwen/Qwen3-8B` P0/P1 实验（[p0_p1_qwen3_8b_summary.json](results/p0_p1_qwen3_8b/p0_p1_qwen3_8b_summary.json)）、Colab GPU P0/P1 套件（[p0_p1_gpu_summary.json](results/p0_p1_gpu/p0_p1_gpu_summary.json)）与 **R2 审稿硬化全量套件（`154` 份全量运行文件，[r2_paper_hardening_summary.json](results/r2_paper_hardening/r2_paper_hardening_summary.json)）**，以及 Pass-5 多重校正统计审计（唯一权威表见 [PAPER_TABLES_CANONICAL.md](PAPER_TABLES_CANONICAL.md) `Tables 1–9`，完整明细见 [P0_P1_AUDIT_REPORT.md](P0_P1_AUDIT_REPORT.md) 与 [wilcoxon_bootstrap_summary.csv](results/p0_p1_audit/wilcoxon_bootstrap_summary.csv)）。
+> 本节汇总本地已完结的 40 组内部基线（[internal_baselines_summary.csv](results/internal_baselines/internal_baselines_summary.csv)）、`Qwen/Qwen3-8B` P0/P1 实验（[p0_p1_qwen3_8b_summary.json](results/p0_p1_qwen3_8b/p0_p1_qwen3_8b_summary.json)）、Colab GPU P0/P1 套件（[p0_p1_gpu_summary.json](results/p0_p1_gpu/p0_p1_gpu_summary.json)）、R2 硬化套件（[r2_paper_hardening_summary.json](results/r2_paper_hardening/r2_paper_hardening_summary.json)）与 R3 期刊增补实验（[r3_journal_revision/](results/r3_journal_revision/)），以及 Pass-7 多重校正统计审计（唯一权威表见 [PAPER_TABLES_CANONICAL.md](PAPER_TABLES_CANONICAL.md) `Tables 1–13B`，完整明细见 [P0_P1_AUDIT_REPORT.md](P0_P1_AUDIT_REPORT.md) 与 [wilcoxon_bootstrap_summary.csv](results/p0_p1_audit/wilcoxon_bootstrap_summary.csv)）。
 
 ### 4.1 内部对比基线、可插拔 Step-0 与匹配预算帖对基线（Macro & Post-Weighted Micro）
 
@@ -248,7 +249,7 @@
 
 ### 4.2 配对统计检验、3 次重复稳定性、法语 Prompt 与主模型匿名化
 
-- **配对 Wilcoxon、Holm-Bonferroni 校正与效应量（`Pooled-27 HO`, Pass-5）**：
+- **配对 Wilcoxon、Holm-Bonferroni 校正与效应量（`Pooled-27 HO`, Pass-7）**：
   - `Q5_optimal vs Step0_2DSE`：`+8.32` AMI / `+7.60` NMI / `+30.50` ARI（`p=4.92e-07`, **`p_holm=5.41e-06`**, ARI `p_holm=2.29e-06`, `r=+0.952/+0.968`, `dz=+1.284/+1.418`, `25/0/2`）
   - `Q5_optimal vs HISEvent`：`+6.52` AMI / `+6.32` NMI / `+21.34` ARI（`p=2.09e-04`, **`p_holm=0.0013`**, ARI `p_holm=3.27e-04`, `r=+0.767/+0.831`, `23/0/4`）
   - `Q5_optimal vs RPLM_SED^d`：`+8.08` AMI / `+7.32` NMI / `+11.41` ARI（`p=4.92e-07`, **`p_holm=5.41e-06`**, ARI `p_holm=4.43e-04`, `r=+0.952/+0.815`, `26/0/1`）
@@ -310,8 +311,40 @@
    - **失败分解与预算单调性（`Table 9B`）**：`Event2018 M_09`（$K^*=31$, Step-0 `71.27/43.32`）上，`Q5_optimal` 因 `net_fm=-1,696,203` 跌至 `70.25/41.34`，而 `Q5_rubric_strict_k1` 抑合并至 `-42,808` 回升至 `76.22/61.60`（`IB_oracle_upper` `82.83/81.85`）；未校准 `A1` 在 `B=20k` 达峰值 `86.49/78.16`（高于无上限 `86.18/77.36`），而校准后 `E5` 单调增至 `87.51`。
    - **防泄漏 Dev-10 匿名化（`Table 5C`）与多源方差（`Table 5D`）**：Dev-10 分别为 `pseudonym` 选中 `balanced_subevent`（HO **`84.87 / 85.79 / 75.28`**，`+4.11 AMI / +19.93 ARI vs Step0`, `p_holm=0.0055 / 1.02e-04`），为 `blind` 选中 `strict`（HO `81.51 / 82.97 / 62.67`, `+7.31 ARI vs Step0`, `p_holm=0.0013`）；多源方差显示固定改写仅 `±0.097 AMI / ±0.529 ARI`，`temp=0.3` 仅 `±0.012 AMI / ±0.023 ARI`，随机预算调度是最大方差源。
 
-### 4.4 Pass-6 WWW '26（`RagSEDE` & `LHG`）基线纳管与全 37 块暴露/定性诊断（[`Tables 1, 10–12`](PAPER_TABLES_CANONICAL.md)）
+### 4.4 Pass-7 WWW '26（`RagSEDE` & `LHG`）基线纳管与全 37 块暴露/定性诊断（[`Tables 1, 10–13`](PAPER_TABLES_CANONICAL.md)）
 
 - **WWW '26 新晋基线精确对标（[`published_external_per_block.json`](results/p0_p1_audit/published_external_per_block.json)）**：完成 `RagSEDE` (`deepseek-r1:32b`)、`PromptSED*` 与 `CP-Tuning*` 全 37 块逐块录入及 `LHG` / `HyperSED` / `GraphHAM*` / `LLM_pseudo` (`ARI|AMI` 精确列序转换)。在 `Pooled-27 HO` 上，`Q5_optimal` (`89.08 / 89.76 / 85.86`) 超越 `RagSEDE` (`82.63 / 83.89 / 70.48`) **`+6.45 AMI / +15.38 ARI`** (`p_holm=3.02e-04 / 0.0017`)，并在法语 16 块取得 **`16/0/0`** 全胜；本地 `0.6B E5` 与 `` `$0.013` `` `Q5_B5k` 亦均以 `p_holm <= 0.0101` 显著超越 `RagSEDE`。
-- **全 37 块（`98,775` 帖）暴露率、未查询传播、冷缓存耗时与 Cases 1–4 实文重放（[`paper_diagnostics/`](results/paper_diagnostics/)）**：由 [`run_efficiency_and_diagnostics.py`](../scripts/run_efficiency_and_diagnostics.py) 审计确认 `Q5_optimal` 仅暴露 **`4.08%`** 微平均（`4,028/98,775`，`Q5_wo_split` **`2.13%`**、`Q5_B5k` **`1.70%`**、`L5/K3/C3` **`1.20%`**），同时净改善 **`+45,479`** 条从未被大模型查看过的未查询帖子（`+16.71 ΔMicro-B³`），解析错误仅 `1/2,041 (0.049%)`；在 `RagSEDE` Fig. 5 三大块冷缓存基准（[`efficiency_largest_blocks.json`](results/paper_diagnostics/efficiency_largest_blocks.json), `Table 11`）上，`Q5_optimal` 耗时 **`470.74s`**（加速 **`54.3× / 6.6×`** vs `RagSEDE 32B / 4o-mini`），`Q5_B5k` 耗时 **`163.49s`**（**`156.3× / 19.1×`**），`E3` (T4) 耗时 **`109.35s`**（**`233.8× / 28.5×`**），`E5` (本地 GTX 1650 4GB) 耗时 **`548.35s`**（**`46.6× / 5.7×`**）；同步在 [`qualitative_cases.json`](results/paper_diagnostics/qualitative_cases.json) 以零缓存未命中重放并锁定 Cases 1–4。完整论文初稿与审稿映射分别见 [`FRAG_SED_PAPER_DRAFT.md`](FRAG_SED_PAPER_DRAFT.md) 与 [`FRAG_SED_PAPER_REVIEW_GUIDE_ZH.md`](FRAG_SED_PAPER_REVIEW_GUIDE_ZH.md)。
+- **全 37 块（`98,775` 帖）暴露率、未查询传播、冷缓存耗时与 Cases 1–4 实文重放（[`paper_diagnostics/`](results/paper_diagnostics/)）**：由 [`run_efficiency_and_diagnostics.py`](../scripts/run_efficiency_and_diagnostics.py) 审计确认 `Q5_optimal` 仅暴露 **`4.08%`** 微平均（`4,028/98,775`，`Q5_wo_split` **`2.13%`**、`Q5_B5k` **`1.70%`**、`L5/K3/C3` **`1.20%`**），同时净改善 **`+45,479`** 条从未被大模型查看过的未查询帖子（`+16.71 ΔMicro-B³`），解析错误仅 `1/2,041 (0.049%)`；在 `RagSEDE` Fig. 5 三大块冷缓存基准（[`efficiency_largest_blocks.json`](results/paper_diagnostics/efficiency_largest_blocks.json), `Table 11`）上，本机 GTX 1650 Step-0 + 云端 API 实测 `Q5_optimal` 耗时 **`470.74s`**（`Q5_B5k` **`163.49s`**）、`E3` (T4+GTX1650 跨设备阶段估算) 耗时 **`109.35s`**、`E5` (本地 GTX 1650 4GB 同机冷测) 耗时 **`548.35s`**（对比 `RagSEDE` 文献单独硬件实测的 `32B` `25,560s` 与 `gpt-4o-mini` `3,120s`）；同步在 [`qualitative_cases.json`](results/paper_diagnostics/qualitative_cases.json) 以零缓存未命中重放并锁定 Cases 1–4。完整期刊修订稿与二审响应总表分别见 [`FRAG_SED_PAPER_DRAFT.md`](FRAG_SED_PAPER_DRAFT.md) 与 [`FRAG_SED_PAPER_REVIEW_GUIDE_ZH.md`](FRAG_SED_PAPER_REVIEW_GUIDE_ZH.md)。
+
+### 4.5 R3 期刊成稿增补实验（调用前保守估算限额 + 代表帖选取策略消融）
+
+为响应审稿 R1-M2 / R2-M1 / R2-M2 / R3-M1 / R3-M2 与二审，[`scripts/run_r3_journal_revision.py`](../scripts/run_r3_journal_revision.py) 已完成 Full-37 实跑并入库至 [`results/r3_journal_revision/`](results/r3_journal_revision/)、[`PAPER_TABLES_CANONICAL.md`](PAPER_TABLES_CANONICAL.md)（Tables `3, 3B, 13A, 13B`）与 [`P0_P1_AUDIT_REPORT.md`](P0_P1_AUDIT_REPORT.md)（**`864 sig rows, 170 systems, Families F1–F9`**）：
+
+1. **调用前保守估算门控（`strict_budget_cap=True`, UTF-8 字节估算 `ceil(bytes/2)+48+32`, 全 37 块实测 `0/37` 超额，经验门控而非服务端强制上界）**：
+   - `R3_Q5_B5k_strict`（`5,000 tokens/block` 目标）：EN `89.47 / 90.30 / 82.43`、FR `82.12 / 82.75 / 78.25`、**`P27 HO` `88.26 / 89.01 / 84.16`**（Micro `86.40 / 87.13 / 81.26`、`528` calls、`158,720` tok、最高单块 `4,651`、`` `$0.012` ``），超 `RagSEDE` `+5.64 AMI / +13.67 ARI`（`AMI p_holm=0.0026`, `ARI p_holm=0.0199`），相对软上限 `Q5_B5k`（`30/37` 超额）差异不显著（`-0.30 AMI, AMI p_holm=0.1318`）。
+   - `R3_Q5_B10k_strict`（`10,000`）：**`P27 HO` `88.97 / 89.65 / 85.73`**（`288,152` tok、最高 `9,630`、`` `$0.021` ``，`AMI p_holm=1.0000` vs 软上限）。
+   - `R3_Q5_B20k_strict`（`20,000`）：**`P27 HO` `89.06 / 89.72 / 85.85`**（`386,008` tok、最高 `19,522`、`` `$0.028` ``，`AMI p_holm=1.0000` vs 软上限）。
+2. **代表帖选取策略消融（固定 `2D-SE`、无 Split、`U(a)`、`k=1`、`CleanConstraintDSU`, Table 3B / `F9`）**：
+   - **无上限**：`2-Medoid Fragment`（`89.03 / 89.67 / 85.90`） > `1-Medoid Centroid`（`87.63 / 88.33 / 82.20`, raw `0.0090`, `AMI p_holm=0.0562`） > `1-Random Post`（`86.55 / 87.28 / 79.86`, `AMI p_holm=0.0330`） > **`1-Boundary Post`（`79.33 / 80.25 / 65.43`, FR `60.04/36.72`, `AMI p_holm=4.46e-04`, 且低于 Random `AMI p_holm=0.0072`）**；下游肯定合并会动态改写后续候选池（如 `FR M_13` 无上限下双代表帖 `86` 次、单代表帖 `72` 次）。
+   - **预控 `B=10k` / `B=5k`**：`2-Medoid`（`88.96 / 85.85` 与 `88.73 / 85.62`）在每个预算点均保持最高点估计（`1-Boundary` 随预算放宽呈单调恶化：`83.76 -> 80.02 -> 79.33`）。
+3. **分语料效应量、`M_21` 剔除与时序相关性检验（Tables `13A–13B`）**：已全部纳入 `EN HO-16` / `FR HO-11` 效应量、`Pooled-26`（剔除 `Event2012 M_21` 得 `+6.46 AMI`, `p=6.03e-05`）、`moving_block_bootstrap_ci`（`L=2, 3`）与 `leave_contiguous_window_out_sensitivity`（3 日滑窗删除），5 张配套图件（300 DPI PNG + PDF）见 [`docs/figures/`](figures/)。
+
+### 4.6 同量级跨模型补充实验（5 组 Colab T4 本地冷启动，10 模型三大家族完整对照）
+
+为在第五章（[`FRAG_SED_PAPER_DRAFT.md`](FRAG_SED_PAPER_DRAFT.md) §5.4.2 表 4–5 及图 4）呈现三类异构验证器家族共 **10 个模型** 的完整稳定性与冷启动效率对照，我们在 Google Colab `Tesla T4` 上使用各自锁定的默认最优结构参数完成了 5 组同量级本地模型补充实验（全部选定行均实测 **`pair_cache_hits = 0`**；统一总结见 [`CH5_PEER_MODELS_SUMMARY.md`](results/ch5_supplements/peer_models/CH5_PEER_MODELS_SUMMARY.md) 与 [`ch5_peer_models_consolidated.json`](results/ch5_supplements/peer_models/ch5_peer_models_consolidated.json)）：
+
+| 模型标识（归档链接） | HuggingFace / Ollama ID | 家族 / 精度 | `Dev-10` 阈值 / 模式 | `Event2012` Full-21 | `Event2018` Full-16 | **`Pooled-27 HO`** | `Pooled-37` Avg | Calls | Tokens (`EN / FR / Total`) | Exposure | Verif Cold (`37` / `3L`) | E2E T4-Ref (`37` / `3L`) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| [`qwen3_reranker_8b`](results/ch5_supplements/peer_models/qwen3_reranker_8b/Ch5_peer_qwen3_reranker_8b_summary.md) ([JSON](results/ch5_supplements/peer_models/qwen3_reranker_8b/Ch5_peer_qwen3_reranker_8b_summary.json)) | `Qwen/Qwen3-Reranker-8B` | 8B Cross-Encoder (`nf4_bf16`) | `thr=0.05` (`81.357`) | 90.37 / 91.20 / 84.14 | **82.59 / 83.20 / 77.27** | **88.35 / 89.10 / 82.86** | **87.01 / 87.74 / 81.17** | 1,434 | 261,954 / 405,625 / 667,579 | 3.97% | 6,133.20s / 791.51s | 6,327.02s / 830.02s |
+| [`bge_reranker_v2_m3`](results/ch5_supplements/peer_models/bge_reranker_v2_m3/Ch5_peer_bge_reranker_v2_m3_summary.md) ([JSON](results/ch5_supplements/peer_models/bge_reranker_v2_m3/Ch5_peer_bge_reranker_v2_m3_summary.json)) | `BAAI/bge-reranker-v2-m3` | 0.56B Cross-Encoder (`fp16`) | `thr=0.05` (`75.117`) | 88.17 / 89.18 / 77.88 | 79.36 / 80.14 / 70.28 | 86.31 / 87.23 / 77.68 | 84.36 / 85.27 / 74.60 | 1,518 | 114,579 / 241,358 / **355,937** | **3.95%** | **39.61s / 5.79s** | **233.43s / 44.30s** |
+| [`mxbai_rerank_base_v2`](results/ch5_supplements/peer_models/mxbai_rerank_base_v2/Ch5_peer_mxbai_rerank_base_v2_summary.md) ([JSON](results/ch5_supplements/peer_models/mxbai_rerank_base_v2/Ch5_peer_mxbai_rerank_base_v2_summary.json)) | `mixedbread-ai/mxbai-rerank-base-v2` | 0.5B Cross-Encoder (`fp16`) | `thr=0.85` (`76.200`) | 86.91 / 87.93 / 77.15 | 74.52 / 75.27 / 65.02 | 82.63 / 83.60 / 72.40 | 81.55 / 82.46 / 71.91 | **1,339** | 233,489 / 382,518 / 616,007 | 4.05% | 67.10s / 8.23s | 260.92s / 46.74s |
+| [`deepseek_r1_8b`](results/ch5_supplements/peer_models/deepseek_r1_8b/Ch5_peer_deepseek_r1_8b_summary.md) ([JSON](results/ch5_supplements/peer_models/deepseek_r1_8b/Ch5_peer_deepseek_r1_8b_summary.json)) | `deepseek-r1:8b` | 8B LLM (`ollama_gguf`) | `generate_raw_prefill` (`Q5`) | 87.37 / 88.51 / 75.02 | 80.36 / 81.14 / 71.45 | 85.73 / 86.77 / 74.79 | 84.34 / 85.32 / 73.47 | 2,759 | 320,488 / 511,068 / 831,556 | 4.00% | 966.12s / 136.15s | 1,159.94s / 174.66s |
+| [`llama31_8b`](results/ch5_supplements/peer_models/llama31_8b/Ch5_peer_llama31_8b_summary.md) ([JSON](results/ch5_supplements/peer_models/llama31_8b/Ch5_peer_llama31_8b_summary.json)) | `NousResearch/Meta-Llama-3.1-8B-Instruct` | 8B LLM (`nf4_bf16`) | `Q5 locked` (`11` err) | **90.14 / 90.98 / 83.80** | 75.60 / 76.29 / 60.10 | 85.18 / 85.98 / 76.02 | 83.86 / 84.63 / 73.55 | 1,820 | 260,805 / 289,513 / 550,318 | 4.13% | 4,925.66s / 676.64s | 5,119.48s / 715.15s |
+
+- **核心跨家族发现**（全量 `10` 模型含原有 `Qwen3-8B`、`Qwen3-Reranker-0.6B`、`kev-9b`、`clef-flash`、`laya-multilingual` 详见 [PAPER_TABLES_CANONICAL.md §Table 14](PAPER_TABLES_CANONICAL.md)）：
+  1. **`Qwen3-Reranker-8B` 规模收益显著**：在 `0.6B` 同系列上扩至 `8B`（T4 4-bit NF4，`thr=0.05`）将 `Pooled-27 HO` 从 `87.51 / 88.33 / 79.97` 推升至 **`88.35 / 89.10 / 82.86`**（法语 Full-16 提升 `+1.17 AMI / +2.79 ARI` 至 `82.59 / 77.27`），且保持 `0` 生成 Token 与 `0` 解析错误；单卡 `T4 FP16` 下的 `0.6B` 仍保持 `18×` 更快吞吐（`341.30s` vs `6,133.20s`）。
+  2. **`bge-reranker-v2-m3` 的极致效率—精度平衡**：仅耗 **`39.61s`** T4 核验冷耗时与 **`355,937`** encoder tokens（`-43.2%` vs `Qwen3-8B`），即取得 **`86.31 / 87.23 / 77.68`**（`Pooled-27 HO`），全流领先 `RagSEDE (32B)` `+3.68 AMI / +7.20 ARI`。
+  3. **无泄漏 `Dev-10` 校准对异构重排器的必要性**：`mxbai-rerank-base-v2` 沿用 `0.05` 时法语过合并跌至 `32.74`，而严格无泄漏 `Dev-10` 自动选中 `thr=0.85` 将其拉升至 `74.52`（`Pooled-27 HO 82.63 / 83.60 / 72.40`）。
+  4. **同底座 LLM 横向对比**：与全量帖子增强的 `LHG (Llama3.1-8B)` 相比，`FragSED × Llama-3.1-8B` 在 `Event2012` 仅暴露 `4.13%` 原始帖即达 **`90.14 / 83.80`**（`+6.35 AMI / +8.97 ARI`）；`DeepSeek-R1-8B` 依托 `Ollama generate_raw_prefill` 实现 `0` 思考滞留与 `0` JSON 错误，双语均衡度大幅优于 `Llama-3.1-8B`（法语 `80.36` vs `75.60`）。
+
 

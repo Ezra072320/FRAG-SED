@@ -372,6 +372,72 @@
 | `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_def_fragsed_e5` | AMI | 91.93 | 91.10 | +0.82 | `[+0.24, +1.47]` | 0.0130 | **0.1041** | +0.540 | +0.497 | 19/0/8 |
 | `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_def_fragsed_e5` | NMI | 92.51 | 91.67 | +0.85 | `[+0.31, +1.45]` | 0.0059 | **0.0535** | +0.593 | +0.549 | 20/0/7 |
 | `F8_BGEM3_Full37` | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_def_fragsed_e5` | ARI | 86.60 | 85.07 | +1.52 | `[-0.20, +3.62]` | 0.2901 | **1.0000** | +0.238 | +0.292 | 17/0/10 |
+| `F9_Journal_Controlled` | `R3_Q5_B5k_strict vs RagSEDE` | AMI | 88.26 | 82.63 | +5.64 | `[+3.33, +8.12]` | 1.62e-04 | **0.0026** | +0.778 | +0.865 | 22/0/5 |
+| `F9_Journal_Controlled` | `R3_Q5_B5k_strict vs RagSEDE` | NMI | 89.01 | 83.89 | +5.12 | `[+2.99, +7.42]` | 1.84e-04 | **0.0029** | +0.772 | +0.852 | 21/0/6 |
+| `F9_Journal_Controlled` | `R3_Q5_B5k_strict vs RagSEDE` | ARI | 84.16 | 70.48 | +13.67 | `[+6.94, +20.26]` | 0.0013 | **0.0199** | +0.682 | +0.763 | 19/0/8 |
+| `F9_Journal_Controlled` | `R3_Q5_B5k_strict vs Step0_2DSE` | AMI | 88.26 | 80.76 | +7.51 | `[+5.68, +9.38]` | 2.09e-07 | **4.59e-06** | +0.968 | +1.523 | 25/0/2 |
+| `F9_Journal_Controlled` | `R3_Q5_B5k_strict vs Step0_2DSE` | NMI | 89.01 | 82.16 | +6.85 | `[+5.14, +8.62]` | 2.83e-07 | **6.23e-06** | +0.963 | +1.486 | 25/0/2 |
+| `F9_Journal_Controlled` | `R3_Q5_B5k_strict vs Step0_2DSE` | ARI | 84.16 | 55.35 | +28.80 | `[+22.34, +35.33]` | 7.45e-08 | **1.64e-06** | +0.984 | +1.659 | 26/0/1 |
+| `F9_Journal_Controlled` | `R3_Q5_B10k_strict vs RagSEDE` | AMI | 88.97 | 82.63 | +6.34 | `[+4.02, +8.90]` | 1.35e-05 | **2.83e-04** | +0.868 | +0.961 | 22/0/5 |
+| `F9_Journal_Controlled` | `R3_Q5_B10k_strict vs RagSEDE` | NMI | 89.65 | 83.89 | +5.76 | `[+3.63, +8.12]` | 1.14e-05 | **2.38e-04** | +0.873 | +0.950 | 23/0/4 |
+| `F9_Journal_Controlled` | `R3_Q5_B10k_strict vs RagSEDE` | ARI | 85.73 | 70.48 | +15.25 | `[+8.97, +22.13]` | 1.43e-04 | **0.0028** | +0.783 | +0.848 | 20/0/7 |
+| `F9_Journal_Controlled` | `R3_Q5_B20k_strict vs RagSEDE` | AMI | 89.06 | 82.63 | +6.43 | `[+4.09, +9.01]` | 1.35e-05 | **2.83e-04** | +0.868 | +0.963 | 22/0/5 |
+| `F9_Journal_Controlled` | `R3_Q5_B20k_strict vs RagSEDE` | NMI | 89.72 | 83.89 | +5.83 | `[+3.68, +8.21]` | 1.14e-05 | **2.38e-04** | +0.873 | +0.951 | 23/0/4 |
+| `F9_Journal_Controlled` | `R3_Q5_B20k_strict vs RagSEDE` | ARI | 85.85 | 70.48 | +15.37 | `[+9.09, +22.27]` | 1.43e-04 | **0.0028** | +0.783 | +0.851 | 20/0/7 |
+| `F9_Journal_Controlled` | `R3_Q5_B5k_strict vs Q5_B5k` | AMI | 88.26 | 88.57 | -0.30 | `[-0.76, -0.01]` | 0.0329 | **0.1318** | -0.558 | -0.282 | 6/8/13 |
+| `F9_Journal_Controlled` | `R3_Q5_B5k_strict vs Q5_B5k` | NMI | 89.01 | 89.30 | -0.29 | `[-0.72, -0.01]` | 0.0176 | **0.0879** | -0.621 | -0.288 | 6/8/13 |
+| `F9_Journal_Controlled` | `R3_Q5_B5k_strict vs Q5_B5k` | ARI | 84.16 | 85.11 | -0.95 | `[-2.71, -0.01]` | 0.0141 | **0.0910** | -0.642 | -0.222 | 6/8/13 |
+| `F9_Journal_Controlled` | `R3_Q5_B10k_strict vs Q5_B10k` | AMI | 88.97 | 88.96 | +0.00 | `[-0.04, +0.05]` | 0.6475 | **1.0000** | -0.123 | +0.026 | 7/9/11 |
+| `F9_Journal_Controlled` | `R3_Q5_B10k_strict vs Q5_B10k` | NMI | 89.65 | 89.65 | -0.00 | `[-0.04, +0.05]` | 0.3491 | **0.6982** | -0.252 | -0.008 | 7/9/11 |
+| `F9_Journal_Controlled` | `R3_Q5_B10k_strict vs Q5_B10k` | ARI | 85.73 | 85.71 | +0.02 | `[-0.06, +0.12]` | 0.1701 | **0.3402** | -0.368 | +0.066 | 5/9/13 |
+| `F9_Journal_Controlled` | `R3_Q5_B20k_strict vs Q5_B20k_sr10` | AMI | 89.06 | 89.05 | +0.01 | `[-0.03, +0.06]` | 0.9133 | **1.0000** | -0.029 | +0.055 | 8/9/10 |
+| `F9_Journal_Controlled` | `R3_Q5_B20k_strict vs Q5_B20k_sr10` | NMI | 89.72 | 89.71 | +0.00 | `[-0.04, +0.05]` | 0.5277 | **0.6982** | -0.170 | +0.015 | 8/9/10 |
+| `F9_Journal_Controlled` | `R3_Q5_B20k_strict vs Q5_B20k_sr10` | ARI | 85.85 | 85.83 | +0.02 | `[-0.06, +0.13]` | 0.1841 | **0.3402** | -0.357 | +0.072 | 5/9/13 |
+| `F9_Journal_Controlled` | `R3_ev_med2_unb vs R3_ev_med1_unb` | AMI | 89.03 | 87.63 | +1.40 | `[+0.56, +2.34]` | 0.0090 | **0.0562** | +0.667 | +0.577 | 13/7/7 |
+| `F9_Journal_Controlled` | `R3_ev_med2_unb vs R3_ev_med1_unb` | NMI | 89.67 | 88.33 | +1.34 | `[+0.53, +2.27]` | 0.0090 | **0.0562** | +0.667 | +0.569 | 13/7/7 |
+| `F9_Journal_Controlled` | `R3_ev_med2_unb vs R3_ev_med1_unb` | ARI | 85.90 | 82.20 | +3.70 | `[+1.41, +6.34]` | 0.0072 | **0.0578** | +0.686 | +0.553 | 14/7/6 |
+| `F9_Journal_Controlled` | `R3_ev_med2_unb vs R3_ev_boundary_unb` | AMI | 89.03 | 79.33 | +9.70 | `[+5.52, +14.33]` | 2.35e-05 | **4.46e-04** | +0.949 | +0.805 | 23/1/3 |
+| `F9_Journal_Controlled` | `R3_ev_med2_unb vs R3_ev_boundary_unb` | NMI | 89.67 | 80.25 | +9.42 | `[+5.35, +13.95]` | 2.35e-05 | **4.46e-04** | +0.949 | +0.801 | 23/1/3 |
+| `F9_Journal_Controlled` | `R3_ev_med2_unb vs R3_ev_boundary_unb` | ARI | 85.90 | 65.43 | +20.47 | `[+11.78, +29.52]` | 1.32e-04 | **0.0028** | +0.858 | +0.856 | 21/1/5 |
+| `F9_Journal_Controlled` | `R3_ev_med2_unb vs R3_ev_random_unb` | AMI | 89.03 | 86.55 | +2.48 | `[+1.04, +3.95]` | 0.0033 | **0.0330** | +0.715 | +0.628 | 19/5/3 |
+| `F9_Journal_Controlled` | `R3_ev_med2_unb vs R3_ev_random_unb` | NMI | 89.67 | 87.28 | +2.39 | `[+1.02, +3.80]` | 0.0030 | **0.0297** | +0.723 | +0.633 | 19/5/3 |
+| `F9_Journal_Controlled` | `R3_ev_med2_unb vs R3_ev_random_unb` | ARI | 85.90 | 79.86 | +6.04 | `[+1.47, +10.74]` | 0.0130 | **0.0910** | +0.605 | +0.478 | 18/5/4 |
+| `F9_Journal_Controlled` | `R3_ev_med1_unb vs R3_ev_boundary_unb` | AMI | 87.63 | 79.33 | +8.30 | `[+4.28, +12.78]` | 2.85e-04 | **0.0043** | +0.847 | +0.717 | 20/3/4 |
+| `F9_Journal_Controlled` | `R3_ev_med1_unb vs R3_ev_boundary_unb` | NMI | 88.33 | 80.25 | +8.08 | `[+4.17, +12.44]` | 2.28e-04 | **0.0034** | +0.860 | +0.717 | 20/3/4 |
+| `F9_Journal_Controlled` | `R3_ev_med1_unb vs R3_ev_boundary_unb` | ARI | 82.20 | 65.43 | +16.76 | `[+8.28, +25.64]` | 0.0012 | **0.0199** | +0.753 | +0.715 | 18/3/6 |
+| `F9_Journal_Controlled` | `R3_ev_boundary_unb vs R3_ev_random_unb` | AMI | 79.33 | 86.55 | -7.22 | `[-11.29, -3.38]` | 5.98e-04 | **0.0072** | -0.720 | -0.672 | 6/0/21 |
+| `F9_Journal_Controlled` | `R3_ev_boundary_unb vs R3_ev_random_unb` | NMI | 80.25 | 87.28 | -7.03 | `[-11.01, -3.31]` | 5.98e-04 | **0.0072** | -0.720 | -0.673 | 6/0/21 |
+| `F9_Journal_Controlled` | `R3_ev_boundary_unb vs R3_ev_random_unb` | ARI | 65.43 | 79.86 | -14.43 | `[-22.60, -5.81]` | 0.0017 | **0.0219** | -0.667 | -0.639 | 6/0/21 |
+| `F9_Journal_Controlled` | `R3_ev_med2_B10k vs R3_ev_med1_B10k` | AMI | 88.96 | 87.59 | +1.37 | `[+0.57, +2.27]` | 0.0080 | **0.0562** | +0.676 | +0.594 | 13/7/7 |
+| `F9_Journal_Controlled` | `R3_ev_med2_B10k vs R3_ev_med1_B10k` | NMI | 89.62 | 88.30 | +1.32 | `[+0.54, +2.20]` | 0.0080 | **0.0562** | +0.676 | +0.588 | 13/7/7 |
+| `F9_Journal_Controlled` | `R3_ev_med2_B10k vs R3_ev_med1_B10k` | ARI | 85.85 | 82.17 | +3.67 | `[+1.42, +6.28]` | 0.0064 | **0.0578** | +0.695 | +0.557 | 14/7/6 |
+| `F9_Journal_Controlled` | `R3_ev_med2_B10k vs R3_ev_boundary_B10k` | AMI | 88.96 | 80.02 | +8.95 | `[+5.29, +12.99]` | 2.35e-05 | **4.46e-04** | +0.949 | +0.858 | 23/1/3 |
+| `F9_Journal_Controlled` | `R3_ev_med2_B10k vs R3_ev_boundary_B10k` | NMI | 89.62 | 80.93 | +8.69 | `[+5.13, +12.61]` | 2.35e-05 | **4.46e-04** | +0.949 | +0.856 | 23/1/3 |
+| `F9_Journal_Controlled` | `R3_ev_med2_B10k vs R3_ev_boundary_B10k` | ARI | 85.85 | 66.07 | +19.78 | `[+11.49, +28.28]` | 1.32e-04 | **0.0028** | +0.858 | +0.871 | 21/1/5 |
+| `F9_Journal_Controlled` | `R3_ev_med2_B10k vs R3_ev_random_B10k` | AMI | 88.96 | 86.56 | +2.40 | `[+1.00, +3.81]` | 0.0033 | **0.0330** | +0.715 | +0.625 | 19/5/3 |
+| `F9_Journal_Controlled` | `R3_ev_med2_B10k vs R3_ev_random_B10k` | NMI | 89.62 | 87.30 | +2.31 | `[+0.97, +3.67]` | 0.0033 | **0.0297** | +0.715 | +0.629 | 19/5/3 |
+| `F9_Journal_Controlled` | `R3_ev_med2_B10k vs R3_ev_random_B10k` | ARI | 85.85 | 79.87 | +5.98 | `[+1.44, +10.64]` | 0.0130 | **0.0910** | +0.605 | +0.477 | 18/5/4 |
+| `F9_Journal_Controlled` | `R3_ev_med1_B10k vs R3_ev_boundary_B10k` | AMI | 87.59 | 80.02 | +7.57 | `[+4.00, +11.62]` | 2.85e-04 | **0.0043** | +0.847 | +0.732 | 20/3/4 |
+| `F9_Journal_Controlled` | `R3_ev_med1_B10k vs R3_ev_boundary_B10k` | NMI | 88.30 | 80.93 | +7.37 | `[+3.91, +11.30]` | 2.28e-04 | **0.0034** | +0.860 | +0.734 | 20/3/4 |
+| `F9_Journal_Controlled` | `R3_ev_med1_B10k vs R3_ev_boundary_B10k` | ARI | 82.17 | 66.07 | +16.11 | `[+7.87, +24.59]` | 0.0012 | **0.0199** | +0.753 | +0.712 | 18/3/6 |
+| `F9_Journal_Controlled` | `R3_ev_boundary_B10k vs R3_ev_random_B10k` | AMI | 80.02 | 86.56 | -6.55 | `[-10.17, -3.13]` | 5.98e-04 | **0.0072** | -0.720 | -0.683 | 6/0/21 |
+| `F9_Journal_Controlled` | `R3_ev_boundary_B10k vs R3_ev_random_B10k` | NMI | 80.93 | 87.30 | -6.38 | `[-9.90, -3.06]` | 5.98e-04 | **0.0072** | -0.720 | -0.688 | 6/0/21 |
+| `F9_Journal_Controlled` | `R3_ev_boundary_B10k vs R3_ev_random_B10k` | ARI | 66.07 | 79.87 | -13.80 | `[-21.75, -5.45]` | 0.0017 | **0.0219** | -0.667 | -0.628 | 6/0/21 |
+| `F9_Journal_Controlled` | `R3_ev_med2_B5k vs R3_ev_med1_B5k` | AMI | 88.73 | 87.47 | +1.26 | `[+0.26, +2.58]` | 0.0429 | **0.1318** | +0.544 | +0.397 | 11/9/7 |
+| `F9_Journal_Controlled` | `R3_ev_med2_B5k vs R3_ev_med1_B5k` | NMI | 89.44 | 88.23 | +1.21 | `[+0.26, +2.49]` | 0.0475 | **0.1426** | +0.532 | +0.397 | 11/9/7 |
+| `F9_Journal_Controlled` | `R3_ev_med2_B5k vs R3_ev_med1_B5k` | ARI | 85.62 | 81.42 | +4.20 | `[+0.95, +8.39]` | 0.0854 | **0.2562** | +0.462 | +0.415 | 11/9/7 |
+| `F9_Journal_Controlled` | `R3_ev_med2_B5k vs R3_ev_boundary_B5k` | AMI | 88.73 | 83.76 | +4.98 | `[+3.09, +6.94]` | 7.84e-05 | **0.0013** | +0.886 | +0.954 | 22/1/4 |
+| `F9_Journal_Controlled` | `R3_ev_med2_B5k vs R3_ev_boundary_B5k` | NMI | 89.44 | 84.63 | +4.81 | `[+3.00, +6.71]` | 7.84e-05 | **0.0013** | +0.886 | +0.957 | 22/1/4 |
+| `F9_Journal_Controlled` | `R3_ev_med2_B5k vs R3_ev_boundary_B5k` | ARI | 85.62 | 72.35 | +13.27 | `[+7.75, +18.95]` | 3.26e-04 | **0.0055** | +0.806 | +0.870 | 21/1/5 |
+| `F9_Journal_Controlled` | `R3_ev_med2_B5k vs R3_ev_random_B5k` | AMI | 88.73 | 87.11 | +1.63 | `[+0.21, +3.11]` | 0.0262 | **0.1308** | +0.541 | +0.419 | 17/5/5 |
+| `F9_Journal_Controlled` | `R3_ev_med2_B5k vs R3_ev_random_B5k` | NMI | 89.44 | 87.87 | +1.58 | `[+0.23, +2.99]` | 0.0262 | **0.1046** | +0.541 | +0.428 | 17/5/5 |
+| `F9_Journal_Controlled` | `R3_ev_med2_B5k vs R3_ev_random_B5k` | ARI | 85.62 | 81.11 | +4.51 | `[-0.14, +9.37]` | 0.0459 | **0.1835** | +0.486 | +0.354 | 16/5/6 |
+| `F9_Journal_Controlled` | `R3_ev_med1_B5k vs R3_ev_boundary_B5k` | AMI | 87.47 | 83.76 | +3.72 | `[+1.86, +5.72]` | 5.46e-04 | **0.0071** | +0.807 | +0.716 | 20/3/4 |
+| `F9_Journal_Controlled` | `R3_ev_med1_B5k vs R3_ev_boundary_B5k` | NMI | 88.23 | 84.63 | +3.60 | `[+1.81, +5.52]` | 4.91e-04 | **0.0064** | +0.813 | +0.721 | 20/3/4 |
+| `F9_Journal_Controlled` | `R3_ev_med1_B5k vs R3_ev_boundary_B5k` | ARI | 81.42 | 72.35 | +9.07 | `[+3.38, +14.83]` | 0.0030 | **0.0326** | +0.693 | +0.584 | 18/3/6 |
+| `F9_Journal_Controlled` | `R3_ev_boundary_B5k vs R3_ev_random_B5k` | AMI | 83.76 | 87.11 | -3.35 | `[-5.73, -1.04]` | 0.0046 | **0.0369** | -0.609 | -0.533 | 7/0/20 |
+| `F9_Journal_Controlled` | `R3_ev_boundary_B5k vs R3_ev_random_B5k` | NMI | 84.63 | 87.87 | -3.24 | `[-5.51, -1.04]` | 0.0046 | **0.0369** | -0.609 | -0.541 | 7/0/20 |
+| `F9_Journal_Controlled` | `R3_ev_boundary_B5k vs R3_ev_random_B5k` | ARI | 72.35 | 81.11 | -8.77 | `[-15.32, -1.86]` | 0.0042 | **0.0423** | -0.614 | -0.485 | 6/0/21 |
 
 ## 2. 按帖子数加权 Micro 平均 vs 按块等权 Macro 平均（`Pooled-27 HO` / `Pooled-37 Full`）
 
@@ -532,6 +598,21 @@
 | `R2_stress_noisy_2dse_e5_hyst` | R2_GPU | 88.57/89.23/83.64 | 87.09/87.72/81.07 | 87.30/82.20 | 84.07/76.86 |
 | `R2_stress_noisy_2dse_e5_wo_cl` | R2_GPU | 88.65/89.30/83.70 | 87.21/87.83/81.21 | 87.36/82.17 | 84.08/76.69 |
 | `R2_stress_noisy_2dse_e5_wo_split` | R2_GPU | 88.51/89.08/84.24 | 87.06/87.60/81.83 | 87.32/82.89 | 84.11/77.60 |
+| `R3_ev_boundary_B10k` | R3_API | 80.02/80.93/66.07 | 76.79/77.65/60.21 | 77.54/64.25 | 73.45/58.88 |
+| `R3_ev_boundary_B5k` | R3_API | 83.76/84.63/72.35 | 81.66/82.49/68.30 | 81.66/69.53 | 77.34/62.24 |
+| `R3_ev_boundary_unb` | R3_API | 79.33/80.25/65.43 | 75.42/76.29/58.94 | 77.06/63.85 | 72.59/58.26 |
+| `R3_ev_med1_B10k` | R3_API | 87.59/88.30/82.17 | 85.42/86.10/78.33 | 86.47/80.41 | 84.08/77.24 |
+| `R3_ev_med1_B5k` | R3_API | 87.47/88.23/81.42 | 85.27/86.01/77.41 | 85.77/78.54 | 81.59/71.69 |
+| `R3_ev_med1_unb` | R3_API | 87.63/88.33/82.20 | 85.49/86.15/78.35 | 86.61/80.56 | 84.43/77.68 |
+| `R3_ev_med2_B10k` | R3_API | 88.96/89.62/85.85 | 87.56/88.16/84.12 | 87.73/83.55 | 85.15/80.42 |
+| `R3_ev_med2_B5k` | R3_API | 88.73/89.44/85.62 | 87.33/88.00/84.22 | 86.66/81.69 | 82.70/75.98 |
+| `R3_ev_med2_unb` | R3_API | 89.03/89.67/85.90 | 87.69/88.28/84.23 | 88.07/84.00 | 86.10/81.72 |
+| `R3_ev_random_B10k` | R3_API | 86.56/87.30/79.87 | 84.40/85.12/76.09 | 84.79/77.38 | 81.11/71.64 |
+| `R3_ev_random_B5k` | R3_API | 87.11/87.87/81.11 | 84.88/85.63/77.27 | 85.41/78.55 | 81.06/71.41 |
+| `R3_ev_random_unb` | R3_API | 86.55/87.28/79.86 | 84.37/85.07/76.07 | 84.74/77.38 | 81.10/71.67 |
+| `R3_Q5_B10k_strict` | R3_API | 88.97/89.65/85.73 | 87.48/88.12/83.88 | 87.64/83.43 | 84.90/80.24 |
+| `R3_Q5_B20k_strict` | R3_API | 89.06/89.72/85.85 | 87.64/88.25/84.07 | 88.19/84.21 | 86.39/82.40 |
+| `R3_Q5_B5k_strict` | R3_API | 88.26/89.01/84.16 | 86.40/87.13/81.26 | 86.29/80.62 | 82.01/73.99 |
 
 ## 3. 统一货币成本与冷缓存实测耗时核算（参考 SiliconFlow `$0.07/$0.28 per 1M`；T4 GPU `$0.35/hr`）
 
@@ -539,54 +620,69 @@
 
 | 模型 (`sys_id`) | Precision | Tokenizer | Prompt+Comp Tokens | API USD | Cold Wall(s) | GPU Hours / USD | Total Est USD | Cached Replay? |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `Step0_2DSE` | CPU | `none` | 0 | `$0.000` | 7.4 | — / `$0.000` | `$0.000` | False |
-| `Q5_optimal` | API | `qwen3_bpe` | 628,306 | `$0.046` | 529.7 | — / `$0.000` | `$0.046` | False |
-| `Q5_wo_split` | API | `qwen3_bpe` | 341,661 | `$0.025` | 216.2 | — / `$0.000` | `$0.025` | False |
-| `Q5_wo_cannot_link` | API | `qwen3_bpe` | 628,570 | `$0.046` | — | — / `$0.000` | `$0.046` | True |
-| `Q5_wo_merge` | API | `qwen3_bpe` | 255,616 | `$0.019` | — | — / `$0.000` | `$0.019` | True |
-| `Q5_B20k_sr10` | API | `qwen3_bpe` | 414,593 | `$0.030` | — | — / `$0.000` | `$0.030` | True |
-| `Q5_B10k` | API | `qwen3_bpe` | 313,303 | `$0.023` | — | — / `$0.000` | `$0.023` | True |
-| `Q5_B10k_random` | API | `qwen3_bpe` | 313,536 | `$0.023` | 412.6 | — / `$0.000` | `$0.023` | False |
-| `Q5_B10k_cosine` | API | `qwen3_bpe` | 312,406 | `$0.023` | 125.1 | — / `$0.000` | `$0.023` | False |
-| `Q5_B10k_size_only` | API | `qwen3_bpe` | 312,298 | `$0.023` | 64.1 | — / `$0.000` | `$0.023` | False |
-| `Q5_B5k` | API | `qwen3_bpe` | 182,871 | `$0.013` | — | — / `$0.000` | `$0.013` | True |
-| `Q5_B5k_random` | API | `qwen3_bpe` | 183,449 | `$0.013` | 27.8 | — / `$0.000` | `$0.013` | False |
-| `Q5_B5k_cosine` | API | `qwen3_bpe` | 181,547 | `$0.013` | 92.5 | — / `$0.000` | `$0.013` | False |
-| `Q5_B5k_size_only` | API | `qwen3_bpe` | 183,682 | `$0.014` | 59.6 | — / `$0.000` | `$0.014` | False |
-| `Q_default` | API | `qwen3_bpe` | 731,895 | `$0.051` | 2544.5 | — / `$0.000` | `$0.051` | False |
-| `Q5_anon_pseudonym` | API | `qwen3_bpe` | 641,255 | `$0.047` | 1356.9 | — / `$0.000` | `$0.047` | False |
-| `Q5_anon_pseudonym_balanced` | API | `qwen3_bpe` | 811,992 | `$0.059` | 1497.8 | — / `$0.000` | `$0.059` | False |
-| `Q5_anon_pseudonym_strict` | API | `qwen3_bpe` | 1,496,679 | `$0.109` | 4189.5 | — / `$0.000` | `$0.109` | False |
-| `Q5_anon_blind` | API | `qwen3_bpe` | 543,605 | `$0.040` | 1145.1 | — / `$0.000` | `$0.040` | False |
-| `Q5_anon_blind_balanced` | API | `qwen3_bpe` | 680,063 | `$0.050` | 1575.3 | — / `$0.000` | `$0.050` | False |
-| `Q5_anon_blind_strict` | API | `qwen3_bpe` | 1,321,725 | `$0.097` | 3027.5 | — / `$0.000` | `$0.097` | False |
-| `Q5_post_pair_B20000` | API | `qwen3_bpe` | 744,174 | `$0.056` | 1914.2 | — / `$0.000` | `$0.056` | False |
-| `Q5_post_pair_B10000` | API | `qwen3_bpe` | 374,746 | `$0.028` | — | — / `$0.000` | `$0.028` | True |
-| `Q5_post_pair_B5000` | API | `qwen3_bpe` | 190,002 | `$0.014` | — | — / `$0.000` | `$0.014` | True |
-| `Q5_post_pair_dsu_B20000` | API | `qwen3_bpe` | 298,886 | `$0.022` | 654.6 | — / `$0.000` | `$0.022` | False |
-| `Q5_post_pair_dsu_B10000` | API | `qwen3_bpe` | 277,174 | `$0.021` | — | — / `$0.000` | `$0.021` | True |
-| `Q5_post_pair_dsu_B5000` | API | `qwen3_bpe` | 177,917 | `$0.013` | — | — / `$0.000` | `$0.013` | True |
-| `R2_stress_coarse_kmeans_q5_full` | API | `qwen3_bpe` | 440,860 | `$0.033` | 546.8 | — / `$0.000` | `$0.033` | False |
-| `R2_stress_noisy_2dse_q5_full` | API | `qwen3_bpe` | 459,327 | `$0.034` | 817.6 | — / `$0.000` | `$0.034` | False |
-| `R2_bge_m3_cal_fragsed_q5` | API | `qwen3_bpe` | 1,661,024 | `$0.122` | 865.1 | — / `$0.000` | `$0.122` | False |
-| `R2_bge_m3_def_fragsed_q5` | API | `qwen3_bpe` | 3,141,831 | `$0.231` | 2006.0 | — / `$0.000` | `$0.231` | False |
-| `R2_bge_m3_cal_fragsed_e5` | T4_FP16 | `qwen3_bpe` | 2,014,295 | `$0.000` | 143.3 | 0.0398h / `$0.014` | `$0.014` | False |
-| `R2_bge_m3_def_fragsed_e5` | T4_FP16 | `qwen3_bpe` | 3,961,229 | `$0.000` | 341.5 | 0.0949h / `$0.033` | `$0.033` | False |
-| `E5_reranker` | T4_FP16 | `qwen3_bpe` | 671,756 | `$0.000` | — | — (cached) | — (cached) | True |
-| `E3_reranker_med3` | T4_FP16 | `qwen3_bpe` | 832,907 | `$0.000` | 140.8 | 0.0391h / `$0.014` | `$0.014` | False |
-| `A1_reranker_def` | T4_FP16 | `qwen3_bpe` | 1,018,829 | `$0.000` | 165.4 | 0.0459h / `$0.016` | `$0.016` | False |
-| `P0_2b_fragsed_e5_spherical_kmeans` | T4_FP16 | `qwen3_bpe` | 2,847,472 | `$0.000` | 474.9 | 0.1319h / `$0.046` | `$0.046` | False |
-| `P0_2b_fragsed_e5_hdbscan` | T4_FP16 | `qwen3_bpe` | 16,309,549 | `$0.000` | 2642.6 | 0.7340h / `$0.257` | `$0.257` | False |
-| `P0_4b_post_pair_e5_B20000` | T4_FP16 | `qwen3_bpe` | 744,051 | `$0.000` | 273.1 | 0.0759h / `$0.026` | `$0.026` | False |
-| `P0_4b_post_pair_e5_B10000` | T4_FP16 | `qwen3_bpe` | 374,120 | `$0.000` | — | — (cached) | — (cached) | True |
-| `P0_4b_post_pair_e5_B5000` | T4_FP16 | `qwen3_bpe` | 188,281 | `$0.000` | — | — (cached) | — (cached) | True |
-| `L5_hyst` | T4_FP32 | `mmbert_wp` | 139,598 | `$0.000` | — | — (cached) | — (cached) | True |
-| `L5_unified` | T4_FP32 | `mmbert_wp` | 139,514 | `$0.000` | — | — (cached) | — (cached) | True |
-| `L4_wo_split` | T4_FP32 | `mmbert_wp` | 79,831 | `$0.000` | — | — (cached) | — (cached) | True |
-| `K3_kev_hyst` | T4_NF4 | `qwen3_5_bpe` | 106,422 | `$0.000` | — | — (cached) | — (cached) | True |
-| `K1_kev_wo_split` | T4_NF4 | `qwen3_5_bpe` | 56,919 | `$0.000` | 499.0 | 0.1386h / `$0.049` | `$0.049` | False |
-| `C3_clef_hyst` | T4_NF4 | `qwen3_5_bpe` | 246,924 | `$0.000` | — | — (cached) | — (cached) | True |
-| `C1_clef_wo_split` | T4_NF4 | `qwen3_5_bpe` | 142,666 | `$0.000` | 1090.1 | 0.3028h / `$0.106` | `$0.106` | False |
+| `Step0_2DSE` | CPU | `none` | 0 | `$0.000` | 7.4 | — / `$0.000` | `$0.000` | False (Local CPU (0 USD API fee)) |
+| `Q5_optimal` | API | `qwen3_bpe` | 628,306 | `$0.046` | 529.7 | — / `$0.000` | `$0.046` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_wo_split` | API | `qwen3_bpe` | 341,661 | `$0.025` | 216.2 | — / `$0.000` | `$0.025` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_wo_cannot_link` | API | `qwen3_bpe` | 628,570 | `$0.046` | — | — / `$0.000` | `$0.046` | True (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_wo_merge` | API | `qwen3_bpe` | 255,616 | `$0.019` | — | — / `$0.000` | `$0.019` | True (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_B20k_sr10` | API | `qwen3_bpe` | 414,593 | `$0.030` | — | — / `$0.000` | `$0.030` | True (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_B10k` | API | `qwen3_bpe` | 313,303 | `$0.023` | — | — / `$0.000` | `$0.023` | True (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_B10k_random` | API | `qwen3_bpe` | 313,536 | `$0.023` | 412.6 | — / `$0.000` | `$0.023` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_B10k_cosine` | API | `qwen3_bpe` | 312,406 | `$0.023` | 125.1 | — / `$0.000` | `$0.023` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_B10k_size_only` | API | `qwen3_bpe` | 312,298 | `$0.023` | 64.1 | — / `$0.000` | `$0.023` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_B5k` | API | `qwen3_bpe` | 182,871 | `$0.013` | — | — / `$0.000` | `$0.013` | True (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_B5k_random` | API | `qwen3_bpe` | 183,449 | `$0.013` | 27.8 | — / `$0.000` | `$0.013` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_B5k_cosine` | API | `qwen3_bpe` | 181,547 | `$0.013` | 92.5 | — / `$0.000` | `$0.013` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_B5k_size_only` | API | `qwen3_bpe` | 183,682 | `$0.014` | 59.6 | — / `$0.000` | `$0.014` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q_default` | API | `qwen3_bpe` | 731,895 | `$0.051` | 2544.5 | — / `$0.000` | `$0.051` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_anon_pseudonym` | API | `qwen3_bpe` | 641,255 | `$0.047` | 1356.9 | — / `$0.000` | `$0.047` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_anon_pseudonym_balanced` | API | `qwen3_bpe` | 811,992 | `$0.059` | 1497.8 | — / `$0.000` | `$0.059` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_anon_pseudonym_strict` | API | `qwen3_bpe` | 1,496,679 | `$0.109` | 4189.5 | — / `$0.000` | `$0.109` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_anon_blind` | API | `qwen3_bpe` | 543,605 | `$0.040` | 1145.1 | — / `$0.000` | `$0.040` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_anon_blind_balanced` | API | `qwen3_bpe` | 680,063 | `$0.050` | 1575.3 | — / `$0.000` | `$0.050` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_anon_blind_strict` | API | `qwen3_bpe` | 1,321,725 | `$0.097` | 3027.5 | — / `$0.000` | `$0.097` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_post_pair_B20000` | API | `qwen3_bpe` | 744,174 | `$0.056` | 1914.2 | — / `$0.000` | `$0.056` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_post_pair_B10000` | API | `qwen3_bpe` | 374,746 | `$0.028` | — | — / `$0.000` | `$0.028` | True (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_post_pair_B5000` | API | `qwen3_bpe` | 190,002 | `$0.014` | — | — / `$0.000` | `$0.014` | True (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_post_pair_dsu_B20000` | API | `qwen3_bpe` | 298,886 | `$0.022` | 654.6 | — / `$0.000` | `$0.022` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_post_pair_dsu_B10000` | API | `qwen3_bpe` | 277,174 | `$0.021` | — | — / `$0.000` | `$0.021` | True (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `Q5_post_pair_dsu_B5000` | API | `qwen3_bpe` | 177,917 | `$0.013` | — | — / `$0.000` | `$0.013` | True (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `R2_stress_coarse_kmeans_q5_full` | API | `qwen3_bpe` | 440,860 | `$0.033` | 546.8 | — / `$0.000` | `$0.033` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `R2_stress_noisy_2dse_q5_full` | API | `qwen3_bpe` | 459,327 | `$0.034` | 817.6 | — / `$0.000` | `$0.034` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `R2_bge_m3_cal_fragsed_q5` | API | `qwen3_bpe` | 1,661,024 | `$0.122` | 865.1 | — / `$0.000` | `$0.122` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `R2_bge_m3_def_fragsed_q5` | API | `qwen3_bpe` | 3,141,831 | `$0.231` | 2006.0 | — / `$0.000` | `$0.231` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `R2_bge_m3_cal_fragsed_e5` | T4_FP16 | `qwen3_bpe` | 2,014,295 | `$0.000` | 143.3 | 0.0398h / `$0.014` | `$0.014` | False (Cloud T4 GPU rental estimate (0.35 USD/hr eq.; local 0 USD API)) |
+| `R2_bge_m3_def_fragsed_e5` | T4_FP16 | `qwen3_bpe` | 3,961,229 | `$0.000` | 341.5 | 0.0949h / `$0.033` | `$0.033` | False (Cloud T4 GPU rental estimate (0.35 USD/hr eq.; local 0 USD API)) |
+| `E5_reranker` | T4_FP16 | `qwen3_bpe` | 671,756 | `$0.000` | — | — (cached) | — (cached) | True (Cloud T4 GPU rental estimate (0.35 USD/hr eq.; local 0 USD API)) |
+| `E3_reranker_med3` | T4_FP16 | `qwen3_bpe` | 832,907 | `$0.000` | 140.8 | 0.0391h / `$0.014` | `$0.014` | False (Cloud T4 GPU rental estimate (0.35 USD/hr eq.; local 0 USD API)) |
+| `A1_reranker_def` | T4_FP16 | `qwen3_bpe` | 1,018,829 | `$0.000` | 165.4 | 0.0459h / `$0.016` | `$0.016` | False (Cloud T4 GPU rental estimate (0.35 USD/hr eq.; local 0 USD API)) |
+| `P0_2b_fragsed_e5_spherical_kmeans` | T4_FP16 | `qwen3_bpe` | 2,847,472 | `$0.000` | 474.9 | 0.1319h / `$0.046` | `$0.046` | False (Cloud T4 GPU rental estimate (0.35 USD/hr eq.; local 0 USD API)) |
+| `P0_2b_fragsed_e5_hdbscan` | T4_FP16 | `qwen3_bpe` | 16,309,549 | `$0.000` | 2642.6 | 0.7340h / `$0.257` | `$0.257` | False (Cloud T4 GPU rental estimate (0.35 USD/hr eq.; local 0 USD API)) |
+| `P0_4b_post_pair_e5_B20000` | T4_FP16 | `qwen3_bpe` | 744,051 | `$0.000` | 273.1 | 0.0759h / `$0.026` | `$0.026` | False (Cloud T4 GPU rental estimate (0.35 USD/hr eq.; local 0 USD API)) |
+| `P0_4b_post_pair_e5_B10000` | T4_FP16 | `qwen3_bpe` | 374,120 | `$0.000` | — | — (cached) | — (cached) | True (Cloud T4 GPU rental estimate (0.35 USD/hr eq.; local 0 USD API)) |
+| `P0_4b_post_pair_e5_B5000` | T4_FP16 | `qwen3_bpe` | 188,281 | `$0.000` | — | — (cached) | — (cached) | True (Cloud T4 GPU rental estimate (0.35 USD/hr eq.; local 0 USD API)) |
+| `L5_hyst` | T4_FP32 | `mmbert_wp` | 139,598 | `$0.000` | — | — (cached) | — (cached) | True (Cloud T4 GPU rental estimate (0.35 USD/hr eq.; local 0 USD API)) |
+| `L5_unified` | T4_FP32 | `mmbert_wp` | 139,514 | `$0.000` | — | — (cached) | — (cached) | True (Cloud T4 GPU rental estimate (0.35 USD/hr eq.; local 0 USD API)) |
+| `L4_wo_split` | T4_FP32 | `mmbert_wp` | 79,831 | `$0.000` | — | — (cached) | — (cached) | True (Cloud T4 GPU rental estimate (0.35 USD/hr eq.; local 0 USD API)) |
+| `K3_kev_hyst` | T4_NF4 | `qwen3_5_bpe` | 106,422 | `$0.000` | — | — (cached) | — (cached) | True (Cloud T4 GPU rental estimate (0.35 USD/hr eq.; local 0 USD API)) |
+| `K1_kev_wo_split` | T4_NF4 | `qwen3_5_bpe` | 56,919 | `$0.000` | 499.0 | 0.1386h / `$0.049` | `$0.049` | False (Cloud T4 GPU rental estimate (0.35 USD/hr eq.; local 0 USD API)) |
+| `C3_clef_hyst` | T4_NF4 | `qwen3_5_bpe` | 246,924 | `$0.000` | — | — (cached) | — (cached) | True (Cloud T4 GPU rental estimate (0.35 USD/hr eq.; local 0 USD API)) |
+| `C1_clef_wo_split` | T4_NF4 | `qwen3_5_bpe` | 142,666 | `$0.000` | 1090.1 | 0.3028h / `$0.106` | `$0.106` | False (Cloud T4 GPU rental estimate (0.35 USD/hr eq.; local 0 USD API)) |
+| `R3_Q5_B5k_strict` | API | `qwen3_bpe` | 158,720 | `$0.012` | 44.4 | — / `$0.000` | `$0.012` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `R3_Q5_B10k_strict` | API | `qwen3_bpe` | 288,152 | `$0.021` | 71.9 | — / `$0.000` | `$0.021` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `R3_Q5_B20k_strict` | API | `qwen3_bpe` | 386,008 | `$0.028` | 232.7 | — / `$0.000` | `$0.028` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `R3_ev_med2_unb` | API | `qwen3_bpe` | 341,661 | `$0.025` | — | — / `$0.000` | `$0.025` | True (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `R3_ev_med2_B10k` | API | `qwen3_bpe` | 253,879 | `$0.019` | — | — / `$0.000` | `$0.019` | True (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `R3_ev_med2_B5k` | API | `qwen3_bpe` | 154,532 | `$0.011` | — | — / `$0.000` | `$0.011` | True (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `R3_ev_med1_unb` | API | `qwen3_bpe` | 260,235 | `$0.019` | 527.7 | — / `$0.000` | `$0.019` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `R3_ev_med1_B10k` | API | `qwen3_bpe` | 231,886 | `$0.017` | — | — / `$0.000` | `$0.017` | True (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `R3_ev_med1_B5k` | API | `qwen3_bpe` | 148,703 | `$0.011` | — | — / `$0.000` | `$0.011` | True (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `R3_ev_boundary_unb` | API | `qwen3_bpe` | 215,512 | `$0.016` | 361.5 | — / `$0.000` | `$0.016` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `R3_ev_boundary_B10k` | API | `qwen3_bpe` | 207,428 | `$0.015` | 7.8 | — / `$0.000` | `$0.015` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `R3_ev_boundary_B5k` | API | `qwen3_bpe` | 146,078 | `$0.011` | — | — / `$0.000` | `$0.011` | True (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `R3_ev_random_unb` | API | `qwen3_bpe` | 265,911 | `$0.020` | 329.2 | — / `$0.000` | `$0.020` | False (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `R3_ev_random_B10k` | API | `qwen3_bpe` | 230,842 | `$0.017` | — | — / `$0.000` | `$0.017` | True (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
+| `R3_ev_random_B5k` | API | `qwen3_bpe` | 148,738 | `$0.011` | — | — / `$0.000` | `$0.011` | True (API token-rate calculated (0.07/0.28 USD per 1M in/out)) |
 
 ## 4. `dev_objective = 'ami_nmi_ari'` 对齐重核与 Step-0 缓存一致性审计
 
@@ -1298,4 +1394,226 @@
 | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_def_fragsed_e5` | AMI | 91.93 | 91.10 | +0.82 | `[+0.24, +1.47]` | 0.0130 | **0.1041** | 19/0/8 |
 | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_def_fragsed_e5` | NMI | 92.51 | 91.67 | +0.85 | `[+0.31, +1.45]` | 0.0059 | **0.0535** | 20/0/7 |
 | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_def_fragsed_e5` | ARI | 86.60 | 85.07 | +1.52 | `[-0.20, +3.62]` | 0.2901 | **1.0000** | 17/0/10 |
+
+
+## 9. 期刊审稿统计学稳健性、严格预算合规与单因素证据粒度审计 (`R3` / `F9`)
+
+### 9.1 分语料效应量（`EN HO-16` / `FR HO-11`）与剔除 `Event2012 M_21`（`HO-26`）敏感性
+
+| Scope | 对比组合 (`A vs B`) | Metric | Mean A | Mean B | Diff | 95% CI | Wilcoxon `p` | `r` / `dz` | W/T/L |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `EN_HO16` | `Q5_optimal vs RagSEDE` | AMI | 92.19 | 89.06 | +3.13 | `[+0.92, +5.81]` | 0.0507 | +0.559 / +0.596 | 11/0/5 |
+| `EN_HO16` | `Q5_optimal vs RagSEDE` | NMI | 92.96 | 90.06 | +2.89 | `[+0.86, +5.36]` | 0.0386 | +0.588 / +0.596 | 11/0/5 |
+| `EN_HO16` | `Q5_optimal vs RagSEDE` | ARI | 89.61 | 78.31 | +11.30 | `[+2.81, +21.35]` | 0.1167 | +0.456 / +0.569 | 9/0/7 |
+| `FR_HO11` | `Q5_optimal vs RagSEDE` | AMI | 84.55 | 73.27 | +11.28 | `[+8.18, +14.88]` | 9.77e-04 | +1.000 / +1.902 | 11/0/0 |
+| `FR_HO11` | `Q5_optimal vs RagSEDE` | NMI | 85.11 | 74.91 | +10.20 | `[+7.28, +13.54]` | 9.77e-04 | +1.000 / +1.848 | 11/0/0 |
+| `FR_HO11` | `Q5_optimal vs RagSEDE` | ARI | 80.40 | 59.09 | +21.31 | `[+13.92, +29.90]` | 9.77e-04 | +1.000 / +1.515 | 11/0/0 |
+| `Pooled_26_NoM21` | `Q5_optimal vs RagSEDE` | AMI | 89.34 | 82.88 | +6.46 | `[+3.97, +9.22]` | 6.03e-05 | +0.829 / +0.932 | 21/0/5 |
+| `Pooled_26_NoM21` | `Q5_optimal vs RagSEDE` | NMI | 89.99 | 84.12 | +5.88 | `[+3.59, +8.42]` | 4.41e-05 | +0.841 / +0.927 | 21/0/5 |
+| `Pooled_26_NoM21` | `Q5_optimal vs RagSEDE` | ARI | 86.44 | 71.73 | +14.71 | `[+8.19, +21.98]` | 3.64e-04 | +0.755 / +0.811 | 19/0/7 |
+| `EN_HO16` | `Q5_optimal vs HISEvent` | AMI | 92.19 | 82.50 | +9.69 | `[+6.96, +12.73]` | 3.05e-05 | +1.000 / +1.576 | 16/0/0 |
+| `EN_HO16` | `Q5_optimal vs HISEvent` | NMI | 92.96 | 83.56 | +9.39 | `[+6.87, +12.20]` | 3.05e-05 | +1.000 / +1.646 | 16/0/0 |
+| `EN_HO16` | `Q5_optimal vs HISEvent` | ARI | 89.61 | 64.19 | +25.42 | `[+16.06, +35.34]` | 9.16e-05 | +0.971 / +1.242 | 15/0/1 |
+| `FR_HO11` | `Q5_optimal vs HISEvent` | AMI | 84.55 | 82.64 | +1.91 | `[-2.41, +6.28]` | 0.5195 | +0.242 / +0.250 | 7/0/4 |
+| `FR_HO11` | `Q5_optimal vs HISEvent` | NMI | 85.11 | 83.27 | +1.84 | `[-2.41, +6.09]` | 0.6377 | +0.182 / +0.246 | 6/0/5 |
+| `FR_HO11` | `Q5_optimal vs HISEvent` | ARI | 80.40 | 65.00 | +15.40 | `[+1.28, +29.45]` | 0.0830 | +0.606 / +0.618 | 7/0/4 |
+| `Pooled_26_NoM21` | `Q5_optimal vs HISEvent` | AMI | 89.34 | 83.08 | +6.26 | `[+3.36, +9.19]` | 4.12e-04 | +0.749 / +0.808 | 22/0/4 |
+| `Pooled_26_NoM21` | `Q5_optimal vs HISEvent` | NMI | 89.99 | 83.96 | +6.03 | `[+3.28, +8.80]` | 6.64e-04 | +0.727 / +0.817 | 21/0/5 |
+| `Pooled_26_NoM21` | `Q5_optimal vs HISEvent` | ARI | 86.44 | 65.27 | +21.17 | `[+12.64, +29.84]` | 8.16e-05 | +0.818 / +0.924 | 21/0/5 |
+| `EN_HO16` | `Q5_optimal vs RPLM_SED_d` | AMI | 92.19 | 85.81 | +6.38 | `[+4.92, +8.00]` | 3.05e-05 | +1.000 / +1.971 | 16/0/0 |
+| `EN_HO16` | `Q5_optimal vs RPLM_SED_d` | NMI | 92.96 | 87.62 | +5.33 | `[+3.99, +6.62]` | 6.10e-05 | +0.985 / +1.909 | 15/0/1 |
+| `EN_HO16` | `Q5_optimal vs RPLM_SED_d` | ARI | 89.61 | 81.88 | +7.73 | `[+2.63, +13.68]` | 0.0027 | +0.809 / +0.673 | 14/0/2 |
+| `FR_HO11` | `Q5_optimal vs RPLM_SED_d` | AMI | 84.55 | 74.00 | +10.55 | `[+5.91, +14.50]` | 0.0029 | +0.939 / +1.386 | 10/0/1 |
+| `FR_HO11` | `Q5_optimal vs RPLM_SED_d` | NMI | 85.11 | 74.91 | +10.20 | `[+5.49, +14.19]` | 0.0049 | +0.909 / +1.324 | 10/0/1 |
+| `FR_HO11` | `Q5_optimal vs RPLM_SED_d` | ARI | 80.40 | 63.64 | +16.76 | `[+8.44, +24.52]` | 0.0098 | +0.849 / +1.189 | 9/0/2 |
+| `Pooled_26_NoM21` | `Q5_optimal vs RPLM_SED_d` | AMI | 89.34 | 81.38 | +7.96 | `[+5.73, +10.12]` | 9.83e-07 | +0.949 / +1.373 | 25/0/1 |
+| `Pooled_26_NoM21` | `Q5_optimal vs RPLM_SED_d` | NMI | 89.99 | 82.77 | +7.22 | `[+5.01, +9.46]` | 4.08e-06 | +0.914 / +1.232 | 24/0/2 |
+| `Pooled_26_NoM21` | `Q5_optimal vs RPLM_SED_d` | ARI | 86.44 | 75.62 | +10.82 | `[+5.99, +15.82]` | 1.26e-04 | +0.801 / +0.830 | 22/0/4 |
+| `EN_HO16` | `Q5_optimal vs IB_cosine_best` | AMI | 92.19 | 90.18 | +2.02 | `[-0.11, +4.66]` | 0.1591 | +0.412 / +0.396 | 10/0/6 |
+| `EN_HO16` | `Q5_optimal vs IB_cosine_best` | NMI | 92.96 | 91.09 | +1.87 | `[-0.10, +4.32]` | 0.1591 | +0.412 / +0.395 | 10/0/6 |
+| `EN_HO16` | `Q5_optimal vs IB_cosine_best` | ARI | 89.61 | 80.60 | +9.01 | `[+1.20, +18.01]` | 0.1046 | +0.471 / +0.505 | 11/0/5 |
+| `FR_HO11` | `Q5_optimal vs IB_cosine_best` | AMI | 84.55 | 81.29 | +3.25 | `[-0.42, +7.49]` | 0.0674 | +0.636 / +0.470 | 9/0/2 |
+| `FR_HO11` | `Q5_optimal vs IB_cosine_best` | NMI | 85.11 | 81.97 | +3.14 | `[-0.40, +7.24]` | 0.0674 | +0.636 / +0.469 | 9/0/2 |
+| `FR_HO11` | `Q5_optimal vs IB_cosine_best` | ARI | 80.40 | 70.00 | +10.40 | `[-1.79, +23.09]` | 0.0830 | +0.606 / +0.473 | 8/0/3 |
+| `Pooled_26_NoM21` | `Q5_optimal vs IB_cosine_best` | AMI | 89.34 | 86.90 | +2.44 | `[+0.33, +4.79]` | 0.0272 | +0.493 / +0.413 | 18/0/8 |
+| `Pooled_26_NoM21` | `Q5_optimal vs IB_cosine_best` | NMI | 89.99 | 87.68 | +2.32 | `[+0.31, +4.55]` | 0.0236 | +0.504 / +0.412 | 18/0/8 |
+| `Pooled_26_NoM21` | `Q5_optimal vs IB_cosine_best` | ARI | 86.44 | 77.44 | +9.00 | `[+1.90, +16.47]` | 0.0254 | +0.499 / +0.465 | 18/0/8 |
+| `EN_HO16` | `Q5_optimal vs Step0_2DSE` | AMI | 92.19 | 83.98 | +8.22 | `[+5.22, +11.45]` | 1.53e-04 | +0.956 / +1.241 | 15/0/1 |
+| `EN_HO16` | `Q5_optimal vs Step0_2DSE` | NMI | 92.96 | 85.59 | +7.36 | `[+4.63, +10.34]` | 1.53e-04 | +0.956 / +1.213 | 15/0/1 |
+| `EN_HO16` | `Q5_optimal vs Step0_2DSE` | ARI | 89.61 | 57.79 | +31.82 | `[+21.00, +42.78]` | 1.53e-04 | +0.956 / +1.387 | 15/0/1 |
+| `FR_HO11` | `Q5_optimal vs Step0_2DSE` | AMI | 84.55 | 76.08 | +8.47 | `[+4.77, +12.23]` | 0.0029 | +0.939 / +1.287 | 10/0/1 |
+| `FR_HO11` | `Q5_optimal vs Step0_2DSE` | NMI | 85.11 | 77.16 | +7.95 | `[+4.39, +11.56]` | 0.0029 | +0.939 / +1.261 | 10/0/1 |
+| `FR_HO11` | `Q5_optimal vs Step0_2DSE` | ARI | 80.40 | 51.82 | +28.58 | `[+17.42, +40.20]` | 0.0020 | +0.970 / +1.418 | 10/0/1 |
+| `Pooled_26_NoM21` | `Q5_optimal vs Step0_2DSE` | AMI | 89.34 | 80.99 | +8.35 | `[+5.96, +10.91]` | 9.83e-07 | +0.949 / +1.265 | 24/0/2 |
+| `Pooled_26_NoM21` | `Q5_optimal vs Step0_2DSE` | NMI | 89.99 | 82.35 | +7.64 | `[+5.39, +10.01]` | 9.83e-07 | +0.949 / +1.238 | 24/0/2 |
+| `Pooled_26_NoM21` | `Q5_optimal vs Step0_2DSE` | ARI | 86.44 | 56.15 | +30.28 | `[+22.23, +38.56]` | 4.17e-07 | +0.966 / +1.382 | 24/0/2 |
+| `EN_HO16` | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_cosine_best` | AMI | 90.73 | 90.12 | +0.61 | `[-1.22, +2.20]` | 0.2312 | +0.353 / +0.166 | 11/0/5 |
+| `EN_HO16` | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_cosine_best` | NMI | 91.54 | 91.04 | +0.49 | `[-1.20, +1.96]` | 0.2312 | +0.353 / +0.144 | 11/0/5 |
+| `EN_HO16` | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_cosine_best` | ARI | 83.59 | 84.21 | -0.63 | `[-7.70, +5.36]` | 0.5619 | +0.176 / -0.045 | 10/0/6 |
+| `FR_HO11` | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_cosine_best` | AMI | 93.67 | 90.81 | +2.86 | `[+1.40, +4.73]` | 9.77e-04 | +1.000 / +0.951 | 11/0/0 |
+| `FR_HO11` | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_cosine_best` | NMI | 93.93 | 91.18 | +2.75 | `[+1.36, +4.54]` | 9.77e-04 | +1.000 / +0.960 | 11/0/0 |
+| `FR_HO11` | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_cosine_best` | ARI | 90.98 | 81.90 | +9.08 | `[+3.58, +15.83]` | 0.0049 | +0.909 / +0.833 | 9/0/2 |
+| `Pooled_26_NoM21` | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_cosine_best` | AMI | 92.44 | 90.77 | +1.66 | `[+0.28, +2.97]` | 9.35e-04 | +0.709 / +0.472 | 22/0/4 |
+| `Pooled_26_NoM21` | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_cosine_best` | NMI | 92.99 | 91.44 | +1.55 | `[+0.24, +2.79]` | 9.35e-04 | +0.709 / +0.466 | 22/0/4 |
+| `Pooled_26_NoM21` | `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_cosine_best` | ARI | 88.26 | 83.85 | +4.41 | `[-0.52, +9.04]` | 0.0067 | +0.595 / +0.354 | 19/0/7 |
+| `EN_HO16` | `R3_Q5_B5k_strict vs RagSEDE` | AMI | 91.12 | 89.06 | +2.05 | `[+0.09, +3.92]` | 0.1167 | +0.456 / +0.502 | 11/0/5 |
+| `EN_HO16` | `R3_Q5_B5k_strict vs RagSEDE` | NMI | 91.93 | 90.06 | +1.87 | `[+0.05, +3.60]` | 0.1167 | +0.456 / +0.493 | 10/0/6 |
+| `EN_HO16` | `R3_Q5_B5k_strict vs RagSEDE` | ARI | 85.72 | 78.31 | +7.40 | `[-1.01, +15.38]` | 0.2114 | +0.368 / +0.426 | 9/0/7 |
+| `FR_HO11` | `R3_Q5_B5k_strict vs RagSEDE` | AMI | 84.12 | 73.27 | +10.85 | `[+7.62, +14.29]` | 9.77e-04 | +1.000 / +1.834 | 11/0/0 |
+| `FR_HO11` | `R3_Q5_B5k_strict vs RagSEDE` | NMI | 84.76 | 74.91 | +9.85 | `[+6.82, +13.05]` | 9.77e-04 | +1.000 / +1.774 | 11/0/0 |
+| `FR_HO11` | `R3_Q5_B5k_strict vs RagSEDE` | ARI | 81.88 | 59.09 | +22.79 | `[+14.59, +31.45]` | 0.0020 | +0.970 / +1.517 | 10/0/1 |
+| `Pooled_26_NoM21` | `R3_Q5_B5k_strict vs RagSEDE` | AMI | 88.51 | 82.88 | +5.63 | `[+3.21, +8.23]` | 2.82e-04 | +0.766 / +0.847 | 21/0/5 |
+| `Pooled_26_NoM21` | `R3_Q5_B5k_strict vs RagSEDE` | NMI | 89.23 | 84.12 | +5.11 | `[+2.89, +7.52]` | 3.21e-04 | +0.761 / +0.835 | 20/0/6 |
+| `Pooled_26_NoM21` | `R3_Q5_B5k_strict vs RagSEDE` | ARI | 84.72 | 71.73 | +12.99 | `[+6.27, +19.75]` | 0.0022 | +0.664 / +0.726 | 18/0/8 |
+
+### 9.2 流内时间自相关稳健性：`Moving-Block Bootstrap (L=2, 3)` 与连续 3 日删窗检定 (`Pooled-27 HO`)
+
+| 对比组合 (`A vs B`) | Metric | Diff | IID 95% CI | MBB ($L=2$) 95% CI | MBB ($L=3$) 95% CI | Leave-3-Out `min Diff` / `max p` (All $p<0.05$?) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `Q5_optimal vs RagSEDE` | AMI | +6.45 | `[+4.07, +9.07]` | `[+4.86, +8.28]` | `[+4.74, +8.41]` | `+5.29` / `2.39e-04` (`True`) |
+| `Q5_optimal vs RagSEDE` | NMI | +5.87 | `[+3.70, +8.30]` | `[+4.39, +7.56]` | `[+4.28, +7.68]` | `+4.83` / `1.75e-04` (`True`) |
+| `Q5_optimal vs RagSEDE` | ARI | +15.38 | `[+9.07, +22.30]` | `[+10.39, +20.86]` | `[+10.07, +21.72]` | `+13.34` / `0.0014` (`True`) |
+| `Q5_optimal vs HISEvent` | AMI | +6.52 | `[+3.69, +9.41]` | `[+4.21, +8.82]` | `[+4.21, +8.82]` | `+5.66` / `0.0012` (`True`) |
+| `Q5_optimal vs HISEvent` | NMI | +6.32 | `[+3.58, +9.05]` | `[+4.07, +8.54]` | `[+4.09, +8.52]` | `+5.48` / `0.0020` (`True`) |
+| `Q5_optimal vs HISEvent` | ARI | +21.34 | `[+13.08, +29.86]` | `[+14.29, +28.66]` | `[+14.18, +28.64]` | `+18.93` / `2.78e-04` (`True`) |
+| `Q5_optimal vs RPLM_SED_d` | AMI | +8.08 | `[+5.96, +10.19]` | `[+6.63, +9.49]` | `[+6.66, +9.32]` | `+7.27` / `3.93e-06` (`True`) |
+| `Q5_optimal vs RPLM_SED_d` | NMI | +7.32 | `[+5.17, +9.44]` | `[+5.77, +8.78]` | `[+5.76, +8.71]` | `+6.39` / `1.63e-05` (`True`) |
+| `Q5_optimal vs RPLM_SED_d` | ARI | +11.41 | `[+6.62, +16.23]` | `[+7.99, +15.09]` | `[+8.15, +14.75]` | `+9.44` / `4.94e-04` (`True`) |
+| `Q5_optimal vs IB_cosine_best` | AMI | +2.52 | `[+0.48, +4.74]` | `[+0.47, +4.71]` | `[+0.35, +4.79]` | `+1.64` / `0.0787` (`False`) |
+| `Q5_optimal vs IB_cosine_best` | NMI | +2.39 | `[+0.45, +4.50]` | `[+0.43, +4.49]` | `[+0.32, +4.54]` | `+1.54` / `0.0691` (`False`) |
+| `Q5_optimal vs IB_cosine_best` | ARI | +9.58 | `[+2.60, +16.62]` | `[+3.28, +16.26]` | `[+2.85, +16.61]` | `+6.98` / `0.0738` (`False`) |
+| `Q5_optimal vs Step0_2DSE` | AMI | +8.32 | `[+5.95, +10.82]` | `[+6.12, +10.62]` | `[+6.00, +10.69]` | `+7.70` / `3.93e-06` (`True`) |
+| `Q5_optimal vs Step0_2DSE` | NMI | +7.60 | `[+5.40, +9.93]` | `[+5.52, +9.77]` | `[+5.41, +9.83]` | `+7.05` / `3.93e-06` (`True`) |
+| `Q5_optimal vs Step0_2DSE` | ARI | +30.50 | `[+22.55, +38.65]` | `[+24.12, +37.10]` | `[+23.58, +37.65]` | `+28.10` / `1.67e-06` (`True`) |
+| `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_cosine_best` | AMI | +1.52 | `[+0.16, +2.79]` | `[+0.24, +2.74]` | `[+0.17, +2.73]` | `+1.19` / `0.0126` (`True`) |
+| `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_cosine_best` | NMI | +1.41 | `[+0.13, +2.61]` | `[+0.21, +2.56]` | `[+0.15, +2.54]` | `+1.09` / `0.0126` (`True`) |
+| `R2_bge_m3_cal_fragsed_e5 vs R2_bge_m3_cal_cosine_best` | ARI | +3.33 | `[-1.88, +8.14]` | `[-1.46, +7.85]` | `[-1.85, +8.00]` | `+1.97` / `0.0951` (`False`) |
+| `R3_Q5_B5k_strict vs RagSEDE` | AMI | +5.64 | `[+3.33, +8.12]` | `[+4.18, +7.11]` | `[+3.98, +7.19]` | `+4.50` / `0.0012` (`True`) |
+| `R3_Q5_B5k_strict vs RagSEDE` | NMI | +5.12 | `[+2.99, +7.42]` | `[+3.74, +6.50]` | `[+3.55, +6.59]` | `+4.10` / `0.0014` (`True`) |
+| `R3_Q5_B5k_strict vs RagSEDE` | ARI | +13.67 | `[+6.94, +20.26]` | `[+8.38, +18.65]` | `[+7.97, +18.98]` | `+11.54` / `0.0072` (`True`) |
+
+### 9.3 逐块预算单位与超限合规明细 (`tokens/block`, Full-37)
+
+| `sys_id` | Regime | Unit | Cap $B$ | 37-Block Total Tok | Blocks Over (`n/37`) | Sum Overshoot | Max Block Tok |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `Q5_B5k` | `soft_postcall` | `tokens/block` | 5,000 | 182,871 | **30 / 37** | 4,348 | 5,342 |
+| `Q5_B10k` | `soft_postcall` | `tokens/block` | 10,000 | 313,303 | **18 / 37** | 2,840 | 10,290 |
+| `Q5_B20k_sr10` | `soft_postcall` | `tokens/block` | 20,000 | 414,593 | **3 / 37** | 905 | 20,384 |
+| `R3_Q5_B5k_strict` | `strict_precall` | `tokens/block` | 5,000 | 158,720 | **0 / 37** | 0 | 4,651 |
+| `R3_Q5_B10k_strict` | `strict_precall` | `tokens/block` | 10,000 | 288,152 | **0 / 37** | 0 | 9,630 |
+| `R3_Q5_B20k_strict` | `strict_precall` | `tokens/block` | 20,000 | 386,008 | **0 / 37** | 0 | 19,522 |
+| `Q5_post_pair_B5000` | `soft_postcall` | `tokens/block` | 5,000 | 190,002 | **36 / 37** | 5,002 | 5,262 |
+| `Q5_post_pair_B10000` | `soft_postcall` | `tokens/block` | 10,000 | 374,746 | **37 / 37** | 4,746 | 10,259 |
+| `Q5_post_pair_B20000` | `soft_postcall` | `tokens/block` | 20,000 | 744,174 | **37 / 37** | 4,174 | 20,273 |
+| `Q5_post_pair_dsu_B5000` | `soft_postcall` | `tokens/block` | 5,000 | 177,917 | **29 / 37** | 3,864 | 5,254 |
+| `Q5_post_pair_dsu_B10000` | `soft_postcall` | `tokens/block` | 10,000 | 277,174 | **13 / 37** | 1,810 | 10,204 |
+| `Q5_post_pair_dsu_B20000` | `soft_postcall` | `tokens/block` | 20,000 | 298,886 | **0 / 37** | 0 | 17,645 |
+| `Q5_post_pair_dsu_nocl_B5000` | `soft_postcall` | `tokens/block` | 5,000 | 188,426 | **36 / 37** | 5,256 | 5,238 |
+| `Q5_post_pair_dsu_nocl_B10000` | `soft_postcall` | `tokens/block` | 10,000 | 329,429 | **22 / 37** | 3,316 | 10,262 |
+| `Q5_post_pair_dsu_nocl_B20000` | `soft_postcall` | `tokens/block` | 20,000 | 480,513 | **6 / 37** | 984 | 20,255 |
+| `P0_4b_post_pair_e5_B5000` | `soft_postcall` | `tokens/block` | 5,000 | 188,281 | **37 / 37** | 3,281 | 5,219 |
+| `P0_4b_post_pair_e5_B10000` | `soft_postcall` | `tokens/block` | 10,000 | 374,120 | **37 / 37** | 4,120 | 10,230 |
+| `P0_4b_post_pair_e5_B20000` | `soft_postcall` | `tokens/block` | 20,000 | 744,051 | **37 / 37** | 4,051 | 20,245 |
+| `R2_pair_dsu_e5_B5000` | `soft_postcall` | `tokens/block` | 5,000 | 170,981 | **25 / 37** | 2,712 | 5,226 |
+| `R2_pair_dsu_e5_B10000` | `soft_postcall` | `tokens/block` | 10,000 | 256,719 | **9 / 37** | 981 | 10,184 |
+| `R2_pair_dsu_e5_B20000` | `soft_postcall` | `tokens/block` | 20,000 | 276,501 | **0 / 37** | 0 | 15,364 |
+| `R2_pair_dsu_nocl_e5_B5000` | `soft_postcall` | `tokens/block` | 5,000 | 184,801 | **32 / 37** | 3,850 | 5,251 |
+| `R2_pair_dsu_nocl_e5_B10000` | `soft_postcall` | `tokens/block` | 10,000 | 311,055 | **21 / 37** | 3,111 | 10,242 |
+| `R2_pair_dsu_nocl_e5_B20000` | `soft_postcall` | `tokens/block` | 20,000 | 443,237 | **8 / 37** | 931 | 20,194 |
+| `R3_ev_med2_B10k` | `strict_precall` | `tokens/block` | 10,000 | 253,879 | **0 / 37** | 0 | 9,685 |
+| `R3_ev_med2_B5k` | `strict_precall` | `tokens/block` | 5,000 | 154,532 | **0 / 37** | 0 | 4,657 |
+| `R3_ev_med1_B10k` | `strict_precall` | `tokens/block` | 10,000 | 231,886 | **0 / 37** | 0 | 9,631 |
+| `R3_ev_med1_B5k` | `strict_precall` | `tokens/block` | 5,000 | 148,703 | **0 / 37** | 0 | 4,710 |
+| `R3_ev_boundary_B10k` | `strict_precall` | `tokens/block` | 10,000 | 207,428 | **0 / 37** | 0 | 9,698 |
+| `R3_ev_boundary_B5k` | `strict_precall` | `tokens/block` | 5,000 | 146,078 | **0 / 37** | 0 | 4,699 |
+| `R3_ev_random_B10k` | `strict_precall` | `tokens/block` | 10,000 | 230,842 | **0 / 37** | 0 | 9,650 |
+| `R3_ev_random_B5k` | `strict_precall` | `tokens/block` | 5,000 | 148,738 | **0 / 37** | 0 | 4,678 |
+
+### 9.4 代表帖选取策略消融（证据视图对比 `R3_ev_*`, 固定 `2D-SE` / 无 Split / `utility` / `k=1` / `CleanConstraintDSU`）
+
+| Evidence Arm (`sys_id`) | Budget | `Event2012` Full | `Event2018` Full | **`P27 HO` Macro** | `P27 HO` Micro | `P37 Full` | Calls | Tokens (`over`) | Shown % |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 2-Medoid Fragment (`kw=0`) (`R3_ev_med2_unb`) | Unbounded | 91.86 / 92.55 / 88.27 | 83.10 / 83.60 / 78.39 | **89.03 / 89.67 / 85.90** | 87.69 / 88.28 / 84.23 | 88.07 / 88.68 / 84.00 | 1,064 | 341,661 (unb) | 2.13% |
+| 1-Medoid Centroid (`kw=0`) (`R3_ev_med1_unb`) | Unbounded | 91.17 / 91.91 / 85.59 | 80.62 / 81.17 / 73.97 | **87.63 / 88.33 / 82.20** | 85.49 / 86.15 / 78.35 | 86.61 / 87.27 / 80.56 | 1,039 | 260,235 (unb) | 1.09% |
+| 1-Boundary Post Pair (`max cos`) (`R3_ev_boundary_unb`) | Unbounded | 90.03 / 90.83 / 84.53 | 60.04 / 60.96 / 36.72 | **79.33 / 80.25 / 65.43** | 75.42 / 76.29 / 58.94 | 77.06 / 77.91 / 63.85 | 860 | 215,512 (unb) | 1.67% |
+| 1-Random Post Pair (`seed=42`) (`R3_ev_random_unb`) | Unbounded | 90.22 / 90.99 / 84.69 | 77.53 / 78.15 / 67.78 | **86.55 / 87.28 / 79.86** | 84.37 / 85.07 / 76.07 | 84.74 / 85.44 / 77.38 | 1,054 | 265,911 (unb) | 2.08% |
+| 2-Medoid Fragment (`kw=0`) (`R3_ev_med2_B10k`) | `B=10,000` (strict) | 91.44 / 92.15 / 87.65 | 82.85 / 83.39 / 78.18 | **88.96 / 89.62 / 85.85** | 87.56 / 88.16 / 84.12 | 87.73 / 88.37 / 83.55 | 811 | 253,879 (0) | 1.89% |
+| 1-Medoid Centroid (`kw=0`) (`R3_ev_med1_B10k`) | `B=10,000` (strict) | 91.02 / 91.78 / 85.37 | 80.50 / 81.07 / 73.90 | **87.59 / 88.30 / 82.17** | 85.42 / 86.10 / 78.33 | 86.47 / 87.15 / 80.41 | 928 | 231,886 (0) | 1.03% |
+| 1-Boundary Post Pair (`max cos`) (`R3_ev_boundary_B10k`) | `B=10,000` (strict) | 90.00 / 90.81 / 84.40 | 61.18 / 62.10 / 37.80 | **80.02 / 80.93 / 66.07** | 76.79 / 77.65 / 60.21 | 77.54 / 78.39 / 64.25 | 826 | 207,428 (0) | 1.61% |
+| 1-Random Post Pair (`seed=42`) (`R3_ev_random_B10k`) | `B=10,000` (strict) | 90.18 / 90.96 / 84.67 | 77.71 / 78.36 / 67.82 | **86.56 / 87.30 / 79.87** | 84.40 / 85.12 / 76.09 | 84.79 / 85.51 / 77.38 | 916 | 230,842 (0) | 1.82% |
+| 2-Medoid Fragment (`kw=0`) (`R3_ev_med2_B5k`) | `B=5,000` (strict) | 89.87 / 90.67 / 83.94 | 82.44 / 83.04 / 78.73 | **88.73 / 89.44 / 85.62** | 87.33 / 88.00 / 84.22 | 86.66 / 87.37 / 81.69 | 511 | 154,532 (0) | 1.41% |
+| 1-Medoid Centroid (`kw=0`) (`R3_ev_med1_B5k`) | `B=5,000` (strict) | 89.21 / 90.06 / 81.19 | 81.25 / 81.87 / 75.06 | **87.47 / 88.23 / 81.42** | 85.27 / 86.01 / 77.41 | 85.77 / 86.52 / 78.54 | 609 | 148,703 (0) | 0.82% |
+| 1-Boundary Post Pair (`max cos`) (`R3_ev_boundary_B5k`) | `B=5,000` (strict) | 88.05 / 88.95 / 79.96 | 73.26 / 74.07 / 55.85 | **83.76 / 84.63 / 72.35** | 81.66 / 82.49 / 68.30 | 81.66 / 82.52 / 69.53 | 589 | 146,078 (0) | 1.17% |
+| 1-Random Post Pair (`seed=42`) (`R3_ev_random_B5k`) | `B=5,000` (strict) | 89.43 / 90.25 / 83.25 | 80.12 / 80.78 / 72.39 | **87.11 / 87.87 / 81.11** | 84.88 / 85.63 / 77.27 | 85.41 / 86.16 / 78.55 | 602 | 148,738 (0) | 1.21% |
+
+**`F9_Journal_Controlled` 配对 Holm-Bonferroni 检定 (`Pooled-27 HO`)：**
+
+| `A vs B` | Metric | Mean A | Mean B | Diff | 95% CI | Raw `p` | **`p_holm`** | W/T/L |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `R3_Q5_B5k_strict vs RagSEDE` | AMI | 88.26 | 82.63 | +5.64 | `[+3.33, +8.12]` | 1.62e-04 | **0.0026** | 22/0/5 |
+| `R3_Q5_B5k_strict vs RagSEDE` | NMI | 89.01 | 83.89 | +5.12 | `[+2.99, +7.42]` | 1.84e-04 | **0.0029** | 21/0/6 |
+| `R3_Q5_B5k_strict vs RagSEDE` | ARI | 84.16 | 70.48 | +13.67 | `[+6.94, +20.26]` | 0.0013 | **0.0199** | 19/0/8 |
+| `R3_Q5_B5k_strict vs Step0_2DSE` | AMI | 88.26 | 80.76 | +7.51 | `[+5.68, +9.38]` | 2.09e-07 | **4.59e-06** | 25/0/2 |
+| `R3_Q5_B5k_strict vs Step0_2DSE` | NMI | 89.01 | 82.16 | +6.85 | `[+5.14, +8.62]` | 2.83e-07 | **6.23e-06** | 25/0/2 |
+| `R3_Q5_B5k_strict vs Step0_2DSE` | ARI | 84.16 | 55.35 | +28.80 | `[+22.34, +35.33]` | 7.45e-08 | **1.64e-06** | 26/0/1 |
+| `R3_Q5_B10k_strict vs RagSEDE` | AMI | 88.97 | 82.63 | +6.34 | `[+4.02, +8.90]` | 1.35e-05 | **2.83e-04** | 22/0/5 |
+| `R3_Q5_B10k_strict vs RagSEDE` | NMI | 89.65 | 83.89 | +5.76 | `[+3.63, +8.12]` | 1.14e-05 | **2.38e-04** | 23/0/4 |
+| `R3_Q5_B10k_strict vs RagSEDE` | ARI | 85.73 | 70.48 | +15.25 | `[+8.97, +22.13]` | 1.43e-04 | **0.0028** | 20/0/7 |
+| `R3_Q5_B20k_strict vs RagSEDE` | AMI | 89.06 | 82.63 | +6.43 | `[+4.09, +9.01]` | 1.35e-05 | **2.83e-04** | 22/0/5 |
+| `R3_Q5_B20k_strict vs RagSEDE` | NMI | 89.72 | 83.89 | +5.83 | `[+3.68, +8.21]` | 1.14e-05 | **2.38e-04** | 23/0/4 |
+| `R3_Q5_B20k_strict vs RagSEDE` | ARI | 85.85 | 70.48 | +15.37 | `[+9.09, +22.27]` | 1.43e-04 | **0.0028** | 20/0/7 |
+| `R3_Q5_B5k_strict vs Q5_B5k` | AMI | 88.26 | 88.57 | -0.30 | `[-0.76, -0.01]` | 0.0329 | **0.1318** | 6/8/13 |
+| `R3_Q5_B5k_strict vs Q5_B5k` | NMI | 89.01 | 89.30 | -0.29 | `[-0.72, -0.01]` | 0.0176 | **0.0879** | 6/8/13 |
+| `R3_Q5_B5k_strict vs Q5_B5k` | ARI | 84.16 | 85.11 | -0.95 | `[-2.71, -0.01]` | 0.0141 | **0.0910** | 6/8/13 |
+| `R3_Q5_B10k_strict vs Q5_B10k` | AMI | 88.97 | 88.96 | +0.00 | `[-0.04, +0.05]` | 0.6475 | **1.0000** | 7/9/11 |
+| `R3_Q5_B10k_strict vs Q5_B10k` | NMI | 89.65 | 89.65 | -0.00 | `[-0.04, +0.05]` | 0.3491 | **0.6982** | 7/9/11 |
+| `R3_Q5_B10k_strict vs Q5_B10k` | ARI | 85.73 | 85.71 | +0.02 | `[-0.06, +0.12]` | 0.1701 | **0.3402** | 5/9/13 |
+| `R3_Q5_B20k_strict vs Q5_B20k_sr10` | AMI | 89.06 | 89.05 | +0.01 | `[-0.03, +0.06]` | 0.9133 | **1.0000** | 8/9/10 |
+| `R3_Q5_B20k_strict vs Q5_B20k_sr10` | NMI | 89.72 | 89.71 | +0.00 | `[-0.04, +0.05]` | 0.5277 | **0.6982** | 8/9/10 |
+| `R3_Q5_B20k_strict vs Q5_B20k_sr10` | ARI | 85.85 | 85.83 | +0.02 | `[-0.06, +0.13]` | 0.1841 | **0.3402** | 5/9/13 |
+| `R3_ev_med2_unb vs R3_ev_med1_unb` | AMI | 89.03 | 87.63 | +1.40 | `[+0.56, +2.34]` | 0.0090 | **0.0562** | 13/7/7 |
+| `R3_ev_med2_unb vs R3_ev_med1_unb` | NMI | 89.67 | 88.33 | +1.34 | `[+0.53, +2.27]` | 0.0090 | **0.0562** | 13/7/7 |
+| `R3_ev_med2_unb vs R3_ev_med1_unb` | ARI | 85.90 | 82.20 | +3.70 | `[+1.41, +6.34]` | 0.0072 | **0.0578** | 14/7/6 |
+| `R3_ev_med2_unb vs R3_ev_boundary_unb` | AMI | 89.03 | 79.33 | +9.70 | `[+5.52, +14.33]` | 2.35e-05 | **4.46e-04** | 23/1/3 |
+| `R3_ev_med2_unb vs R3_ev_boundary_unb` | NMI | 89.67 | 80.25 | +9.42 | `[+5.35, +13.95]` | 2.35e-05 | **4.46e-04** | 23/1/3 |
+| `R3_ev_med2_unb vs R3_ev_boundary_unb` | ARI | 85.90 | 65.43 | +20.47 | `[+11.78, +29.52]` | 1.32e-04 | **0.0028** | 21/1/5 |
+| `R3_ev_med2_unb vs R3_ev_random_unb` | AMI | 89.03 | 86.55 | +2.48 | `[+1.04, +3.95]` | 0.0033 | **0.0330** | 19/5/3 |
+| `R3_ev_med2_unb vs R3_ev_random_unb` | NMI | 89.67 | 87.28 | +2.39 | `[+1.02, +3.80]` | 0.0030 | **0.0297** | 19/5/3 |
+| `R3_ev_med2_unb vs R3_ev_random_unb` | ARI | 85.90 | 79.86 | +6.04 | `[+1.47, +10.74]` | 0.0130 | **0.0910** | 18/5/4 |
+| `R3_ev_med1_unb vs R3_ev_boundary_unb` | AMI | 87.63 | 79.33 | +8.30 | `[+4.28, +12.78]` | 2.85e-04 | **0.0043** | 20/3/4 |
+| `R3_ev_med1_unb vs R3_ev_boundary_unb` | NMI | 88.33 | 80.25 | +8.08 | `[+4.17, +12.44]` | 2.28e-04 | **0.0034** | 20/3/4 |
+| `R3_ev_med1_unb vs R3_ev_boundary_unb` | ARI | 82.20 | 65.43 | +16.76 | `[+8.28, +25.64]` | 0.0012 | **0.0199** | 18/3/6 |
+| `R3_ev_boundary_unb vs R3_ev_random_unb` | AMI | 79.33 | 86.55 | -7.22 | `[-11.29, -3.38]` | 5.98e-04 | **0.0072** | 6/0/21 |
+| `R3_ev_boundary_unb vs R3_ev_random_unb` | NMI | 80.25 | 87.28 | -7.03 | `[-11.01, -3.31]` | 5.98e-04 | **0.0072** | 6/0/21 |
+| `R3_ev_boundary_unb vs R3_ev_random_unb` | ARI | 65.43 | 79.86 | -14.43 | `[-22.60, -5.81]` | 0.0017 | **0.0219** | 6/0/21 |
+| `R3_ev_med2_B10k vs R3_ev_med1_B10k` | AMI | 88.96 | 87.59 | +1.37 | `[+0.57, +2.27]` | 0.0080 | **0.0562** | 13/7/7 |
+| `R3_ev_med2_B10k vs R3_ev_med1_B10k` | NMI | 89.62 | 88.30 | +1.32 | `[+0.54, +2.20]` | 0.0080 | **0.0562** | 13/7/7 |
+| `R3_ev_med2_B10k vs R3_ev_med1_B10k` | ARI | 85.85 | 82.17 | +3.67 | `[+1.42, +6.28]` | 0.0064 | **0.0578** | 14/7/6 |
+| `R3_ev_med2_B10k vs R3_ev_boundary_B10k` | AMI | 88.96 | 80.02 | +8.95 | `[+5.29, +12.99]` | 2.35e-05 | **4.46e-04** | 23/1/3 |
+| `R3_ev_med2_B10k vs R3_ev_boundary_B10k` | NMI | 89.62 | 80.93 | +8.69 | `[+5.13, +12.61]` | 2.35e-05 | **4.46e-04** | 23/1/3 |
+| `R3_ev_med2_B10k vs R3_ev_boundary_B10k` | ARI | 85.85 | 66.07 | +19.78 | `[+11.49, +28.28]` | 1.32e-04 | **0.0028** | 21/1/5 |
+| `R3_ev_med2_B10k vs R3_ev_random_B10k` | AMI | 88.96 | 86.56 | +2.40 | `[+1.00, +3.81]` | 0.0033 | **0.0330** | 19/5/3 |
+| `R3_ev_med2_B10k vs R3_ev_random_B10k` | NMI | 89.62 | 87.30 | +2.31 | `[+0.97, +3.67]` | 0.0033 | **0.0297** | 19/5/3 |
+| `R3_ev_med2_B10k vs R3_ev_random_B10k` | ARI | 85.85 | 79.87 | +5.98 | `[+1.44, +10.64]` | 0.0130 | **0.0910** | 18/5/4 |
+| `R3_ev_med1_B10k vs R3_ev_boundary_B10k` | AMI | 87.59 | 80.02 | +7.57 | `[+4.00, +11.62]` | 2.85e-04 | **0.0043** | 20/3/4 |
+| `R3_ev_med1_B10k vs R3_ev_boundary_B10k` | NMI | 88.30 | 80.93 | +7.37 | `[+3.91, +11.30]` | 2.28e-04 | **0.0034** | 20/3/4 |
+| `R3_ev_med1_B10k vs R3_ev_boundary_B10k` | ARI | 82.17 | 66.07 | +16.11 | `[+7.87, +24.59]` | 0.0012 | **0.0199** | 18/3/6 |
+| `R3_ev_boundary_B10k vs R3_ev_random_B10k` | AMI | 80.02 | 86.56 | -6.55 | `[-10.17, -3.13]` | 5.98e-04 | **0.0072** | 6/0/21 |
+| `R3_ev_boundary_B10k vs R3_ev_random_B10k` | NMI | 80.93 | 87.30 | -6.38 | `[-9.90, -3.06]` | 5.98e-04 | **0.0072** | 6/0/21 |
+| `R3_ev_boundary_B10k vs R3_ev_random_B10k` | ARI | 66.07 | 79.87 | -13.80 | `[-21.75, -5.45]` | 0.0017 | **0.0219** | 6/0/21 |
+| `R3_ev_med2_B5k vs R3_ev_med1_B5k` | AMI | 88.73 | 87.47 | +1.26 | `[+0.26, +2.58]` | 0.0429 | **0.1318** | 11/9/7 |
+| `R3_ev_med2_B5k vs R3_ev_med1_B5k` | NMI | 89.44 | 88.23 | +1.21 | `[+0.26, +2.49]` | 0.0475 | **0.1426** | 11/9/7 |
+| `R3_ev_med2_B5k vs R3_ev_med1_B5k` | ARI | 85.62 | 81.42 | +4.20 | `[+0.95, +8.39]` | 0.0854 | **0.2562** | 11/9/7 |
+| `R3_ev_med2_B5k vs R3_ev_boundary_B5k` | AMI | 88.73 | 83.76 | +4.98 | `[+3.09, +6.94]` | 7.84e-05 | **0.0013** | 22/1/4 |
+| `R3_ev_med2_B5k vs R3_ev_boundary_B5k` | NMI | 89.44 | 84.63 | +4.81 | `[+3.00, +6.71]` | 7.84e-05 | **0.0013** | 22/1/4 |
+| `R3_ev_med2_B5k vs R3_ev_boundary_B5k` | ARI | 85.62 | 72.35 | +13.27 | `[+7.75, +18.95]` | 3.26e-04 | **0.0055** | 21/1/5 |
+| `R3_ev_med2_B5k vs R3_ev_random_B5k` | AMI | 88.73 | 87.11 | +1.63 | `[+0.21, +3.11]` | 0.0262 | **0.1308** | 17/5/5 |
+| `R3_ev_med2_B5k vs R3_ev_random_B5k` | NMI | 89.44 | 87.87 | +1.58 | `[+0.23, +2.99]` | 0.0262 | **0.1046** | 17/5/5 |
+| `R3_ev_med2_B5k vs R3_ev_random_B5k` | ARI | 85.62 | 81.11 | +4.51 | `[-0.14, +9.37]` | 0.0459 | **0.1835** | 16/5/6 |
+| `R3_ev_med1_B5k vs R3_ev_boundary_B5k` | AMI | 87.47 | 83.76 | +3.72 | `[+1.86, +5.72]` | 5.46e-04 | **0.0071** | 20/3/4 |
+| `R3_ev_med1_B5k vs R3_ev_boundary_B5k` | NMI | 88.23 | 84.63 | +3.60 | `[+1.81, +5.52]` | 4.91e-04 | **0.0064** | 20/3/4 |
+| `R3_ev_med1_B5k vs R3_ev_boundary_B5k` | ARI | 81.42 | 72.35 | +9.07 | `[+3.38, +14.83]` | 0.0030 | **0.0326** | 18/3/6 |
+| `R3_ev_boundary_B5k vs R3_ev_random_B5k` | AMI | 83.76 | 87.11 | -3.35 | `[-5.73, -1.04]` | 0.0046 | **0.0369** | 7/0/20 |
+| `R3_ev_boundary_B5k vs R3_ev_random_B5k` | NMI | 84.63 | 87.87 | -3.24 | `[-5.51, -1.04]` | 0.0046 | **0.0369** | 7/0/20 |
+| `R3_ev_boundary_B5k vs R3_ev_random_B5k` | ARI | 72.35 | 81.11 | -8.77 | `[-15.32, -1.86]` | 0.0042 | **0.0423** | 6/0/21 |
 

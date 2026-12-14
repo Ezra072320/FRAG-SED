@@ -29,6 +29,8 @@ if str(ROOT) not in sys.path:
 from frag_sed.baselines import score_dev_metrics
 from frag_sed.metrics import (
     holm_bonferroni_correction,
+    leave_contiguous_window_out_sensitivity,
+    moving_block_bootstrap_ci,
     paired_bootstrap_ci,
     paired_wilcoxon_test,
     summarize_backend_cost,
@@ -443,6 +445,34 @@ def load_system_catalog() -> Dict[str, Dict[str, Any]]:
                         },
                     )
 
+    # Optional R3 Journal Revision runs under docs/results/r3_journal_revision/runs
+    r3_runs = ROOT / "docs" / "results" / "r3_journal_revision" / "runs"
+    if r3_runs.exists():
+        for p in sorted(r3_runs.glob("*_event2012.json")):
+            eid = p.name[: -len("_event2012.json")]
+            if eid in systems:
+                continue
+            p_fr = r3_runs / f"{eid}_event2018.json"
+            if p_fr.exists():
+                j_en_3, j_fr_3 = _load_json(p) or {}, _load_json(p_fr) or {}
+                if "M_01" in j_en_3.get("per_block", {}) and "M_01" in j_fr_3.get("per_block", {}):
+                    live_3 = int(j_en_3.get("live_calls", 0)) + int(j_fr_3.get("live_calls", 0))
+                    cache_3 = int(j_en_3.get("cached_calls", 0)) + int(j_fr_3.get("cached_calls", 0))
+                    cw_en, cw_fr = j_en_3.get("elapsed_wall_sec"), j_fr_3.get("elapsed_wall_sec")
+                    tot_cw = (float(cw_en) + float(cw_fr)) if (cw_en is not None and cw_fr is not None) else None
+                    is_rep = live_3 == 0 and cache_3 > 0
+                    _add_pair(
+                        eid, str(j_en_3.get("label", eid)), "R3_API",
+                        p, p_fr,
+                        {
+                            "r2_group": str(j_en_3.get("group", "R3_API")),
+                            "tokenizer": "qwen3_bpe",
+                            "precision": "API",
+                            "cold_wall_sec": None if is_rep else tot_cw,
+                            "is_cached_replay": is_rep,
+                        },
+                    )
+
     return systems
 
 
@@ -626,7 +656,28 @@ def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     systems = load_system_catalog()
 
-    # 1. Weighted micro vs macro summary across all loaded systems
+    # 1. Weighted micro vs macro summary & dataset manifest across all loaded systems
+    ref_sys = systems.get("Q5_optimal") or next(iter(systems.values()))
+    en_dev_posts = sum(int(ref_sys["Event2012"][k]["n_posts"]) for k in EN_FULL_KEYS if int(k.split("_")[1]) <= 5)
+    en_ho_posts = sum(int(ref_sys["Event2012"][k]["n_posts"]) for k in EN_HO_KEYS)
+    fr_dev_posts = sum(int(ref_sys["Event2018"][k]["n_posts"]) for k in FR_FULL_KEYS if int(k.split("_")[1]) <= 5)
+    fr_ho_posts = sum(int(ref_sys["Event2018"][k]["n_posts"]) for k in FR_HO_KEYS)
+    dataset_manifest = {
+        "Event2012": {"n_blocks": len(EN_FULL_KEYS), "dev5_posts": en_dev_posts, "ho16_posts": en_ho_posts, "full21_posts": en_dev_posts + en_ho_posts},
+        "Event2018": {"n_blocks": len(FR_FULL_KEYS), "dev5_posts": fr_dev_posts, "ho11_posts": fr_ho_posts, "full16_posts": fr_dev_posts + fr_ho_posts},
+        "dev10_posts": en_dev_posts + fr_dev_posts,
+        "ho27_posts": en_ho_posts + fr_ho_posts,
+        "full37_posts": en_dev_posts + en_ho_posts + fr_dev_posts + fr_ho_posts,
+    }
+    ho27_tokens_map: Dict[str, int] = {}
+    for sid, sd_item in systems.items():
+        tok_ho = 0
+        for meta in (sd_item["meta_en"], sd_item["meta_fr"]):
+            for bk, rec in (meta.get("per_block") or {}).items():
+                if int(bk.split("_")[1]) >= 6:
+                    tok_ho += int(rec.get("tokens", rec.get("total_tokens", 0)))
+        ho27_tokens_map[sid] = tok_ho
+
     weighted_rows: List[Dict[str, Any]] = []
     weighted_dict: Dict[str, Any] = {}
     for sid, sdata in systems.items():
@@ -779,6 +830,29 @@ def main() -> None:
         ("F8_BGEM3_Full37", "R2_bge_m3_cal_fragsed_e5", "R2_bge_m3_cal_step0"),
         ("F8_BGEM3_Full37", "R2_bge_m3_cal_fragsed_e5", "R2_bge_m3_cal_cosine_best"),
         ("F8_BGEM3_Full37", "R2_bge_m3_cal_fragsed_e5", "R2_bge_m3_def_fragsed_e5"),
+        # F9: R3 Strict Pre-Call Capping & Single-Factor Controlled Evidence Granularity
+        ("F9_Journal_Controlled", "R3_Q5_B5k_strict", "RagSEDE"),
+        ("F9_Journal_Controlled", "R3_Q5_B5k_strict", "Step0_2DSE"),
+        ("F9_Journal_Controlled", "R3_Q5_B10k_strict", "RagSEDE"),
+        ("F9_Journal_Controlled", "R3_Q5_B20k_strict", "RagSEDE"),
+        ("F9_Journal_Controlled", "R3_Q5_B5k_strict", "Q5_B5k"),
+        ("F9_Journal_Controlled", "R3_Q5_B10k_strict", "Q5_B10k"),
+        ("F9_Journal_Controlled", "R3_Q5_B20k_strict", "Q5_B20k_sr10"),
+        ("F9_Journal_Controlled", "R3_ev_med2_unb", "R3_ev_med1_unb"),
+        ("F9_Journal_Controlled", "R3_ev_med2_unb", "R3_ev_boundary_unb"),
+        ("F9_Journal_Controlled", "R3_ev_med2_unb", "R3_ev_random_unb"),
+        ("F9_Journal_Controlled", "R3_ev_med1_unb", "R3_ev_boundary_unb"),
+        ("F9_Journal_Controlled", "R3_ev_boundary_unb", "R3_ev_random_unb"),
+        ("F9_Journal_Controlled", "R3_ev_med2_B10k", "R3_ev_med1_B10k"),
+        ("F9_Journal_Controlled", "R3_ev_med2_B10k", "R3_ev_boundary_B10k"),
+        ("F9_Journal_Controlled", "R3_ev_med2_B10k", "R3_ev_random_B10k"),
+        ("F9_Journal_Controlled", "R3_ev_med1_B10k", "R3_ev_boundary_B10k"),
+        ("F9_Journal_Controlled", "R3_ev_boundary_B10k", "R3_ev_random_B10k"),
+        ("F9_Journal_Controlled", "R3_ev_med2_B5k", "R3_ev_med1_B5k"),
+        ("F9_Journal_Controlled", "R3_ev_med2_B5k", "R3_ev_boundary_B5k"),
+        ("F9_Journal_Controlled", "R3_ev_med2_B5k", "R3_ev_random_B5k"),
+        ("F9_Journal_Controlled", "R3_ev_med1_B5k", "R3_ev_boundary_B5k"),
+        ("F9_Journal_Controlled", "R3_ev_boundary_B5k", "R3_ev_random_B5k"),
     ]
     sig_rows: List[Dict[str, Any]] = []
     for family, a_id, b_id in family_pair_specs:
@@ -837,6 +911,11 @@ def main() -> None:
         "P0_4b_post_pair_e5_B20000", "P0_4b_post_pair_e5_B10000", "P0_4b_post_pair_e5_B5000",
         "L5_hyst", "L5_unified", "L4_wo_split",
         "K3_kev_hyst", "K1_kev_wo_split", "C3_clef_hyst", "C1_clef_wo_split",
+        "R3_Q5_B5k_strict", "R3_Q5_B10k_strict", "R3_Q5_B20k_strict",
+        "R3_ev_med2_unb", "R3_ev_med2_B10k", "R3_ev_med2_B5k",
+        "R3_ev_med1_unb", "R3_ev_med1_B10k", "R3_ev_med1_B5k",
+        "R3_ev_boundary_unb", "R3_ev_boundary_B10k", "R3_ev_boundary_B5k",
+        "R3_ev_random_unb", "R3_ev_random_B10k", "R3_ev_random_B5k",
     ]:
         if sid not in systems:
             continue
@@ -850,7 +929,13 @@ def main() -> None:
             for rec in meta.get("per_block", {}).values():
                 if rec.get("elapsed_sec", 0.0) > 0 and rec.get("calls", 0) > 0:
                     lats.append(float(rec["elapsed_sec"]) / float(rec["calls"]))
-        is_api = ex.get("precision") == "API"
+        prec = str(ex.get("precision", ""))
+        is_api = prec == "API"
+        cost_cat = (
+            "API token-rate calculated (0.07/0.28 USD per 1M in/out)"
+            if is_api
+            else ("Local CPU (0 USD API fee)" if prec == "CPU" else "Cloud T4 GPU rental estimate (0.35 USD/hr eq.; local 0 USD API)")
+        )
         c = summarize_backend_cost(
             pt,
             ct,
@@ -858,11 +943,11 @@ def main() -> None:
             call_latencies_sec=lats if not ex.get("is_cached_replay") else None,
             input_usd_per_1m=0.07 if is_api else 0.0,
             output_usd_per_1m=0.28 if is_api else 0.0,
-            gpu_usd_per_hour=0.0 if (is_api or ex.get("precision") == "CPU") else 0.35,
+            gpu_usd_per_hour=0.0 if (is_api or prec == "CPU") else 0.35,
             tokenizer_name=str(ex.get("tokenizer", "unknown")),
             is_cached_replay=bool(ex.get("is_cached_replay", False)),
         )
-        cost_rows.append({"sys_id": sid, "track": sd["track"], "precision": ex.get("precision", ""), **c})
+        cost_rows.append({"sys_id": sid, "track": sd["track"], "precision": prec, "cost_category": cost_cat, **c})
 
     # 4. Dev-objective alignment audit & Step-0 manifest audit
     dev_audit = audit_dev_objective_alignment(systems)
@@ -1210,6 +1295,11 @@ def main() -> None:
         sig_rows=sig_rows,
         q8b_p0_section=q8b_p0_section,
     )
+    r3_section = _build_journal_sensitivity_sections(
+        systems=systems,
+        weighted_dict=weighted_dict,
+        sig_rows=sig_rows,
+    )
 
     # Save CSVs + JSON + Markdown Report
     def _write_csv(path: Path, rows: List[Dict[str, Any]]) -> None:
@@ -1226,6 +1316,8 @@ def main() -> None:
     (OUT_DIR / "p0_p1_audit.json").write_text(
         json.dumps(
             {
+                "dataset_manifest": dataset_manifest,
+                "ho27_tokens_map": ho27_tokens_map,
                 "weighted_summary": weighted_dict,
                 "significance": sig_rows,
                 "cost_latency": cost_rows,
@@ -1235,6 +1327,7 @@ def main() -> None:
                 "qwen3_8b_p0_p1": q8b_p0_section,
                 "gpu_p0_p1": gpu_p0_section,
                 "r2_paper_hardening": r2_section,
+                "r3_journal_revision": r3_section,
             },
             indent=2,
             ensure_ascii=False,
@@ -1295,7 +1388,7 @@ def main() -> None:
             tot_col = f"`${c['total_usd']:.3f}`"
         md.append(
             f"| `{c['sys_id']}` | {c['precision']} | `{c['tokenizer_name']}` | {c['total_tokens']:,} | "
-            f"`${c['api_usd']:.3f}` | {cw} | {gpu_col} | {tot_col} | {c['is_cached_replay']} |"
+            f"`${c['api_usd']:.3f}` | {cw} | {gpu_col} | {tot_col} | {c['is_cached_replay']} ({c.get('cost_category', '')}) |"
         )
     md.extend([
         "",
@@ -1653,6 +1746,84 @@ def main() -> None:
                     )
             md.append("")
 
+    if r3_section:
+        md.extend([
+            "",
+            "## 9. 期刊审稿统计学稳健性、严格预算合规与单因素证据粒度审计 (`R3` / `F9`)",
+            "",
+        ])
+        if r3_section.get("per_corpus_and_m21"):
+            md.extend([
+                "### 9.1 分语料效应量（`EN HO-16` / `FR HO-11`）与剔除 `Event2012 M_21`（`HO-26`）敏感性",
+                "",
+                "| Scope | 对比组合 (`A vs B`) | Metric | Mean A | Mean B | Diff | 95% CI | Wilcoxon `p` | `r` / `dz` | W/T/L |",
+                "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+            ])
+            for r in r3_section["per_corpus_and_m21"]:
+                md.append(
+                    f"| `{r['scope']}` | `{r['pair']}` | {r['metric']} | {r['mean_a']:.2f} | {r['mean_b']:.2f} | {r['mean_diff']:+.2f} | "
+                    f"`[{r['ci95_low']:+.2f}, {r['ci95_high']:+.2f}]` | {_fmt_p(r['wilcoxon_p'])} | "
+                    f"{r['rank_biserial_r']:+.3f} / {r['cohen_dz']:+.3f} | {r['win_tie_loss']} |"
+                )
+            md.append("")
+        if r3_section.get("temporal_sensitivity"):
+            md.extend([
+                "### 9.2 流内时间自相关稳健性：`Moving-Block Bootstrap (L=2, 3)` 与连续 3 日删窗检定 (`Pooled-27 HO`)",
+                "",
+                "| 对比组合 (`A vs B`) | Metric | Diff | IID 95% CI | MBB ($L=2$) 95% CI | MBB ($L=3$) 95% CI | Leave-3-Out `min Diff` / `max p` (All $p<0.05$?) |",
+                "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+            ])
+            for r in r3_section["temporal_sensitivity"]:
+                md.append(
+                    f"| `{r['pair']}` | {r['metric']} | {r['mean_diff']:+.2f} | "
+                    f"`[{r['iid_ci'][0]:+.2f}, {r['iid_ci'][1]:+.2f}]` | "
+                    f"`[{r['mbb_L2_ci'][0]:+.2f}, {r['mbb_L2_ci'][1]:+.2f}]` | "
+                    f"`[{r['mbb_L3_ci'][0]:+.2f}, {r['mbb_L3_ci'][1]:+.2f}]` | "
+                    f"`{r['lwo_min_diff']:+.2f}` / `{_fmt_p(r['lwo_max_p'])}` (`{r['lwo_all_p_lt_0p05']}`) |"
+                )
+            md.append("")
+        if r3_section.get("budget_compliance_rows"):
+            md.extend([
+                "### 9.3 逐块预算单位与超限合规明细 (`tokens/block`, Full-37)",
+                "",
+                "| `sys_id` | Regime | Unit | Cap $B$ | 37-Block Total Tok | Blocks Over (`n/37`) | Sum Overshoot | Max Block Tok |",
+                "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+            ])
+            for r in r3_section["budget_compliance_rows"]:
+                md.append(
+                    f"| `{r['sys_id']}` | `{r['cap_mode']}` | `{r['unit']}` | {r['nominal_cap']:,} | {r['actual_total_tokens']:,} | "
+                    f"**{r['n_over']} / {r['n_blocks']}** | {r['sum_overshoot']:,} | {r['max_block_tokens']:,} |"
+                )
+            md.append("")
+        if r3_section.get("evidence_ctrl_rows"):
+            md.extend([
+                "### 9.4 代表帖选取策略消融（证据视图对比 `R3_ev_*`, 固定 `2D-SE` / 无 Split / `utility` / `k=1` / `CleanConstraintDSU`）",
+                "",
+                "| Evidence Arm (`sys_id`) | Budget | `Event2012` Full | `Event2018` Full | **`P27 HO` Macro** | `P27 HO` Micro | `P37 Full` | Calls | Tokens (`over`) | Shown % |",
+                "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+            ])
+            for r in r3_section["evidence_ctrl_rows"]:
+                ov_s = f"{r['tokens']:,} ({r['n_over']})" if r['nominal_cap'] is not None else f"{r['tokens']:,} (unb)"
+                md.append(
+                    f"| {r['arm_label']} (`{r['sys_id']}`) | {r['budget_tag']} | {_fmt3(r['en_full'])} | {_fmt3(r['fr_full'])} | "
+                    f"**{_fmt3(r['p27_macro'])}** | {_fmt3(r['p27_micro'])} | {_fmt3(r['p37_macro'])} | {r['calls']:,} | {ov_s} | {r['shown_pct']:.2f}% |"
+                )
+            f9_rows = [s for s in sig_rows if s["family"] == "F9_Journal_Controlled" and s["scope"] == "Pooled-27 HO"]
+            if f9_rows:
+                md.extend([
+                    "",
+                    "**`F9_Journal_Controlled` 配对 Holm-Bonferroni 检定 (`Pooled-27 HO`)：**",
+                    "",
+                    "| `A vs B` | Metric | Mean A | Mean B | Diff | 95% CI | Raw `p` | **`p_holm`** | W/T/L |",
+                    "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+                ])
+                for s in f9_rows:
+                    md.append(
+                        f"| `{s['pair']}` | {s['metric']} | {s['mean_a']:.2f} | {s['mean_b']:.2f} | {s['mean_diff']:+.2f} | "
+                        f"`[{s['ci95_low']:+.2f}, {s['ci95_high']:+.2f}]` | {_fmt_p(s['wilcoxon_p'])} | **{_fmt_p(s['p_holm'])}** | {s['win_tie_loss']} |"
+                    )
+            md.append("")
+
     REPORT_MD.write_text("\n".join(md) + "\n", encoding="utf-8")
     _write_canonical_paper_tables(
         systems=systems,
@@ -1662,7 +1833,9 @@ def main() -> None:
         q8b_p0_section=q8b_p0_section,
         gpu_p0_section=gpu_p0_section,
         r2_section=r2_section,
+        r3_section=r3_section,
         dev_audit=dev_audit,
+        dataset_manifest=dataset_manifest,
     )
     print(f"Wrote audit report: {REPORT_MD} ({len(sig_rows)} sig rows, {len(weighted_rows)} systems, {len(hard_rows)} hard-block rows)")
 
@@ -1685,6 +1858,12 @@ def _mean_std_dict(rows: List[Dict[str, float]], keys: Sequence[str] = ("ami", "
 def _sys_row_metrics(sid: str, systems: Dict[str, Dict[str, Any]], weighted_dict: Dict[str, Any]) -> Dict[str, Any]:
     sd, w = systems[sid], weighted_dict[sid]
     me, mf = sd["meta_en"], sd["meta_fr"]
+    tok_ho27 = sum(
+        int(rec.get("tokens", rec.get("total_tokens", 0)))
+        for meta in (me, mf)
+        for bk, rec in (meta.get("per_block") or {}).items()
+        if int(bk.split("_")[1]) >= 6
+    )
     return {
         "sys_id": sid,
         "label": sd["label"],
@@ -1701,6 +1880,7 @@ def _sys_row_metrics(sid: str, systems: Dict[str, Dict[str, Any]], weighted_dict
         "mg_ops": int(me.get("merge_ops", 0)) + int(mf.get("merge_ops", 0)),
         "blocked_cl": int(me.get("blocked_by_cl", 0)) + int(mf.get("blocked_by_cl", 0)),
         "tokens": int(me.get("total_tokens", 0)) + int(mf.get("total_tokens", 0)),
+        "tokens_ho27": tok_ho27,
         "parse_errors": int(me.get("total_parse_errors", 0)) + int(mf.get("total_parse_errors", 0)),
         "net_fs": sum(
             int(r.get("audit", {}).get("error_transition", {}).get("net_false_split_reduction", 0))
@@ -2076,6 +2256,192 @@ def _build_r2_audit_sections(
     return r2
 
 
+def _build_journal_sensitivity_sections(
+    *,
+    systems: Dict[str, Dict[str, Any]],
+    weighted_dict: Dict[str, Any],
+    sig_rows: List[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Build per-corpus effect sizes, temporal block-correlation checks, budget compliance, and R3 controlled tables."""
+    sig_lookup = {(r["scope"], r["pair"], r["metric"]): r for r in sig_rows}
+    key_pairs = [
+        ("Q5_optimal", "RagSEDE"),
+        ("Q5_optimal", "HISEvent"),
+        ("Q5_optimal", "RPLM_SED_d"),
+        ("Q5_optimal", "IB_cosine_best"),
+        ("Q5_optimal", "Step0_2DSE"),
+        ("R2_bge_m3_cal_fragsed_e5", "R2_bge_m3_cal_cosine_best"),
+        ("R3_Q5_B5k_strict", "RagSEDE"),
+    ]
+
+    per_corpus_rows: List[Dict[str, Any]] = []
+    temporal_rows: List[Dict[str, Any]] = []
+    for a_id, b_id in key_pairs:
+        if a_id not in systems or b_id not in systems:
+            continue
+        pair_name = f"{a_id} vs {b_id}"
+        for sc_lbl, en_ks, fr_ks in [
+            ("EN_HO16", EN_HO_KEYS, []),
+            ("FR_HO11", [], FR_HO_KEYS),
+            ("Pooled_26_NoM21", [k for k in EN_HO_KEYS if k != "M_21"], FR_HO_KEYS),
+        ]:
+            for m in ("ami", "nmi", "ari"):
+                va = [float(systems[a_id]["Event2012"][k][m]) for k in en_ks] + [float(systems[a_id]["Event2018"][k][m]) for k in fr_ks]
+                vb = [float(systems[b_id]["Event2012"][k][m]) for k in en_ks] + [float(systems[b_id]["Event2018"][k][m]) for k in fr_ks]
+                w = paired_wilcoxon_test(va, vb)
+                ci = paired_bootstrap_ci(va, vb, n_boot=10000, ci=0.95, seed=42)
+                per_corpus_rows.append({
+                    "scope": sc_lbl,
+                    "pair": pair_name,
+                    "metric": m.upper(),
+                    "mean_a": round(sum(va) / len(va), 2),
+                    "mean_b": round(sum(vb) / len(vb), 2),
+                    "mean_diff": ci["mean_diff"],
+                    "ci95_low": ci["ci_low"],
+                    "ci95_high": ci["ci_high"],
+                    "wilcoxon_p": w["p_value"],
+                    "rank_biserial_r": w["rank_biserial_r"],
+                    "cohen_dz": w["cohen_dz"],
+                    "win_tie_loss": f"{w['n_pos']}/{w['n_ties']}/{w['n_neg']}",
+                })
+        # Pooled-27 HO chronological within-stream temporal block-correlation sensitivity
+        for m in ("ami", "nmi", "ari"):
+            va27 = [float(systems[a_id]["Event2012"][k][m]) for k in EN_HO_KEYS] + [float(systems[a_id]["Event2018"][k][m]) for k in FR_HO_KEYS]
+            vb27 = [float(systems[b_id]["Event2012"][k][m]) for k in EN_HO_KEYS] + [float(systems[b_id]["Event2018"][k][m]) for k in FR_HO_KEYS]
+            iid = paired_bootstrap_ci(va27, vb27, n_boot=10000, ci=0.95, seed=42)
+            mbb2 = moving_block_bootstrap_ci(va27, vb27, stream_lengths=(16, 11), block_len=2, n_boot=10000, ci=0.95, seed=42)
+            mbb3 = moving_block_bootstrap_ci(va27, vb27, stream_lengths=(16, 11), block_len=3, n_boot=10000, ci=0.95, seed=42)
+            lwo = leave_contiguous_window_out_sensitivity(va27, vb27, stream_lengths=(16, 11), window_len=3)
+            temporal_rows.append({
+                "pair": pair_name,
+                "metric": m.upper(),
+                "mean_diff": iid["mean_diff"],
+                "iid_ci": [iid["ci_low"], iid["ci_high"]],
+                "mbb_L2_ci": [mbb2["ci_low"], mbb2["ci_high"]],
+                "mbb_L3_ci": [mbb3["ci_low"], mbb3["ci_high"]],
+                "lwo_min_diff": lwo["min_mean_diff"],
+                "lwo_max_p": lwo["max_wilcoxon_p"],
+                "lwo_all_p_lt_0p05": lwo["all_p_lt_0p05"],
+            })
+
+    budget_specs = [
+        ("Q5_B5k", "soft_postcall", 5000),
+        ("Q5_B10k", "soft_postcall", 10000),
+        ("Q5_B20k_sr10", "soft_postcall", 20000),
+        ("R3_Q5_B5k_strict", "strict_precall", 5000),
+        ("R3_Q5_B10k_strict", "strict_precall", 10000),
+        ("R3_Q5_B20k_strict", "strict_precall", 20000),
+        ("Q5_post_pair_B5000", "soft_postcall", 5000),
+        ("Q5_post_pair_B10000", "soft_postcall", 10000),
+        ("Q5_post_pair_B20000", "soft_postcall", 20000),
+        ("Q5_post_pair_dsu_B5000", "soft_postcall", 5000),
+        ("Q5_post_pair_dsu_B10000", "soft_postcall", 10000),
+        ("Q5_post_pair_dsu_B20000", "soft_postcall", 20000),
+        ("Q5_post_pair_dsu_nocl_B5000", "soft_postcall", 5000),
+        ("Q5_post_pair_dsu_nocl_B10000", "soft_postcall", 10000),
+        ("Q5_post_pair_dsu_nocl_B20000", "soft_postcall", 20000),
+        ("P0_4b_post_pair_e5_B5000", "soft_postcall", 5000),
+        ("P0_4b_post_pair_e5_B10000", "soft_postcall", 10000),
+        ("P0_4b_post_pair_e5_B20000", "soft_postcall", 20000),
+        ("R2_pair_dsu_e5_B5000", "soft_postcall", 5000),
+        ("R2_pair_dsu_e5_B10000", "soft_postcall", 10000),
+        ("R2_pair_dsu_e5_B20000", "soft_postcall", 20000),
+        ("R2_pair_dsu_nocl_e5_B5000", "soft_postcall", 5000),
+        ("R2_pair_dsu_nocl_e5_B10000", "soft_postcall", 10000),
+        ("R2_pair_dsu_nocl_e5_B20000", "soft_postcall", 20000),
+    ]
+    for arm in ("med2", "med1", "boundary", "random"):
+        for btag, bval in (("B10k", 10000), ("B5k", 5000)):
+            budget_specs.append((f"R3_ev_{arm}_{btag}", "strict_precall", bval))
+
+    compliance_rows: List[Dict[str, Any]] = []
+    compliance_map: Dict[str, Dict[str, Any]] = {}
+    for sid, cap_mode, cap_val in budget_specs:
+        if sid not in systems:
+            continue
+        sd = systems[sid]
+        toks = [
+            int(rec["raw"].get("total_tokens", rec["raw"].get("tokens", 0)))
+            for dname in ("Event2012", "Event2018")
+            for rec in sd[dname].values()
+        ]
+        overs = [t - cap_val for t in toks if t > cap_val]
+        row = {
+            "sys_id": sid,
+            "cap_mode": cap_mode,
+            "unit": "tokens/block",
+            "nominal_cap": cap_val,
+            "n_blocks": len(toks),
+            "actual_total_tokens": int(sum(toks)),
+            "n_over": len(overs),
+            "sum_overshoot": int(sum(overs)),
+            "max_block_tokens": int(max(toks)) if toks else 0,
+        }
+        compliance_rows.append(row)
+        compliance_map[sid] = row
+
+    evidence_ctrl_rows: List[Dict[str, Any]] = []
+    arm_meta = [
+        ("med2", "2-Medoid Fragment (`kw=0`)"),
+        ("med1", "1-Medoid Centroid (`kw=0`)"),
+        ("boundary", "1-Boundary Post Pair (`max cos`)"),
+        ("random", "1-Random Post Pair (`seed=42`)"),
+    ]
+    for btag, b_lbl, bval in (("unb", "Unbounded", None), ("B10k", "`B=10,000` (strict)", 10000), ("B5k", "`B=5,000` (strict)", 5000)):
+        for arm_tag, arm_lbl in arm_meta:
+            sid = f"R3_ev_{arm_tag}_{btag}"
+            if sid not in systems:
+                continue
+            m = _sys_row_metrics(sid, systems, weighted_dict)
+            sd = systems[sid]
+            shown_posts = sum(
+                int(rec["raw"].get("shown_posts", 0))
+                for dname in ("Event2012", "Event2018")
+                for rec in sd[dname].values()
+            )
+            tot_posts = sum(
+                int(rec.get("n_posts", 0))
+                for dname in ("Event2012", "Event2018")
+                for rec in sd[dname].values()
+            )
+            comp = compliance_map.get(sid)
+            evidence_ctrl_rows.append({
+                **m,
+                "arm_tag": arm_tag,
+                "arm_label": arm_lbl,
+                "budget_tag": b_lbl,
+                "b_key": btag,
+                "nominal_cap": bval,
+                "n_over": comp["n_over"] if comp else 0,
+                "shown_posts": shown_posts,
+                "shown_pct": round(100.0 * shown_posts / tot_posts, 2),
+            })
+
+    strict_q5_rows: List[Dict[str, Any]] = []
+    for sid, b_lbl, bval in [
+        ("R3_Q5_B20k_strict", "`B=20,000` (`strict_precall`, `sr=0.10`)", 20000),
+        ("R3_Q5_B10k_strict", "`B=10,000` (`strict_precall`, `sr=0.20`)", 10000),
+        ("R3_Q5_B5k_strict", "`B=5,000` (`strict_precall`, `sr=0.20`)", 5000),
+    ]:
+        if sid in systems:
+            strict_q5_rows.append({
+                **_sys_row_metrics(sid, systems, weighted_dict),
+                "budget_label": b_lbl,
+                "nominal_cap": bval,
+                "compliance": compliance_map.get(sid, {}),
+            })
+
+    return {
+        "per_corpus_and_m21": per_corpus_rows,
+        "temporal_sensitivity": temporal_rows,
+        "budget_compliance_rows": compliance_rows,
+        "budget_compliance_map": compliance_map,
+        "strict_q5_rows": strict_q5_rows,
+        "evidence_ctrl_rows": evidence_ctrl_rows,
+        "f9_count": sum(1 for r in sig_rows if r["family"] == "F9_Journal_Controlled"),
+    }
+
+
 def _fmt3(d: Dict[str, Any]) -> str:
     return f"{d['ami']:.2f} / {d['nmi']:.2f} / {d['ari']:.2f}"
 
@@ -2089,12 +2455,15 @@ def _write_canonical_paper_tables(
     q8b_p0_section: Dict[str, Any],
     gpu_p0_section: Dict[str, Any],
     r2_section: Optional[Dict[str, Any]] = None,
+    r3_section: Optional[Dict[str, Any]] = None,
     dev_audit: Optional[Dict[str, Any]] = None,
+    dataset_manifest: Optional[Dict[str, Any]] = None,
 ) -> None:
     """Emit frozen single-precision canonical paper Tables 1-12 into `docs/PAPER_TABLES_CANONICAL.md`."""
     cost_by_id = {c["sys_id"]: c for c in cost_rows}
     sig_lookup = {(r["scope"], r["pair"], r["metric"]): r for r in sig_rows}
     r2 = r2_section or {}
+    r3 = r3_section or {}
     da = dev_audit or {}
 
     def _usd_str(sid: str, fallback: str = "—") -> str:
@@ -2131,10 +2500,21 @@ def _write_canonical_paper_tables(
             return "—"
         return f"`[{float(r['ci95_low']):+.2f}, {float(r['ci95_high']):+.2f}]`"
 
+    dm = dataset_manifest or {}
+    dm_en = dm.get("Event2012", {})
+    dm_fr = dm.get("Event2018", {})
+    manifest_note = (
+        f"> Dataset Manifest (Verified Per-Block `n_posts`): `Event2012` = {dm_en.get('n_blocks', 21)} blocks, "
+        f"**{dm_en.get('full21_posts', 48587):,}** posts (`Dev-5`: {dm_en.get('dev5_posts', 15892):,}, `HO-16`: {dm_en.get('ho16_posts', 32695):,}); "
+        f"`Event2018` = {dm_fr.get('n_blocks', 16)} blocks, **{dm_fr.get('full16_posts', 50188):,}** posts "
+        f"(`Dev-5`: {dm_fr.get('dev5_posts', 17027):,}, `HO-11`: {dm_fr.get('ho11_posts', 33161):,}); "
+        f"Combined = **{dm.get('full37_posts', 98775):,}** posts (`Dev-10`: {dm.get('dev10_posts', 32919):,}, `Pooled-27 HO`: {dm.get('ho27_posts', 65856):,})."
+    )
     lines: List[str] = [
         "# FRAG-SED Canonical Frozen Paper Tables (Single-Precision Source of Truth)",
         "",
-        "> 自动生成自 [run_p0_statistical_audit.py](../scripts/run_p0_statistical_audit.py)（Pass-6：基于逐块原始精度指标、[p0_p1_audit.json](results/p0_p1_audit/p0_p1_audit.json) 与 [paper_diagnostics/](results/paper_diagnostics/) 单次四舍五入至两位小数）。论文正文与全部同步文档的引用数值均以本文件为唯一权威口径。",
+        "> 自动生成自 [run_p0_statistical_audit.py](../scripts/run_p0_statistical_audit.py)（Pass-7：基于逐块原始精度指标、[p0_p1_audit.json](results/p0_p1_audit/p0_p1_audit.json) 与 [paper_diagnostics/](results/paper_diagnostics/) 单次四舍五入至两位小数）。论文正文与全部同步文档的引用数值均以本文件为唯一权威口径。",
+        manifest_note,
         "",
         "## Table 1: Main Benchmark Comparison (Published External Baselines incl. LHG & RagSEDE, Dev-0 Defaults, Track A Dev-10 & Internal Baselines)",
         "",
@@ -2298,27 +2678,33 @@ def _write_canonical_paper_tables(
                 )
     lines.append("")
 
-    # Table 3: 3-Rung Matched-Budget Post-Pair Causal Ladder & Frontier
+    # Table 3: End-to-End Strategy Comparison & Per-Block Budget Compliance (+ Strict R3 & Controlled Table 3B)
+    comp_map = r3.get("budget_compliance_map") or {}
     lines.extend([
-        "## Table 3: Token-Budget Frontier & 3-Rung Post-Pair Causal Ladder (Graph Re-solve vs. Cluster-DSU vs. Fragment-Level)",
+        "## Table 3: End-to-End Strategy Comparison & Per-Block Budget Compliance (Graph Re-solve vs. Cluster-DSU vs. Fragment-Level)",
         "",
-        "| Backend & Rung (`sys_id`) | Budget $B$ | `Event2012` Full | `Event2018` Full | **`P27 HO` Macro** | `P27 HO` Micro | `P37 Full` Macro | Calls (`blk_cl`) | Tokens | Frag vs Rung (`HO` AMI / ARI, `p_holm`) |",
+        "> Note: Budget $B$ denotes the per-block nominal allowance (`tokens/block`). Legacy rows (`soft_postcall`) halt after the call crossing $B$; `strict_precall` (`R3_Q5_*_strict`) applies a conservative pre-call UTF-8 token-estimation gate (`ceil(UTF-8 bytes/2)+48+32`), keeping recorded spend below $B$ in all `37/37` evaluated blocks (**`0/37` recorded overshoots**; empirical pre-call guard rather than a provable server-side hard ceiling).",
+        "",
+        "| Backend & Strategy (`sys_id`) | Nominal $B$ (Mode) | `Event2012` Full | `Event2018` Full | **`P27 HO` Macro** | `P27 HO` Micro | `P37 Full` Macro | Calls (`blk_cl`) | Tokens (`Over/37`, `MaxBlk`) | Contrast (`HO` AMI / ARI, `p_holm`) |",
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ])
     for sid, label, bud_s, cmp_pair in [
-        ("Q5_B20k_sr10", "`Qwen3-8B` Rung 3 Frag (`Q5_B20k_sr10`)", "20,000", "Q5_B20k_sr10 vs Q5_post_pair_B20000"),
-        ("Q5_post_pair_dsu_B20000", "`Qwen3-8B` Rung 2b Post-Pair+ClusterDSU (CL)", "20,000", "Q5_B20k_sr10 vs Q5_post_pair_dsu_B20000"),
-        ("Q5_post_pair_dsu_nocl_B20000", "`Qwen3-8B` Rung 2a Post-Pair+ClusterDSU (noCL)", "20,000", None),
-        ("Q5_post_pair_B20000", "`Qwen3-8B` Rung 1 Post-Pair Graph (`Q5_post_pair_B20000`)", "20,000", None),
-        ("Q5_B10k", "`Qwen3-8B` Rung 3 Frag (`Q5_B10k`)", "10,000", "Q5_B10k vs Q5_post_pair_B10000"),
-        ("Q5_post_pair_dsu_B10000", "`Qwen3-8B` Rung 2b Post-Pair+ClusterDSU (CL)", "10,000", "Q5_B10k vs Q5_post_pair_dsu_B10000"),
-        ("Q5_post_pair_dsu_nocl_B10000", "`Qwen3-8B` Rung 2a Post-Pair+ClusterDSU (noCL)", "10,000", None),
-        ("Q5_post_pair_B10000", "`Qwen3-8B` Rung 1 Post-Pair Graph (`Q5_post_pair_B10000`)", "10,000", None),
-        ("Q5_B5k", "`Qwen3-8B` Rung 3 Frag (`Q5_B5k`)", "5,000", "Q5_B5k vs Q5_post_pair_B5000"),
-        ("Q5_post_pair_dsu_B5000", "`Qwen3-8B` Rung 2b Post-Pair+ClusterDSU (CL)", "5,000", "Q5_B5k vs Q5_post_pair_dsu_B5000"),
-        ("Q5_post_pair_dsu_nocl_B5000", "`Qwen3-8B` Rung 2a Post-Pair+ClusterDSU (noCL)", "5,000", None),
-        ("Q5_post_pair_B5000", "`Qwen3-8B` Rung 1 Post-Pair Graph (`Q5_post_pair_B5000`)", "5,000", None),
-        ("E5_reranker", "`Reranker E5` Rung 3 Frag (`E5_reranker`)", "None", None),
+        ("R3_Q5_B20k_strict", "`Qwen3-8B` Frag Strict (`R3_Q5_B20k_strict`)", "20,000 (strict)", "R3_Q5_B20k_strict vs Q5_B20k_sr10"),
+        ("Q5_B20k_sr10", "`Qwen3-8B` Frag Soft (`Q5_B20k_sr10`)", "20,000 (soft)", "Q5_B20k_sr10 vs Q5_post_pair_B20000"),
+        ("Q5_post_pair_dsu_B20000", "`Qwen3-8B` PostPair-DSU (CL)", "20,000 (soft)", "Q5_B20k_sr10 vs Q5_post_pair_dsu_B20000"),
+        ("Q5_post_pair_dsu_nocl_B20000", "`Qwen3-8B` PostPair-DSU (noCL)", "20,000 (soft)", None),
+        ("Q5_post_pair_B20000", "`Qwen3-8B` PostPair-Graph (`Q5_post_pair_B20000`)", "20,000 (soft)", None),
+        ("R3_Q5_B10k_strict", "`Qwen3-8B` Frag Strict (`R3_Q5_B10k_strict`)", "10,000 (strict)", "R3_Q5_B10k_strict vs RagSEDE"),
+        ("Q5_B10k", "`Qwen3-8B` Frag Soft (`Q5_B10k`)", "10,000 (soft)", "Q5_B10k vs Q5_post_pair_B10000"),
+        ("Q5_post_pair_dsu_B10000", "`Qwen3-8B` PostPair-DSU (CL)", "10,000 (soft)", "Q5_B10k vs Q5_post_pair_dsu_B10000"),
+        ("Q5_post_pair_dsu_nocl_B10000", "`Qwen3-8B` PostPair-DSU (noCL)", "10,000 (soft)", None),
+        ("Q5_post_pair_B10000", "`Qwen3-8B` PostPair-Graph (`Q5_post_pair_B10000`)", "10,000 (soft)", None),
+        ("R3_Q5_B5k_strict", "`Qwen3-8B` Frag Strict (`R3_Q5_B5k_strict`)", "5,000 (strict)", "R3_Q5_B5k_strict vs RagSEDE"),
+        ("Q5_B5k", "`Qwen3-8B` Frag Soft (`Q5_B5k`)", "5,000 (soft)", "Q5_B5k vs Q5_post_pair_B5000"),
+        ("Q5_post_pair_dsu_B5000", "`Qwen3-8B` PostPair-DSU (CL)", "5,000 (soft)", "Q5_B5k vs Q5_post_pair_dsu_B5000"),
+        ("Q5_post_pair_dsu_nocl_B5000", "`Qwen3-8B` PostPair-DSU (noCL)", "5,000 (soft)", None),
+        ("Q5_post_pair_B5000", "`Qwen3-8B` PostPair-Graph (`Q5_post_pair_B5000`)", "5,000 (soft)", None),
+        ("E5_reranker", "`Reranker-0.6B E5` Frag (`E5_reranker`)", "None", None),
     ]:
         if sid not in weighted_dict:
             continue
@@ -2326,35 +2712,37 @@ def _write_canonical_paper_tables(
         calls = int(sd["meta_en"].get("total_calls", 0)) + int(sd["meta_fr"].get("total_calls", 0))
         bcl = int(sd["meta_en"].get("blocked_by_cl", 0)) + int(sd["meta_fr"].get("blocked_by_cl", 0))
         toks = int(sd["meta_en"].get("total_tokens", 0)) + int(sd["meta_fr"].get("total_tokens", 0))
+        cinfo = comp_map.get(sid)
+        tok_s = f"{toks:,} ({cinfo['n_over']}/37, {cinfo['max_block_tokens']:,})" if cinfo else f"{toks:,}"
         diff_s = "—"
         if cmp_pair and ("Pooled-27 HO", cmp_pair, "AMI") in sig_lookup:
             sa = sig_lookup[("Pooled-27 HO", cmp_pair, "AMI")]
             sr = sig_lookup[("Pooled-27 HO", cmp_pair, "ARI")]
-            diff_s = f"`{sa['mean_diff']:+.2f}` / `{sr['mean_diff']:+.2f}` (`p_holm={_sig_ph(cmp_pair, 'AMI')}`)"
+            diff_s = f"`{sa['mean_diff']:+.2f}` / `{sr['mean_diff']:+.2f}` (`AMI p_holm={_sig_ph(cmp_pair, 'AMI')}`)"
         lines.append(
             f"| {label} | {bud_s} | {_fmt3(w['EN']['macro'])} | {_fmt3(w['FR']['macro'])} | "
-            f"{_fmt3(w['P27_HO']['macro'])} | {_fmt3(w['P27_HO']['micro_weighted'])} | {_fmt3(w['P37_Full']['macro'])} | {calls:,} ({bcl}) | {toks:,} | {diff_s} |"
+            f"{_fmt3(w['P27_HO']['macro'])} | {_fmt3(w['P27_HO']['micro_weighted'])} | {_fmt3(w['P37_Full']['macro'])} | {calls:,} ({bcl}) | {tok_s} | {diff_s} |"
         )
-    for eid, bud_s in [("E4_opt_B20000", "20,000"), ("E4_opt_B10000", "10,000"), ("E4_opt_B5000", "5,000")]:
+    for eid, bud_s in [("E4_opt_B20000", "20,000 (soft)"), ("E4_opt_B10000", "10,000 (soft)"), ("E4_opt_B5000", "5,000 (soft)")]:
         r = cal_csv.get(eid)
         if r:
             lines.append(
-                f"| `Reranker E5` Rung 3 Frag (`{eid}`) | {bud_s} | {_csv_f(r, 'en2012_full_ami'):.2f} / — / {_csv_f(r, 'en2012_full_ari'):.2f} | "
+                f"| `Reranker E5` Frag (`{eid}`) | {bud_s} | {_csv_f(r, 'en2012_full_ami'):.2f} / — / {_csv_f(r, 'en2012_full_ari'):.2f} | "
                 f"{_csv_f(r, 'fr2018_full_ami'):.2f} / — / {_csv_f(r, 'fr2018_full_ari'):.2f} | "
                 f"{_csv_f(r, 'pooled27_ami'):.2f} / {_csv_f(r, 'pooled27_nmi'):.2f} / {_csv_f(r, 'pooled27_ari'):.2f} | — | "
                 f"{_csv_f(r, 'pooled37_ami'):.2f} / {_csv_f(r, 'pooled37_nmi'):.2f} / {_csv_f(r, 'pooled37_ari'):.2f} | "
                 f"{int(r['total_calls']):,} (0) | {int(r['total_tokens']):,} | Matched-or-smaller $B$ |"
             )
     for sid, bud_s, cmp_pair in [
-        ("P0_4b_post_pair_e5_B20000", "20,000", "E5_reranker vs P0_4b_post_pair_e5_B20000"),
-        ("R2_pair_dsu_nocl_e5_B20000", "20,000", None),
-        ("R2_pair_dsu_e5_B20000", "20,000", "E5_reranker vs R2_pair_dsu_e5_B20000"),
-        ("P0_4b_post_pair_e5_B10000", "10,000", "E5_reranker vs P0_4b_post_pair_e5_B10000"),
-        ("R2_pair_dsu_nocl_e5_B10000", "10,000", None),
-        ("R2_pair_dsu_e5_B10000", "10,000", "E5_reranker vs R2_pair_dsu_e5_B10000"),
-        ("P0_4b_post_pair_e5_B5000", "5,000", "E5_reranker vs P0_4b_post_pair_e5_B5000"),
-        ("R2_pair_dsu_nocl_e5_B5000", "5,000", None),
-        ("R2_pair_dsu_e5_B5000", "5,000", "E5_reranker vs R2_pair_dsu_e5_B5000"),
+        ("P0_4b_post_pair_e5_B20000", "20,000 (soft)", "E5_reranker vs P0_4b_post_pair_e5_B20000"),
+        ("R2_pair_dsu_nocl_e5_B20000", "20,000 (soft)", None),
+        ("R2_pair_dsu_e5_B20000", "20,000 (soft)", "E5_reranker vs R2_pair_dsu_e5_B20000"),
+        ("P0_4b_post_pair_e5_B10000", "10,000 (soft)", "E5_reranker vs P0_4b_post_pair_e5_B10000"),
+        ("R2_pair_dsu_nocl_e5_B10000", "10,000 (soft)", None),
+        ("R2_pair_dsu_e5_B10000", "10,000 (soft)", "E5_reranker vs R2_pair_dsu_e5_B10000"),
+        ("P0_4b_post_pair_e5_B5000", "5,000 (soft)", "E5_reranker vs P0_4b_post_pair_e5_B5000"),
+        ("R2_pair_dsu_nocl_e5_B5000", "5,000 (soft)", None),
+        ("R2_pair_dsu_e5_B5000", "5,000 (soft)", "E5_reranker vs R2_pair_dsu_e5_B5000"),
     ]:
         if sid not in weighted_dict:
             continue
@@ -2362,13 +2750,38 @@ def _write_canonical_paper_tables(
         calls = int(sd["meta_en"].get("total_calls", 0)) + int(sd["meta_fr"].get("total_calls", 0))
         bcl = int(sd["meta_en"].get("blocked_by_cl", 0)) + int(sd["meta_fr"].get("blocked_by_cl", 0))
         toks = int(sd["meta_en"].get("total_tokens", 0)) + int(sd["meta_fr"].get("total_tokens", 0))
+        cinfo = comp_map.get(sid)
+        tok_s = f"{toks:,} ({cinfo['n_over']}/37, {cinfo['max_block_tokens']:,})" if cinfo else f"{toks:,}"
         sa = sig_lookup.get(("Pooled-27 HO", cmp_pair, "AMI")) if cmp_pair else None
         sr = sig_lookup.get(("Pooled-27 HO", cmp_pair, "ARI")) if cmp_pair else None
         diff_s = f"`E5 {sa['mean_diff']:+.2f}` / `{sr['mean_diff']:+.2f}` (`p_holm={_sig_ph(cmp_pair, 'AMI')}`)" if sa and sr and cmp_pair else "—"
         lines.append(
             f"| `Reranker E5` Post-Pair (`{sid}`) | {bud_s} | {_fmt3(w['EN']['macro'])} | {_fmt3(w['FR']['macro'])} | "
-            f"{_fmt3(w['P27_HO']['macro'])} | {_fmt3(w['P27_HO']['micro_weighted'])} | {_fmt3(w['P37_Full']['macro'])} | {calls:,} ({bcl}) | {toks:,} | {diff_s} |"
+            f"{_fmt3(w['P27_HO']['macro'])} | {_fmt3(w['P27_HO']['micro_weighted'])} | {_fmt3(w['P37_Full']['macro'])} | {calls:,} ({bcl}) | {tok_s} | {diff_s} |"
         )
+    if r3.get("evidence_ctrl_rows"):
+        lines.extend([
+            "",
+            "### 3B. Evidence-View Policy Ablation (Fixed `2D-SE`, No Split, `utility U(a)`, `k=1`, `CleanConstraintDSU`)",
+            "",
+            "> Note: All four arms start from identical `2D-SE` fragments and share `utility U(a)`, `k=1`, and `CleanConstraintDSU` rules; downstream accepted merges dynamically alter later candidate pools, so comparisons measure end-to-end representative-selection policy effects.",
+            "",
+            "| Evidence Arm (`sys_id`) | Budget | `Event2012` Full | `Event2018` Full | **`P27 HO` Macro** | `P27 HO` Micro | `P37 Full` Macro | Calls | Tokens (`Over/37`) | Shown % | vs `med2` (`HO` AMI / ARI, `AMI p_holm` in `F9`) |",
+            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |",
+        ])
+        for r in r3["evidence_ctrl_rows"]:
+            ov_s = f"{r['tokens']:,} ({r['n_over']}/37)" if r["nominal_cap"] is not None else f"{r['tokens']:,} (0)"
+            if r["arm_tag"] == "med2":
+                cmp_s = "Control Anchor"
+            else:
+                pk = f"R3_ev_med2_{r['b_key']} vs {r['sys_id']}"
+                sa = sig_lookup.get(("Pooled-27 HO", pk, "AMI"))
+                sr = sig_lookup.get(("Pooled-27 HO", pk, "ARI"))
+                cmp_s = f"`{-sa['mean_diff']:+.2f}` / `{-sr['mean_diff']:+.2f}` (`AMI p_holm={_sig_ph(pk, 'AMI')}`)" if sa and sr else "—"
+            lines.append(
+                f"| {r['arm_label']} (`{r['sys_id']}`) | {r['budget_tag']} | {_fmt3(r['en_full'])} | {_fmt3(r['fr_full'])} | "
+                f"{_fmt3(r['p27_macro'])} | {_fmt3(r['p27_micro'])} | {_fmt3(r['p37_macro'])} | {r['calls']:,} | {ov_s} | {r['shown_pct']:.2f}% | {cmp_s} |"
+            )
     lines.append("")
 
     # Table 4: Pluggable Step-0 (P0-2b) & Stronger Multilingual Embeddings (P1-2)
@@ -2815,10 +3228,10 @@ def _write_canonical_paper_tables(
             return f"{rag_32b_sum / tot_s:,.1f}× / {rag_4om_sum / tot_s:,.1f}×"
 
         ext_time_rows = [
-            ("`RagSEDE w/o KMS` (`deepseek-r1:32b`, Fig. 5)", 108000.0, 92640.0, 86040.0, "—", ">108ks (`>30h`)", "92,640s (25h 44m)", "86,040s (23h 54m)"),
-            ("`HISEvent` (`RagSEDE` Fig. 5)", 15360.0, 6000.0, 3180.0, "0 / 0 / 0", "15,360s (4h 16m)", "6,000s (1h 40m)", "3,180s (53m)"),
-            ("`RagSEDE` (`deepseek-r1:32b`, 2×RTX 6000 Ada)", 13680.0, 5880.0, 6000.0, "KMS + RAG", "13,680s (3h 48m)", "5,880s (1h 38m)", "6,000s (1h 40m)"),
-            ("`RagSEDE` (`gpt-4o-mini` API, Fig. 5)", 1320.0, 960.0, 840.0, "KMS + RAG", "1,320s (22m)", "960s (16m)", "840s (14m)"),
+            ("`RagSEDE w/o KMS` (`deepseek-r1:32b`, [12] Fig. 5, Published)", 108000.0, 92640.0, 86040.0, "—", ">108ks (`>30h`)", "92,640s (25h 44m)", "86,040s (23h 54m)"),
+            ("`HISEvent` (`RagSEDE` Fig. 5, Published)", 15360.0, 6000.0, 3180.0, "0 / 0 / 0", "15,360s (4h 16m)", "6,000s (1h 40m)", "3,180s (53m)"),
+            ("`RagSEDE` (`deepseek-r1:32b`, 2×RTX 6000 Ada, Published)", 13680.0, 5880.0, 6000.0, "KMS + RAG", "13,680s (3h 48m)", "5,880s (1h 38m)", "6,000s (1h 40m)"),
+            ("`RagSEDE` (`gpt-4o-mini` API, Fig. 5, Published)", 1320.0, 960.0, 840.0, "KMS + RAG", "1,320s (22m)", "960s (16m)", "840s (14m)"),
         ]
         for nm, t1, t2, t3, cl_s, s1, s2, s3 in ext_time_rows:
             tsum = t1 + t2 + t3
@@ -2832,7 +3245,7 @@ def _write_canonical_paper_tables(
             t_m07 = float(s0b["Event2012_M07"]["step0_total_sec"])
             s0_sum = t_m01 + t_fr1 + t_m07
             lines.append(
-                f"| `FRAG-SED` Step-0 Only (GTX 1650 embed + CPU graph/2D-SE) | {t_m01:.2f}s | {t_fr1:.2f}s | {t_m07:.2f}s | {s0_sum:.2f}s | {_spd_str(s0_sum)} | 0 / 0 / 0 |"
+                f"| `FRAG-SED` Step-0 Only (Same-Device Cold: GTX 1650 + CPU) | {t_m01:.2f}s | {t_fr1:.2f}s | {t_m07:.2f}s | {s0_sum:.2f}s | {_spd_str(s0_sum)} (pub-ref) | 0 / 0 / 0 |"
             )
 
         e5l = (eff_diag or {}).get("e5_reranker_cold_local", {})
@@ -2841,7 +3254,7 @@ def _write_canonical_paper_tables(
             t1, t2, t3 = float(e5l["Event2012_M01"]["e2e_total_sec"]), float(e5l["Event2018_M01"]["e2e_total_sec"]), float(e5l["Event2012_M07"]["e2e_total_sec"])
             c1, c2, c3 = int(e5l["Event2012_M01"]["calls"]), int(e5l["Event2018_M01"]["calls"]), int(e5l["Event2012_M07"]["calls"])
             lines.append(
-                f"| `FRAG-SED × E5_reranker` (0.6B FP16 cold @ {dev_nm} 4GB) | {_fmt_sec(t1)} | {_fmt_sec(t2)} | {_fmt_sec(t3)} | {t1+t2+t3:.2f}s | {_spd_str(t1+t2+t3)} | {c1} / {c2} / {c3} |"
+                f"| `FRAG-SED × E5` (Same-Device Cold: 0.6B FP16 @ {dev_nm} 4GB) | {_fmt_sec(t1)} | {_fmt_sec(t2)} | {_fmt_sec(t3)} | {t1+t2+t3:.2f}s | {_spd_str(t1+t2+t3)} (pub-ref) | {c1} / {c2} / {c3} |"
             )
 
         if e3_en and e3_fr and s0b:
@@ -2853,9 +3266,9 @@ def _write_canonical_paper_tables(
             t3 = float(s0b["Event2012_M07"]["step0_total_sec"]) + e3_v3
             c1, c2, c3 = int(e3_en["per_block"]["M_01"]["calls"]), int(e3_fr["per_block"]["M_01"]["calls"]), int(e3_en["per_block"]["M_07"]["calls"])
             lines.append(
-                f"| `FRAG-SED × E3_reranker` (0.6B T4 FP16 cold verif + GTX1650 Step-0) | {e3_v1:.2f}s + {s0b['Event2012_M01']['step0_total_sec']:.2f}s = **{t1:.2f}s** | "
+                f"| `FRAG-SED × E3` (**Cross-Device Stage Est.**: T4 Verif + GTX1650 Step-0) | {e3_v1:.2f}s + {s0b['Event2012_M01']['step0_total_sec']:.2f}s = **{t1:.2f}s** | "
                 f"{e3_v2:.2f}s + {s0b['Event2018_M01']['step0_total_sec']:.2f}s = **{t2:.2f}s** | "
-                f"{e3_v3:.2f}s + {s0b['Event2012_M07']['step0_total_sec']:.2f}s = **{t3:.2f}s** | {t1+t2+t3:.2f}s | {_spd_str(t1+t2+t3)} | {c1} / {c2} / {c3} |"
+                f"{e3_v3:.2f}s + {s0b['Event2012_M07']['step0_total_sec']:.2f}s = **{t3:.2f}s** | {t1+t2+t3:.2f}s (est.) | {_spd_str(t1+t2+t3)} (est. vs pub) | {c1} / {c2} / {c3} |"
             )
 
         if a1_en and a1_fr and s0b:
@@ -2867,16 +3280,16 @@ def _write_canonical_paper_tables(
             t3 = float(s0b["Event2012_M07"]["step0_total_sec"]) + a1_v3
             c1, c2, c3 = int(a1_en["per_block"]["M_01"]["calls"]), int(a1_fr["per_block"]["M_01"]["calls"]), int(a1_en["per_block"]["M_07"]["calls"])
             lines.append(
-                f"| `FRAG-SED × A1_reranker_def` (0.6B T4 FP16 cold verif + GTX1650 Step-0) | {t1:.2f}s | {t2:.2f}s | {t3:.2f}s | {t1+t2+t3:.2f}s | {_spd_str(t1+t2+t3)} | {c1} / {c2} / {c3} |"
+                f"| `FRAG-SED × A1` (**Cross-Device Stage Est.**: T4 Verif + GTX1650 Step-0) | {t1:.2f}s | {t2:.2f}s | {t3:.2f}s | {t1+t2+t3:.2f}s (est.) | {_spd_str(t1+t2+t3)} (est. vs pub) | {c1} / {c2} / {c3} |"
             )
 
-        for key_nm, lbl in [("q5_optimal_cold_api", "`FRAG-SED × Q5_optimal` (Qwen3-8B SiliconFlow API cold + Step-0)"), ("q5_b5k_cold_api", "`FRAG-SED × Q5_B5k` (Qwen3-8B SiliconFlow API cold + Step-0)")]:
+        for key_nm, lbl in [("q5_optimal_cold_api", "`FRAG-SED × Q5_optimal` (Same-Machine Step-0 + SiliconFlow API Cold)"), ("q5_b5k_cold_api", "`FRAG-SED × Q5_B5k` (Same-Machine Step-0 + SiliconFlow API Cold)")]:
             qd = (eff_diag or {}).get(key_nm, {})
             if "Event2012_M01" in qd and "Event2018_M01" in qd and "Event2012_M07" in qd:
                 t1, t2, t3 = float(qd["Event2012_M01"]["e2e_total_sec"]), float(qd["Event2018_M01"]["e2e_total_sec"]), float(qd["Event2012_M07"]["e2e_total_sec"])
                 c1, c2, c3 = int(qd["Event2012_M01"]["calls"]), int(qd["Event2018_M01"]["calls"]), int(qd["Event2012_M07"]["calls"])
                 lines.append(
-                    f"| {lbl} | {_fmt_sec(t1)} | {_fmt_sec(t2)} | {_fmt_sec(t3)} | {t1+t2+t3:.2f}s | {_spd_str(t1+t2+t3)} | {c1} / {c2} / {c3} |"
+                    f"| {lbl} | {_fmt_sec(t1)} | {_fmt_sec(t2)} | {_fmt_sec(t3)} | {t1+t2+t3:.2f}s | {_spd_str(t1+t2+t3)} (pub-ref) | {c1} / {c2} / {c3} |"
                 )
         lines.append("")
 
@@ -2901,6 +3314,41 @@ def _write_canonical_paper_tables(
                 f"{r['net_fs_red']:+,} ({r['fs_per_call']:,}) | {r['net_fm_red']:+,} |"
             )
         lines.append("")
+
+    if r3.get("per_corpus_and_m21") or r3.get("temporal_sensitivity"):
+        lines.extend([
+            "## Table 13: Journal Statistical Sensitivity (Per-Corpus Effects, `M_21`-Excluded, Moving-Block Bootstrap & Leave-3-Out)",
+            "",
+        ])
+        if r3.get("per_corpus_and_m21"):
+            lines.extend([
+                "### 13A. Per-Corpus Effect Sizes (`EN HO-16`, `FR HO-11`) & `Event2012 M_21`-Excluded (`Pooled-26 HO`)",
+                "",
+                "| Scope | Contrast (`A vs B`) | Metric | Mean A | Mean B | Diff | 95% CI | `p` | `r` / `dz` | W/T/L |",
+                "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+            ])
+            for r in r3["per_corpus_and_m21"]:
+                lines.append(
+                    f"| `{r['scope']}` | `{r['pair']}` | {r['metric']} | {r['mean_a']:.2f} | {r['mean_b']:.2f} | {r['mean_diff']:+.2f} | "
+                    f"`[{r['ci95_low']:+.2f}, {r['ci95_high']:+.2f}]` | {_fmt_p(r['wilcoxon_p'])} | {r['rank_biserial_r']:+.3f} / {r['cohen_dz']:+.3f} | {r['win_tie_loss']} |"
+                )
+            lines.append("")
+        if r3.get("temporal_sensitivity"):
+            lines.extend([
+                "### 13B. Within-Stream Temporal Autocorrelation Checks (`Pooled-27 HO`: MBB `L=2,3` & Leave-3-Contiguous-Days-Out)",
+                "",
+                "| Contrast (`A vs B`) | Metric | Diff | IID 95% CI | MBB ($L=2$) 95% CI | MBB ($L=3$) 95% CI | Leave-3-Out `min Diff` / `max p` |",
+                "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+            ])
+            for r in r3["temporal_sensitivity"]:
+                lines.append(
+                    f"| `{r['pair']}` | {r['metric']} | {r['mean_diff']:+.2f} | "
+                    f"`[{r['iid_ci'][0]:+.2f}, {r['iid_ci'][1]:+.2f}]` | "
+                    f"`[{r['mbb_L2_ci'][0]:+.2f}, {r['mbb_L2_ci'][1]:+.2f}]` | "
+                    f"`[{r['mbb_L3_ci'][0]:+.2f}, {r['mbb_L3_ci'][1]:+.2f}]` | "
+                    f"`{r['lwo_min_diff']:+.2f}` / `{_fmt_p(r['lwo_max_p'])}` |"
+                )
+            lines.append("")
 
     canon_md = ROOT / "docs" / "PAPER_TABLES_CANONICAL.md"
     canon_md.write_text("\n".join(lines) + "\n", encoding="utf-8")

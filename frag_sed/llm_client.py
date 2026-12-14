@@ -80,6 +80,10 @@ def _clean_snippet(text: str, max_chars: int = 140) -> str:
 
 def _extract_json(raw_text: str) -> Dict[str, Any]:
     text = raw_text.strip()
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL)
+    if "</think>" in text:
+        text = text.rsplit("</think>", 1)[-1]
+    text = text.strip()
     if text.startswith("```"):
         text = re.sub(r"^```(?:json)?\s*", "", text)
         text = re.sub(r"\s*```$", "", text)

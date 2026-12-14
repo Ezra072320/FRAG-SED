@@ -62,6 +62,19 @@ from frag_sed.llm_client import (
     build_frag_select_prompt,
     make_llm_prompt_builder,
 )
+from frag_sed.local_verifiers import (
+    DEFAULT_BGE_RERANKER_MODEL,
+    DEFAULT_LLAMA31_MIRROR_MODEL,
+    DEFAULT_LLAMA31_OFFICIAL_MODEL,
+    DEFAULT_MXBAI_RERANKER_MODEL,
+    DEFAULT_OLLAMA_DEEPSEEK_MODEL,
+    OLLAMA_REQUEST_MODES,
+    BgeRerankerScorer,
+    LocalHFLLMClient,
+    MxbaiRerankV2Scorer,
+    OllamaLocalLLMClient,
+    resolve_llama31_model_id,
+)
 from frag_sed.metrics import (
     paired_bootstrap_ci,
     paired_wilcoxon_test,
@@ -71,6 +84,7 @@ from frag_sed.metrics import (
 from frag_sed.pairwise_baseline import run_post_pair_active_baseline
 from frag_sed.partition_cache import canonical_partition_hash, verify_step0_manifest
 from frag_sed.reranker import (
+    DEFAULT_RERANKER_8B_MODEL,
     DEFAULT_RERANKER_MODEL,
     EVENT_INSTRUCT,
     MINIMAL_INSTRUCT,
@@ -84,6 +98,7 @@ from frag_sed.summary import ClusterSummary, build_cluster_summaries
 
 __all__ = [
     "BudgetedLLMClient",
+    "BgeRerankerScorer",
     "CLEF_PROMPT_STYLES",
     "CLEF_QUANTIZATION_MODES",
     "CLEF_QUESTION_MODES",
@@ -93,10 +108,16 @@ __all__ = [
     "ClefScorer",
     "ClusterSummary",
     "CosineThresholdClient",
+    "DEFAULT_BGE_RERANKER_MODEL",
     "DEFAULT_CLEF_MAX_LENGTH",
     "DEFAULT_CLEF_MODEL",
     "DEFAULT_KEV_MODEL",
     "DEFAULT_LAYA_MODEL",
+    "DEFAULT_LLAMA31_MIRROR_MODEL",
+    "DEFAULT_LLAMA31_OFFICIAL_MODEL",
+    "DEFAULT_MXBAI_RERANKER_MODEL",
+    "DEFAULT_OLLAMA_DEEPSEEK_MODEL",
+    "DEFAULT_RERANKER_8B_MODEL",
     "DEFAULT_RERANKER_MODEL",
     "DEV_OBJECTIVES",
     "EVENT_INSTRUCT",
@@ -114,7 +135,11 @@ __all__ = [
     "LLM_PROMPT_STYLES",
     "LayaDecisionClient",
     "LayaScorer",
+    "LocalHFLLMClient",
     "MINIMAL_INSTRUCT",
+    "MxbaiRerankV2Scorer",
+    "OLLAMA_REQUEST_MODES",
+    "OllamaLocalLLMClient",
     "OracleDecisionClient",
     "PairScoreCache",
     "Qwen3RerankerClient",
@@ -145,6 +170,7 @@ __all__ = [
     "paired_bootstrap_ci",
     "paired_wilcoxon_test",
     "parse_frag_prompt",
+    "resolve_llama31_model_id",
     "run_frag_sed",
     "run_post_pair_active_baseline",
     "score_dev_metrics",
